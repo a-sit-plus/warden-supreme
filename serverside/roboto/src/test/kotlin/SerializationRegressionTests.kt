@@ -1,10 +1,12 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.signum.indispensable.fromAsn1
+
 import at.asitplus.attestation.wardenVersion
-import at.asitplus.signum.indispensable.CryptoPublicKey
-import at.asitplus.signum.indispensable.pki.X509Certificate
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.toJcaCertificateBlocking
 import at.asitplus.signum.indispensable.toJcaPublicKey
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.decodeFromString
@@ -122,13 +124,11 @@ val SerializationRegressionTests by matrixSuite {
                     fixture.enforceFactoryProvisionedChainValidity
             when (root) {
                 is TrustedRoot.PublicKey -> root.publicKey.encoded.contentEquals(
-                    CryptoPublicKey.decodeFromPem(fixture.expectedPem).getOrThrow().toJcaPublicKey()
-                        .getOrThrow().encoded
+                    PublicKey.fromAsn1(fixture.expectedPem).toJcaPublicKey().encoded
                 ) shouldBe true
 
                 is TrustedRoot.Certificate -> root.certificate.encoded.contentEquals(
-                    X509Certificate.decodeFromPem(fixture.expectedPem).getOrThrow().toJcaCertificateBlocking()
-                        .getOrThrow().encoded
+                    Certificate.fromAsn1(fixture.expectedPem).toJcaCertificateBlocking().encoded
                 ) shouldBe true
             }
         }
