@@ -5,14 +5,20 @@ package at.asitplus.warden
 import at.asitplus.attestation.AttestationResult
 import at.asitplus.attestation.WardenDebugAttestationStatement
 import at.asitplus.attestation.android.*
+import at.asitplus.attestation.appAttestOsVersions
+import at.asitplus.attestation.parseToCertificate
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
+import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.leaf
+import at.asitplus.warden.collector.shared.AppAttestObject
 import at.asitplus.warden.collector.shared.CollectorPaths
+import at.asitplus.warden.collector.shared.CollectorPlatform
 import at.asitplus.warden.collector.shared.androidAttestationJson
+import at.asitplus.warden.collector.shared.toReadableJson
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.selects.select
@@ -42,8 +48,11 @@ private val logger = LoggerFactory.getLogger(CollectorStore::class.java)
 /**
  * One collected attestation, fully pre-extracted at collection time so the report never re-parses.
  * Column values are extracted once (each defensively) from the attestation; the downloadable
- * artifacts (proof.der, chain.der, debug-statement.json, attestation.json) are written to the same
+ * artifacts (proof.der, chain.der, key.der, debug-statement.json, attestation.json) are written to the same
  * per-submission directory and served statically. [attestationJson] backs the collapsible tree.
+ *
+ * [platform] is null in records written before iOS support; the report then infers Android from [hasChain].
+ * Columns that do not apply to a platform (bootloader, provisioning and package version on iOS) stay null.
  */
 @Serializable
 data class CollectedRecord(
@@ -64,6 +73,9 @@ data class CollectedRecord(
     val hasChain: Boolean = false,
     val hasStatement: Boolean = false,
     val hasAttestationJson: Boolean = false,
+    val platform: CollectorPlatform? = null,
+    /** Whether `key.der` holds the attested key's SubjectPublicKeyInfo (DER). */
+    val hasKey: Boolean = false,
 )
 
 /** Filesystem store: one directory per collected attestation under [dir]. */
@@ -106,6 +118,7 @@ class CollectorStore(private val dir: File) : AutoCloseable {
         verified: Boolean,
         statement: String?,
         proofBytes: ByteArray,
+        verification: AttestationResult? = null,
     ): String {
         val id = "$submittedAtEpochMs-${Random.nextInt(0x10000, 0x100000).toString(16)}"
         val recordDir = File(dir, id)
@@ -122,6 +135,7 @@ class CollectorStore(private val dir: File) : AutoCloseable {
                 result = result,
                 verified = verified,
                 statement = debugStatement,
+                verification = verification,
             )
             if (debugStatement != null) {
                 statements[submittedAtEpochMs to id] = File(recordDir, "debug-statement.json")
@@ -287,6 +301,7 @@ class CollectorStore(private val dir: File) : AutoCloseable {
                     result = result,
                     verified = verified,
                     statement = statement,
+                    verification = replayResult,
                 )
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception
@@ -299,6 +314,11 @@ class CollectorStore(private val dir: File) : AutoCloseable {
         }
     }
 
+    /**
+     * Writes chain.der, key.der, attestation.json and record.json for one submission from its [statement], or deletes
+     * those derived files that do not apply. [verification] is the verification or replay result, if any; verified iOS
+     * values come from it, everything else is parsed from the statement without verification, as for failed submissions.
+     */
     private fun writeDerivedFiles(
         recordDir: File,
         submittedAtEpochMs: Long,
@@ -306,60 +326,32 @@ class CollectorStore(private val dir: File) : AutoCloseable {
         result: String,
         verified: Boolean,
         statement: WardenDebugAttestationStatement?,
+        verification: AttestationResult?,
     ) {
-        val chain: CertificateChain? =
-            (statement?.keyAttestation as? AndroidKeystoreAttestation)?.certificateChain
+        val derived = when (val attestation = statement?.keyAttestation) {
+            is AndroidKeystoreAttestation -> androidDerivedValues(attestation)
+            is IosHomebrewAttestation -> iosDerivedValues(attestation, verification as? AttestationResult.IOS.Verified)
+            else -> DerivedValues()
+        }
 
-        val chainFile = File(recordDir, "chain.der")
-        val hasChain = chain != null && catchingUnwrapped {
-            val der =
-                ByteArrayOutputStream().use { out -> chain.forEach { out.write(it.asn1.toDer()) }; out.toByteArray() }
-            chainFile.writeBytes(der)
-        }.isSuccess
-        if (!hasChain) chainFile.delete()
+        val hasChain = recordDir.writeOrDelete("chain.der", derived.chain)
+        val hasKey = recordDir.writeOrDelete("key.der", derived.key)
+        val attestationJson = derived.attestationJson
+        val hasAttestationJson = recordDir.writeOrDelete(
+            "attestation.json",
+            attestationJson?.let { prettyJson.encodeToString(JsonElement.serializer(), it).encodeToByteArray() },
+        )
 
-        val attestationJson = catchingUnwrapped { chain?.androidAttestationJson() }.getOrNull()
-        val attestationFile = File(recordDir, "attestation.json")
-        val hasAttestationJson = attestationJson != null && catchingUnwrapped {
-            attestationFile.writeText(
-                prettyJson.encodeToString(
-                    JsonElement.serializer(),
-                    attestationJson
-                )
-            )
-        }.isSuccess
-        if (!hasAttestationJson) attestationFile.delete()
-
-        val extension = catchingUnwrapped { chain?.androidAttestationExtension }.getOrNull()
-        val hw = extension?.hardwareEnforced
-        val sw = extension?.softwareEnforced
-
-        val record = CollectedRecord(
+        val record = derived.record.copy(
             submittedAtEpochMs = submittedAtEpochMs,
             deviceName = deviceName,
             result = result,
             verified = verified,
-            securityLevel = extract { extension?.attestationSecurityLevel?.display() },
-            osAndPatch = extract {
-                val version = (hw?.osVersion?.getOrNull()
-                    ?: sw?.osVersion?.getOrNull())?.let { "${it.major}.${it.minor}.${it.sub}" }
-                val patch = hw?.osPatchLevelLenient?.toString() ?: sw?.osPatchLevelLenient?.toString()
-                listOfNotNull(version, patch).joinToString(" / ")
-            },
-            avb = extract { (hw?.rootOfTrust?.getOrNull() ?: sw?.rootOfTrust?.getOrNull())?.let { avbStatus(it) } },
-            packageName = extract { sw?.attestationApplicationId?.getOrNull()?.packageInfos?.firstOrNull()?.packageName },
-            packageVersion = extract { sw?.attestationApplicationId?.getOrNull()?.packageInfos?.firstOrNull()?.version?.toString() },
-            certValidityStart = extract { chain?.leaf?.tbsCertificate?.let { "${it.validFrom}" } } ?: NA,
-            certValidityEnd = extract { chain?.leaf?.tbsCertificate?.let { "${it.validUntil}" } } ?: NA,
-            provisioning = extract {
-                if (extension?.keyMintSecurityLevel == AttestationKeyDescription.SecurityLevel.SOFTWARE) "SOFTWARE"
-                else chain?.let { if (it.isRemoteKeyProvisioned()) "RKP" else "factory-provisioned" }
-            },
-            createdOnDevice = extract { sw?.creationDateTime?.getOrNull()?.timestamp?.toString() },
             attestationJson = attestationJson,
             hasChain = hasChain,
             hasStatement = statement != null,
             hasAttestationJson = hasAttestationJson,
+            hasKey = hasKey,
         )
         File(recordDir, "record.json").writeText(json.encodeToString(record))
     }
@@ -382,6 +374,102 @@ class CollectorStore(private val dir: File) : AutoCloseable {
 
 // --- extraction helpers ------------------------------------------------------------------------
 
+/** What one attestation contributes to its record and derived files; [record] carries the platform's columns. */
+private class DerivedValues(
+    val chain: ByteArray? = null,
+    val key: ByteArray? = null,
+    val attestationJson: JsonElement? = null,
+    val record: CollectedRecord = CollectedRecord(
+        submittedAtEpochMs = 0,
+        result = "",
+        verified = false,
+        certValidityStart = NA,
+        certValidityEnd = NA,
+    ),
+)
+
+/** Writes [content] to [name] in this directory, or deletes [name] if there is no content or writing fails. */
+private fun File.writeOrDelete(name: String, content: ByteArray?): Boolean {
+    val file = File(this, name)
+    val written = content != null && catchingUnwrapped { file.writeBytes(content) }.isSuccess
+    if (!written) file.delete()
+    return written
+}
+
+private fun androidDerivedValues(attestation: AndroidKeystoreAttestation): DerivedValues {
+    val chain: CertificateChain = attestation.certificateChain
+    val extension = catchingUnwrapped { chain.androidAttestationExtension }.getOrNull()
+    val hw = extension?.hardwareEnforced
+    val sw = extension?.softwareEnforced
+    return DerivedValues(
+        chain = catchingUnwrapped {
+            ByteArrayOutputStream().use { out -> chain.forEach { out.write(it.asn1.toDer()) }; out.toByteArray() }
+        }.getOrNull(),
+        // the leaf's subjectPublicKeyInfo, byte for byte
+        key = catchingUnwrapped {
+            org.bouncycastle.asn1.x509.Certificate.getInstance(chain.leaf.asn1.toDer()).subjectPublicKeyInfo.encoded
+        }.getOrNull(),
+        attestationJson = catchingUnwrapped { chain.androidAttestationJson() }.getOrNull(),
+        record = CollectedRecord(
+            submittedAtEpochMs = 0,
+            result = "",
+            verified = false,
+            platform = CollectorPlatform.ANDROID,
+            securityLevel = extract { extension?.attestationSecurityLevel?.display() },
+            osAndPatch = extract {
+                val version = (hw?.osVersion?.getOrNull()
+                    ?: sw?.osVersion?.getOrNull())?.let { "${it.major}.${it.minor}.${it.sub}" }
+                val patch = hw?.osPatchLevelLenient?.toString() ?: sw?.osPatchLevelLenient?.toString()
+                listOfNotNull(version, patch).joinToString(" / ")
+            },
+            avb = extract { (hw?.rootOfTrust?.getOrNull() ?: sw?.rootOfTrust?.getOrNull())?.let { avbStatus(it) } },
+            packageName = extract { sw?.attestationApplicationId?.getOrNull()?.packageInfos?.firstOrNull()?.packageName },
+            packageVersion = extract { sw?.attestationApplicationId?.getOrNull()?.packageInfos?.firstOrNull()?.version?.toString() },
+            certValidityStart = extract { "${chain.leaf.tbsCertificate.validFrom}" } ?: NA,
+            certValidityEnd = extract { "${chain.leaf.tbsCertificate.validUntil}" } ?: NA,
+            provisioning = extract {
+                if (extension?.keyMintSecurityLevel == AttestationKeyDescription.SecurityLevel.SOFTWARE) "SOFTWARE"
+                else if (chain.isRemoteKeyProvisioned()) "RKP" else "factory-provisioned"
+            },
+            createdOnDevice = extract { sw?.creationDateTime?.getOrNull()?.timestamp?.toString() },
+        ),
+    )
+}
+
+/**
+ * iOS columns. App Attest keys always live in the Secure Enclave; the iOS version and build come from the credential
+ * certificate (also for failed submissions); App ID and creation time from the verified receipt, or else from the
+ * unverified one. App Attest attests no app version, and has no bootloader or provisioning equivalent.
+ */
+private fun iosDerivedValues(attestation: IosHomebrewAttestation, verified: AttestationResult.IOS.Verified?): DerivedValues {
+    val parsed = catchingUnwrapped { AppAttestObject.parse(attestation.attestation) }.getOrNull()
+    val credentialCertificate = verified?.attestation?.certificate
+        ?: parsed?.let { catchingUnwrapped { it.credentialCertificate.parseToCertificate() }.getOrNull() }
+    val receipt = verified?.attestation?.receipt?.payload
+    return DerivedValues(
+        chain = parsed?.x5c?.fold(byteArrayOf()) { acc, it -> acc + it },
+        key = catchingUnwrapped { attestation.parsedClientData.publicKey.asn1.toDer() }.getOrNull(),
+        attestationJson = catchingUnwrapped { attestation.toReadableJson() }.getOrNull(),
+        record = CollectedRecord(
+            submittedAtEpochMs = 0,
+            result = "",
+            verified = false,
+            platform = CollectorPlatform.IOS,
+            securityLevel = "Secure Enclave",
+            osAndPatch = extract {
+                credentialCertificate?.appAttestOsVersions()?.let { (version, build) ->
+                    val buildNumber = build?.run { "$buildTrain$minorVersion$buildVer${masteringCounter ?: ""}" }
+                    listOfNotNull(version?.toString(), buildNumber).joinToString(" / ")
+                }
+            },
+            packageName = extract { receipt?.appId?.value ?: parsed?.parsedReceipt?.appId },
+            certValidityStart = extract { credentialCertificate?.notBefore?.toInstant()?.toString() } ?: NA,
+            certValidityEnd = extract { credentialCertificate?.notAfter?.toInstant()?.toString() } ?: NA,
+            createdOnDevice = extract { receipt?.creationTime?.value?.toString() ?: parsed?.parsedReceipt?.creationTime },
+        ),
+    )
+}
+
 /** Runs an extraction step defensively; blank/failed → null (rendered as "—"). */
 private inline fun extract(block: () -> String?): String? =
     catchingUnwrapped { block() }.getOrNull()?.takeUnless { it.isBlank() }
@@ -403,7 +491,7 @@ private fun avbStatus(rootOfTrust: AuthorizationList.RootOfTrust): String = when
 private const val NA = "—"
 
 private val columns = listOf(
-    "Device", "Security", "Result", "OS / patch", "Bootloader", "Package",
+    "Platform", "Device", "Key", "Security", "Result", "OS / patch", "Bootloader", "Package",
     "Cert validity", "Provisioning", "Created (device)", "Submitted (server)",
     "Chain", "Proof", "Debug Statement", "Attestation",
 )
@@ -501,6 +589,12 @@ fun HTML.renderCollectedReport(records: List<Pair<String, CollectedRecord>>) {
                     +"public table below."
                 }
             }
+            p {
+                +"On iOS, the app attests its keys with Apple App Attest. It comes from TestFlight or from a source "
+                +"build signed with your own Apple Team ID; attestations only verify on a backend that trusts the "
+                +"app's Team ID and App Attest environment. App Attest needs a real iPhone or iPad, not the simulator. "
+                +"iOS offers the default policy only, with an EC key, or an ML-DSA-87 key on iOS 26 and later."
+            }
             p("warning") {
                 strong {
                     +"Never configure a production deployment to send attestations to this service. This is a public "
@@ -528,6 +622,11 @@ fun HTML.renderCollectedReport(records: List<Pair<String, CollectedRecord>>) {
         }
         script { unsafe { +starfieldJs } }
         script { unsafe { +chainExplorerJs } }
+        // Fills the "Key" column in the browser from each row's key.der (see the collector-report module).
+        script {
+            src = CollectorPaths.REPORT_SCRIPT_PATH
+            defer = true
+        }
     }
 }
 
@@ -592,8 +691,16 @@ private val chainExplorerJs = """
   })();
 """.trimIndent()
 
+/** Records from before iOS support carry no platform; those with a chain are Android. */
+private val CollectedRecord.platformLabel: String
+    get() = platform?.label ?: if (hasChain) CollectorPlatform.ANDROID.label else NA
+
 private fun TBODY.reportRow(id: String, r: CollectedRecord) = tr {
+    td { +r.platformLabel }
     td { +(r.deviceName ?: NA) }
+    // Rendered in the browser by collector-report.js from the attested key's SubjectPublicKeyInfo in key.der.
+    if (r.hasKey) td("key") { attributes["data-key"] = "${CollectorPaths.FILES_PATH}/$id/key.der" }
+    else td("key") { +NA }
     td { +(r.securityLevel ?: NA) }
     td(classes = "result " + if (r.verified) "ok" else "bad") {
         div("rw") {

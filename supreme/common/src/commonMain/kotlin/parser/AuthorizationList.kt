@@ -177,6 +177,7 @@ data class AuthorizationList private constructor(
         deviceUniqueAttestation     : DeviceUniqueAttestation?     = null,
         attestationIdSecondImei     : AttestationId.SecondImei?    = null,
         moduleHash                  : ModuleHash?                  = null,
+        mlDsaVariant                : MlDsaVariant?                = null,
         trailingProperties          : List<Asn1Element>            = emptyList(),
         // @formatter:on
     ) : this(
@@ -191,6 +192,7 @@ data class AuthorizationList private constructor(
             callerNonce                  ?.let { add(Element. Single ( value =  AttestationValue.Success(it, CallerNonce)                  )) }
             minMacLength                 ?.let { add(Element. Single ( value =  AttestationValue.Success(it, MinMacLength)                 )) }
             ecCurve                      ?.let { add(Element. Single ( value =  AttestationValue.Success(it, ECCurve)                       )) }
+            mlDsaVariant                 ?.let { add(Element. Single ( value =  AttestationValue.Success(it, MlDsaVariant)                  )) }
             rsaPublicExponent            ?.let { add(Element. Single ( value =  AttestationValue.Success(it, RsaPublicExponent)             )) }
             mgfDigest                    ?.let { add(Element. SetOf  ( it.map { AttestationValue.Success(it, MgfDigest)         }.toSet()   )) }
             rollbackResistance           ?.let { add(Element. Single ( value =  AttestationValue.Success(it, RollbackResistance)            )) }
@@ -399,6 +401,19 @@ data class AuthorizationList private constructor(
      */
     val ecCurve                    :  AttestationValue<          ECCurve  >?
         get() = singleByTag(  ECCurve  )
+
+    /**
+     * ML-DSA parameter set (variant).
+     *
+     * Corresponds to the `Tag::ML_DSA_VARIANT` authorization tag, which uses a tag ID value of `11`.
+     *
+     * ASN.1: `mlDsaVariant [11] EXPLICIT INTEGER OPTIONAL`.
+     * Present in key attestation version `500` (KeyMint 5, Android 17) and newer, for ML-DSA keys only.
+     *
+     * See [MlDsaVariant.Tag.explicitTag].
+     */
+    val mlDsaVariant               :  AttestationValue<     MlDsaVariant  >?
+        get() = singleByTag(  MlDsaVariant  )
 
     /**
      * RSA public exponent.
@@ -997,6 +1012,7 @@ data class AuthorizationList private constructor(
                         Asn1.ExplicitTag(CallerNonce.explicitTag)                 -> (inner as? Asn1Primitive)  ?.let { add(Element.Single(value =  CallerNonce                 .decodeNullElement(it))) }
                         Asn1.ExplicitTag(MinMacLength.explicitTag)                -> add(Element.Single(        value = MinMacLength                .decodeElement<MinMacLength>(inner)))
                         Asn1.ExplicitTag(ECCurve.explicitTag)                     -> add(Element.Single(        value = ECCurve                     .decodeElement<ECCurve>(inner)))
+                        Asn1.ExplicitTag(MlDsaVariant.explicitTag)                -> add(Element.Single(        value = MlDsaVariant                .decodeElement<MlDsaVariant>(inner)))
                         Asn1.ExplicitTag(RsaPublicExponent.explicitTag)           -> add(Element.Single(        value = RsaPublicExponent           .decodeElement<RsaPublicExponent>(inner)))
                         Asn1.ExplicitTag(MgfDigest.explicitTag)                   -> (inner as? Asn1Set)        ?.let { MgfDigest                   .decodeSetElement<MgfDigest>(it) }?.also { add(Element.SetOf(it)) }
                         Asn1.ExplicitTag(RollbackResistance.explicitTag)          -> (inner as? Asn1Primitive)  ?.let { add(Element.Single(value =  RollbackResistance.decodeNullElement(it))) }
@@ -1130,6 +1146,7 @@ data class AuthorizationList private constructor(
                 "callerNonce=${callerNonce != null}, " +
                 "minMacLength=$minMacLength, " +
                 "ecCurve=$ecCurve, " +
+                "mlDsaVariant=$mlDsaVariant, " +
                 "rsaPublicExponent=$rsaPublicExponent, " +
                 "mgfDigest=$mgfDigest, " +
                 "rollbackResistance=${rollbackResistance != null}, " +
@@ -1232,6 +1249,7 @@ data class AuthorizationList private constructor(
             appendBool("callerNonce", callerNonce != null)
             appendSingle("minMacLength", minMacLength)
             appendSingle("ecCurve", ecCurve)
+            appendSingle("mlDsaVariant", mlDsaVariant)
             appendSingle("rsaPublicExponent", rsaPublicExponent)
             appendSet("mgfDigest", mgfDigest as Set<AttestationValue<*>>?)
 
@@ -1346,10 +1364,14 @@ data class AuthorizationList private constructor(
 
         //@HazardousMaterials("according to aidl specification: removed, do not reuse.") DSA(Asn1Integer(2)), // TODO: comment in for BasicParsingTests to fail
         EC(Asn1Integer(3)),
+
+        /** ML-DSA (KeyMint 5, Android 17). The parameter set is given by [MlDsaVariant]. */
+        ML_DSA(Asn1Integer(4)),
         AES(Asn1Integer(32)),
         TRIPLE_DES(Asn1Integer(33)),
         HMAC(Asn1Integer(128));
         // From: https://cs.android.com/android/platform/superproject/main/+/main:hardware/interfaces/security/keymint/aidl/android/hardware/security/keymint/Algorithm.aidl
+        // ML_DSA from the android17-release branch of the same file.
 
         companion object Tag : Tagged(2uL), Asn1Decodable<Asn1Primitive, Algorithm> {
             fun valueOf(int: Asn1Integer) = entries.first { it.intValue == int }
@@ -1481,6 +1503,23 @@ data class AuthorizationList private constructor(
         // From: https://cs.android.com/android/platform/superproject/main/+/main:hardware/interfaces/security/keymint/aidl/android/hardware/security/keymint/EcCurve.aidl
 
         companion object Tag : Tagged(10uL), Asn1Decodable<Asn1Primitive, ECCurve> {
+            fun valueOf(int: Asn1Integer) = entries.first { it.intValue == int }
+            override fun doDecode(src: Asn1Primitive) = valueOf(src.decodeToAsn1Integer())
+        }
+
+        override val tagged get() = Tag
+    }
+
+    /**
+     * ML-DSA parameter sets as defined by KeyMint. ML-DSA-44 is not supported by KeyMint.
+     *
+     * Source: https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/android17-release/security/keymint/aidl/android/hardware/security/keymint/MlDsaVariant.aidl
+     */
+    enum class MlDsaVariant(override val intValue: Asn1Integer) : IntEncodable {
+        ML_DSA_65(Asn1Integer(1)),
+        ML_DSA_87(Asn1Integer(2));
+
+        companion object Tag : Tagged(11uL), Asn1Decodable<Asn1Primitive, MlDsaVariant> {
             fun valueOf(int: Asn1Integer) = entries.first { it.intValue == int }
             override fun doDecode(src: Asn1Primitive) = valueOf(src.decodeToAsn1Integer())
         }

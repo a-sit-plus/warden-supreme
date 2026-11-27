@@ -81,7 +81,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
 
             var running: Boolean? = true
 
-            val attestationValidator = AttestationVerifier(
+            fun configuration(challengeVersion: ChallengeVersion) =
                 SupremeConfiguration(
                     AndroidAttestationConfiguration.Builder(
                         AndroidAttestationConfiguration.AppData(
@@ -108,16 +108,26 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                             sandbox = false
                         ),
                     ),
+                    challengeVersion = challengeVersion,
                     clock = object : SupremeConfiguration.Clock {
                         override val timeSource: Clock
                             get() = FixedTimeClock(2025u, 1u, 10u)
                     })
-            )
+
+            // The plain routes are what Warden Supreme 1.0.x clients use (see test-supreme-102-compatibility.yml), so they
+            // opt down to version 2 challenges, which every client accepts. This is how a deployment serving 1.0.x
+            // clients configures its verifier: `challengeVersion = ChallengeVersion.V2` (or `challengeVersion: 2` in YAML).
+            val attestationValidator = AttestationVerifier(configuration(ChallengeVersion.V2))
+
+            // The scenario routes exercise hash authentication and requested attributes, which version 2 cannot express.
+            // Only current clients use them, so they get version 4 challenges.
+            val scenarioValidator = AttestationVerifier(configuration(ChallengeVersion.V4))
 
             suspend fun verify(
+                verifier: AttestationVerifier,
                 proof: AttestationProof,
                 scenario: AuthenticationScenario,
-            ) = attestationValidator.verifyAttestation(
+            ) = verifier.verifyAttestation(
                 proof,
                 onPreAttestationError = {
                     val msg = throwable?.message ?: ""
@@ -193,7 +203,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                         val scenarioName = requireNotNull(call.parameters["scenario"])
                         val scenario = requireNotNull(authenticationScenarios[scenarioName])
                         call.respond(
-                            attestationValidator.issueChallenge(
+                            scenarioValidator.issueChallenge(
                                 "$ENDPOINT_ATTEST/$scenarioName",
                                 timeZone = TimeZone.currentSystemDefault(),
                                 keyConstraints = WardenDefaults.KeyConstraints.p256Signer,
@@ -207,6 +217,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                         test("Got Challenge") {}
                         call.respond(
                             verify(
+                                attestationValidator,
                                 attestationValidator.decodeAttestationProof(src).getOrThrow(),
                                 AuthenticationScenario(DataAuthentication.Signature, null),
                             )
@@ -216,8 +227,8 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                         val scenarioName = requireNotNull(call.parameters["scenario"])
                         val scenario = requireNotNull(authenticationScenarios[scenarioName])
                         val src = call.receive<ByteArray>()
-                        val proof = attestationValidator.decodeAttestationProof(src).getOrThrow()
-                        call.respond(verify(proof, scenario))
+                        val proof = scenarioValidator.decodeAttestationProof(src).getOrThrow()
+                        call.respond(verify(scenarioValidator, proof, scenario))
                     }
 
                 }
