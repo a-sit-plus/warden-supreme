@@ -42,7 +42,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
                     signatureDigest = fakeAndroidSignerDigest,
                 )
                 val issued =   verifier.issueChallenge(attestationEndpoint)
-                val csrChallenge = AttestationChallenge(
+                val csrChallenge = AttestationChallenge.MlDsaAndInfoCapableV4(
                     issuedAt = issued.issuedAt,
                     validity = issued.validity,
                     timeZone = issued.timeZone,

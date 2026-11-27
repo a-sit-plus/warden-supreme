@@ -59,7 +59,7 @@ default-elision optimisations.
 #### `transientData`
 `transientData` exists for server-side convenience (e.g., attaching a database ID or request context to a challenge instance).
 It is annotated as transient, excluded from equality/hashing, and therefore never appears on the wire or in generated schemas.
-You may set it when constructing an `AttestationChallenge` on the server, to keep runtime-only state associated with the challenge.
+You may set it when creating an `AttestationChallenge` on the server through one of its factory methods (e.g. `MlDsaAndInfoCapableV4(…)`), to keep runtime-only state associated with the challenge.
 
 ### Proof Transport (Client → Server)
 The platform-specific attestation payload (Android Key/ID Attestation, iOS App Attest) is embedded into a PKCS#10

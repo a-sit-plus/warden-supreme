@@ -148,6 +148,8 @@ private val propertyCases = listOf(
         wellFormed = AuthorizationList(minMacLength = AuthorizationList.MinMacLength(BitLength(128u)))) { single(it.minMacLength) },
     property("ecCurve", AuthorizationList.ECCurve,
         wellFormed = AuthorizationList(ecCurve = AuthorizationList.ECCurve.P_256)) { single(it.ecCurve) },
+    property("mlDsaVariant", AuthorizationList.MlDsaVariant,
+        wellFormed = AuthorizationList(mlDsaVariant = AuthorizationList.MlDsaVariant.ML_DSA_87)) { single(it.mlDsaVariant) },
     property("rsaPublicExponent", AuthorizationList.RsaPublicExponent,
         wellFormed = AuthorizationList(rsaPublicExponent = AuthorizationList.RsaPublicExponent(Asn1Integer(65537u)))) { single(it.rsaPublicExponent) },
     property("mgfDigest", AuthorizationList.MgfDigest, setValued = true,
