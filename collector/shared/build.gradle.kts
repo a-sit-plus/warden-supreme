@@ -32,5 +32,7 @@ kotlin {
         jvmTest.dependencies {
             implementation(kotlin("test"))
         }
+        // The real App Attest sample (ios-appattest.json) that supreme-verifier's tests use.
+        jvmTest.get().resources.srcDir("../../supreme/verifier/src/jvmTest/resources")
     }
 }

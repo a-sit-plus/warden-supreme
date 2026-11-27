@@ -42,24 +42,37 @@ object DigestSerializer : KSerializer<Digest> {
     }
 }
 
+/**
+ * Warden's wire names of the elliptic curves it supports: the JOSE/JWK names of the NIST curves.
+ * Signum no longer makes curves serializable (it dropped `ECCurveSerializer` and `jwkName`), so Warden owns this mapping.
+ */
+private val wardenCurveNames: Map<ECCurve, String> = mapOf(
+    ECCurve.SECP_256_R_1 to "P-256",
+    ECCurve.SECP_384_R_1 to "P-384",
+    ECCurve.SECP_521_R_1 to "P-521",
+)
+
+/** The curve's wire name in Warden (`P-256`, `P-384`, `P-521`); throws for curves Warden does not support. */
+val ECCurve.wardenName: String
+    get() = wardenCurveNames[this] ?: throw IllegalArgumentException("Curve $name is not supported by Warden Supreme")
+
+/** Resolves a Warden curve wire name (`P-256`, `P-384`, `P-521`), or `null` if unknown. */
+fun ECCurve.Companion.fromWardenNameOrNull(name: String): ECCurve? =
+    wardenCurveNames.entries.firstOrNull { it.value == name }?.key
+
+/** (De)serializes an [ECCurve] by its Warden wire name (`P-256`, `P-384`, `P-521`). Same wire format as before. */
 object ECCurveSerializer : KSerializer<ECCurve> {
-    private val curves = mapOf(
-        "P-256" to ECCurve.SECP_256_R_1,
-        "P-384" to ECCurve.SECP_384_R_1,
-        "P-521" to ECCurve.SECP_521_R_1,
-    )
-    internal val supportedNames: Set<String> get() = curves.keys
+    internal val supportedNames: Collection<String> get() = wardenCurveNames.values
 
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("EllipticCurveName", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): ECCurve {
-        val name = decoder.decodeString()
-        return curves[name] ?: curves.values.firstOrNull { it.name == name }
+
+    override fun deserialize(decoder: Decoder): ECCurve = decoder.decodeString().let { name ->
+        ECCurve.fromWardenNameOrNull(name) ?: wardenCurveNames.keys.firstOrNull { it.name == name }
             ?: throw SerializationException("Unsupported EC curve '$name'")
     }
 
     override fun serialize(encoder: Encoder, value: ECCurve) {
-        val name = curves.entries.firstOrNull { it.value == value }?.key
-            ?: throw SerializationException("Unsupported EC curve '${value.name}'")
+        val name = wardenCurveNames[value] ?: throw SerializationException("Unsupported EC curve '${value.name}'")
         encoder.encodeString(name)
     }
 }

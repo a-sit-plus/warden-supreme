@@ -35,6 +35,7 @@ td:last-child {
     width: auto;
 }
 td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; color: #C9D6E2; }
+td.key { white-space: nowrap; }
 td.ok { color: #2FB170; font-weight: 600; }
 td.bad { color: #E6695B; }
 /* Auto table-layout squeezes the only wrappable column to its longest word; a fixed-width inner
