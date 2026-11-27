@@ -40,7 +40,7 @@ private suspend fun hashBindingFixture(
     mutate: (AttestationHashInput) -> AttestationHashInput = { it },
 ): HashBindingFixture {
     val nonce = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-    val challengeTemplate = AttestationChallenge(
+    val challengeTemplate = AttestationChallenge.MlDsaAndInfoCapableV4(
         issuedAt = fixedClock.now(),
         validity = kotlin.time.Duration.ZERO,
         nonce = nonce,

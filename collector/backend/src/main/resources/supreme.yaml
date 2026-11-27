@@ -9,6 +9,10 @@
 # replace it with your real Apple Team ID when you build & deploy on a device. bundleIdentifier must
 # match the iosApp bundle id (see collector/iosApp/Configuration/Config.xcconfig).
 #
+# challengeVersion: 4 because the collector requests ML-DSA keys (ML-DSA profiles) and always sets
+# AttestationResponse.info; only Warden Supreme 1.3.x clients (collector app versionCode 4) accept it.
+# EC profiles therefore issue version 4 challenges as well.
+#
 # Verification uses real system time (clock defaults to `system`); the default verificationTimeOffset
 # leeway absorbs normal client/server clock skew.
 android:
@@ -36,3 +40,4 @@ defaultKeyConstraints:
 dataAuthentication:
   type: HASH
   algorithm: SHA256
+challengeVersion: 4

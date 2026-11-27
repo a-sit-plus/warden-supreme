@@ -53,6 +53,11 @@ import kotlin.time.toKotlinInstant
  * @property maxAttestationPayloadBytes Maximum HTTP payload size, in bytes, accepted for an attestation proof. Warden Supreme uses the
  * same limit at the HTTP boundary for issued challenges and attestation responses. The default accommodates normal
  * CSRs and certificate chains.
+ * @property challengeVersion The [AttestationChallenge] version issued challenges carry, which sets the oldest Warden
+ * Supreme client release that accepts them. Defaults to [ChallengeVersion.V3] (clients from 1.1.x on). Set
+ * [ChallengeVersion.V2] to serve 1.0.x clients, and [ChallengeVersion.V4] (clients from 1.3.x on) to request ML-DSA keys
+ * or to set `AttestationResponse.info`. A configuration that contradicts its version (e.g. [ChallengeVersion.V2] with
+ * hash authentication, or ML-DSA [defaultKeyConstraints] below [ChallengeVersion.V4]) is rejected at construction.
  */
 @ExposedCopyVisibility
 @Serializable
@@ -72,6 +77,7 @@ private constructor(
     @Serializable(with = ConfigurationAttestableAttributesSerializer::class)
     val toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
     val maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
+    val challengeVersion: ChallengeVersion = ChallengeVersion.V3,
 ) : AttestationConfiguration {
 
     init { Signum.installSupreme() }
@@ -88,6 +94,7 @@ private constructor(
         dataAuth: DataAuthentication = DataAuthentication.Signature,
         toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
         maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
+        challengeVersion: ChallengeVersion = ChallengeVersion.V3,
     ) : this(
         ios,
         android,
@@ -99,6 +106,7 @@ private constructor(
         dataAuth,
         toBeAttestedAttributes,
         maxAttestationPayloadBytes,
+        challengeVersion,
     )
 
     /**
@@ -115,6 +123,7 @@ private constructor(
         dataAuth: DataAuthentication = DataAuthentication.Signature,
         toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
         maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
+        challengeVersion: ChallengeVersion = ChallengeVersion.V3,
     ) : this(
         ios,
         null,
@@ -126,6 +135,7 @@ private constructor(
         dataAuth,
         toBeAttestedAttributes,
         maxAttestationPayloadBytes,
+        challengeVersion,
     )
 
     /**
@@ -142,6 +152,7 @@ private constructor(
         dataAuth: DataAuthentication = DataAuthentication.Signature,
         toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
         maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
+        challengeVersion: ChallengeVersion = ChallengeVersion.V3,
     ) : this(
         null,
         android,
@@ -153,6 +164,7 @@ private constructor(
         dataAuth,
         toBeAttestedAttributes,
         maxAttestationPayloadBytes,
+        challengeVersion,
     )
 
 
@@ -173,6 +185,7 @@ private constructor(
         dataAuth: DataAuthentication = DataAuthentication.Signature,
         toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
         maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
+        challengeVersion: ChallengeVersion = ChallengeVersion.V3,
     ) : this(
         ios=ios,
         android=android,
@@ -184,12 +197,14 @@ private constructor(
         dataAuthentication = dataAuth,
         toBeAttestedAttributes = toBeAttestedAttributes,
         maxAttestationPayloadBytes = maxAttestationPayloadBytes,
+        challengeVersion = challengeVersion,
     )
 
 
     init {
         require(android != null || ios != null) { "At least one attestation configuration (iOS or Android) must be provided" }
         require(maxAttestationPayloadBytes > 0) { "maxAttestationPayloadSize must be positive" }
+        challengeVersion.requireSupports(dataAuthentication, toBeAttestedAttributes, defaultKeyConstraints)
     }
 
     @ConfigurationSerializationApi

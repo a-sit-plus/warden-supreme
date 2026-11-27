@@ -57,12 +57,15 @@ kotlin {
         commonMain.dependencies {
             api(libs.signum)
             api(libs.supreme)
+            api(libs.mldsa.data)
+            api(libs.mldsa.operations)
             api(serialization("json"))
             api(datetime())
         }
 
         jvmMain.dependencies {
             api(libs.yamltk)
+            api(bouncycastle("bcprov", "jdk18on"))
         }
 
         jvmTest.dependencies {

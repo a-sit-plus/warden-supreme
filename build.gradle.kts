@@ -77,7 +77,7 @@ val publishedProjects = listOf(
     project(":generator"),
 )
 
-listOf(project(":collector-app"), project(":collector-backend"), project(":collector-shared")).forEach {
+listOf(project(":collector-app"), project(":collector-backend"), project(":collector-shared"), project(":collector-report")).forEach {
     it.tasks.withType<PublishToMavenLocal>().configureEach { enabled = false }
     it.tasks.withType<PublishToMavenRepository>().configureEach { enabled = false }
 }

@@ -16,7 +16,9 @@ import at.asitplus.attestation.data.CreatedAttestation
 import at.asitplus.attestation.data.SecurityLevel
 import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
+import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.pki.Certificate as SignumX509Certificate
 import org.bouncycastle.asn1.ASN1ObjectIdentifier
 import org.bouncycastle.asn1.ASN1OctetString
@@ -27,6 +29,7 @@ import org.bouncycastle.cert.X509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.math.BigInteger
 import java.security.KeyPairGenerator
@@ -171,6 +174,15 @@ val GeneratedAttestationTests by matrixSuite {
         @Suppress("DEPRECATION")
         val reordered = attestationService.android.verifyKeyAttestation(challenge, attestationProof)
         reordered shouldBe legacy
+    }
+
+    "Android key binding accepts an equivalent EC point in a different SPKI encoding" {
+        val attestedKey = attestationProof.first().toKmpCertificate().publicKey.shouldBeInstanceOf<EcdsaPublicKey>()
+        val encodedClaim = EcdsaPublicKey(attestedKey.publicPoint, !attestedKey.preferCompressedRepresentation).asn1.toDer()
+        encodedClaim shouldNotBe attestedKey.asn1.toDer()
+
+        attestationService.verifyAttestation(attestationProof.map { it.encoded }, challenge, encodedClaim)
+            .shouldBeInstanceOf<AttestationResult.Android.Verified>()
     }
 
     "Android result surfaces attestation certificate closest to root" {

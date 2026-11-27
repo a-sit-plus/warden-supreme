@@ -3,6 +3,7 @@ package at.asitplus.attestation
 
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.Signum
+import at.asitplus.signum.supreme.installSupremeMlDsa
 
 import at.asitplus.signum.indispensable.sign.*
 
@@ -20,6 +21,7 @@ import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
+import at.asitplus.signum.indispensable.equalsCryptographically
 import ch.veehait.devicecheck.appattest.AppleAppAttest
 import ch.veehait.devicecheck.appattest.assertion.Assertion
 import ch.veehait.devicecheck.appattest.assertion.AssertionChallengeValidator
@@ -32,11 +34,6 @@ import ch.veehait.devicecheck.appattest.receipt.ReceiptException
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.cbor.CBORFactory
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
-import net.swiftzer.semver.SemVer
-import org.bouncycastle.asn1.ASN1InputStream
-import org.bouncycastle.asn1.DEROctetString
-import org.bouncycastle.asn1.DLSequence
-import org.bouncycastle.asn1.DLTaggedObject
 import org.bouncycastle.cert.X509CertificateHolder
 import org.slf4j.LoggerFactory
 import java.security.MessageDigest
@@ -76,6 +73,8 @@ class Makoto
 ) : AttestationService() {
 
     init {
+        // ML-DSA keys (iOS ClientData v2, Android leaf keys) decode through Signum's providers
+        Signum.installSupremeMlDsa()
         require(androidAttestationConfiguration != null || iosAttestationConfiguration != null) { "At least one attestation configuration (iOS or Android) must be provided" }
     }
 
@@ -490,10 +489,11 @@ class Makoto
         }.let {
             if (it is AttestationResult.Android) clientData?.let { encodedKey ->
                 val attestedLeafKey = it.attestationCertificateChain.requireLeafAttestationCertificateForKeyBinding().fold(
-                    onSuccess = { leaf -> leaf.publicKey.asn1.toDer() },
+                    onSuccess = { leaf -> leaf.publicKey },
                     onFailure = { return it.toAttestationResultError() }
                 )
-                if (!attestedLeafKey.contentEquals(encodedKey)) {
+                val claimedKey = catchingUnwrapped { SignumPublicKey.fromAsn1(encodedKey) }.getOrNull()
+                if (claimedKey == null || !attestedLeafKey.equalsCryptographically(claimedKey)) {
                     "Attested public key does not match provided public key".let { msg ->
                         AttestationResult.Error(
                             msg, AttestationException.Content.Android(
@@ -501,7 +501,7 @@ class Makoto
                                 AttestationValueException(
                                     msg, reason = AttestationValueException.Reason.APP_UNEXPECTED,
                                     expectedValue = encodedKey,
-                                    actualValue = attestedLeafKey
+                                    actualValue = attestedLeafKey.asn1.toDer()
                                 )
                             )
                         )
@@ -750,7 +750,7 @@ class Makoto
 
         var parsedVersion: ParsedVersions = null to null
         iosVersion?.let { configuredVersion ->
-            parsedVersion = parseIosBuildOrVersionNumber(result.second.certificate)
+            parsedVersion = result.second.certificate.appAttestOsVersions()
             catchingUnwrapped {
                 if (configuredVersion > parsedVersion) {
                     val explanation =
@@ -832,33 +832,6 @@ class Makoto
             encapsulateIosAttestationException(it)
         )
     }
-
-    //the following three functions are ripped and adapted from https://github.com/veehaitch/devicecheck-appattest
-    private inline fun <reified T : Any> ASN1InputStream.readObjectAs(): T = this.readObject() as T
-    private fun getTaggedOctetString(credCert: X509Certificate, oid: String, tagNo: Int): DEROctetString? {
-        val value = credCert.getExtensionValue(oid)
-        val envelope = ASN1InputStream(value).readObjectAs<DEROctetString>()
-        val sequence = ASN1InputStream(envelope.octetStream).readObjectAs<DLSequence>()
-        val taggedObject =
-            sequence.firstOrNull {
-                (it is DLTaggedObject) && it.tagNo == tagNo
-                        && (it.baseObject as DEROctetString).octets.isNotEmpty()
-            } as DLTaggedObject?
-        return taggedObject?.baseObject as DEROctetString?
-    }
-
-    private fun parseIosBuildOrVersionNumber(credCert: X509Certificate): ParsedVersions = runCatching {
-        getTaggedOctetString(
-            credCert = credCert,
-            oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
-            tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO,
-        )?.octets?.let(::String)?.let { SemVer.parse(it) }
-    }.getOrNull() to getTaggedOctetString(
-        credCert = credCert,
-        oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
-        //the SemVer-encoded iOS version and the build number use distinct tags, which are three numbers apart
-        tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO + 3,
-    )?.octets?.let(::String)?.toBuildNumber()
 
     private fun encapsulateIosAttestationException(it: Throwable): AttestationException {
         /*@formatter:off*/
@@ -1062,5 +1035,3 @@ internal fun Throwable.toAttestationResultError(): AttestationResult.Error = whe
     )
 }
 
-
-private fun String.toBuildNumber(): BuildNumber = BuildNumber(this)

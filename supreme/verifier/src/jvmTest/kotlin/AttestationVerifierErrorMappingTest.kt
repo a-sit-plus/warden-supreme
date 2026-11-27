@@ -57,7 +57,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     )
                     val verifier = fixture.verifier(fixture.trustedConfig())
                     val issued = verifier.issueChallenge(attestationEndpoint)
-                    val csrChallenge = AttestationChallenge(
+                    val csrChallenge = AttestationChallenge.MlDsaAndInfoCapableV4(
                         issuedAt = issued.issuedAt,
                         validity = issued.validity,
                         timeZone = issued.timeZone,

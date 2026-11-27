@@ -17,7 +17,8 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.testing.testApplication
 import at.asitplus.warden.collector.shared.CollectorPaths
-import at.asitplus.warden.collector.shared.CollectorPolicy
+import at.asitplus.warden.collector.shared.CollectorKeyType
+import at.asitplus.warden.collector.shared.CollectorProfile
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -56,6 +57,9 @@ val ServerTest by matrixSuite {
                 val report = index.readText()
                 report shouldContain "8 collected"
                 repeat(8) { report shouldContain "device-$it" }
+                // rows without a chain have no key to render in the browser
+                report shouldContain "<th>Key</th>"
+                report shouldContain "<td class=\"key\">—</td>"
                 shouldThrowAny { store.collect(100, null, "test", false, "invalid", byteArrayOf(1)) }
                 index.readText() shouldBe report
                 outputDir.listFiles()!!.none { it.name.startsWith("index-") } shouldBe true
@@ -210,35 +214,52 @@ val ServerTest by matrixSuite {
         }
     }
 
-    "collector policies change only their documented checks" {
+    "collector profiles change only their documented checks" {
         val base = SupremeConfiguration(
             AndroidAttestationConfiguration(
                 AndroidAttestationConfiguration.AppData("test", setOf(ByteArray(32))),
             )
         )
 
-        val default = base.forCollectorPolicy(CollectorPolicy.DEFAULT).android!!
+        val default = base.forCollectorProfile(CollectorProfile.DEFAULT_EC).android!!
         default.enforceFactoryProvisionedChainValidity shouldBe true
         default.allowBootloaderUnlock shouldBe false
 
-        val oldCertificates = base.forCollectorPolicy(CollectorPolicy.OLD_FACTORY_CERTIFICATES).android!!
+        val oldCertificates = base.forCollectorProfile(CollectorProfile.OLD_FACTORY_CERTIFICATES_EC).android!!
         oldCertificates.enforceFactoryProvisionedChainValidity shouldBe false
         oldCertificates.allowBootloaderUnlock shouldBe false
 
-        val unlocked = base.forCollectorPolicy(CollectorPolicy.UNLOCKED_BOOTLOADER).android!!
+        val unlocked = base.forCollectorProfile(CollectorProfile.UNLOCKED_BOOTLOADER_EC).android!!
         unlocked.enforceFactoryProvisionedChainValidity shouldBe false
         unlocked.allowBootloaderUnlock shouldBe true
 
-        val grapheneOs = base.forCollectorPolicy(CollectorPolicy.GRAPHENE_OS).android!!
+        val grapheneOs = base.forCollectorProfile(CollectorProfile.GRAPHENE_OS_EC).android!!
         grapheneOs.enforceFactoryProvisionedChainValidity shouldBe false
         grapheneOs.allowBootloaderUnlock shouldBe false
+        grapheneOs.requireStrongBox shouldBe true
         (VerifiedBootKey.OEM in grapheneOs.verifiedBootKeys) shouldBe true
         grapheneOs.verifiedBootKeys.any { it is VerifiedBootKey.Digest } shouldBe true
 
-        val strongBox = base.forCollectorPolicy(CollectorPolicy.STRONGBOX_ONLY).android!!
+        val strongBox = base.forCollectorProfile(CollectorProfile.STRONGBOX_ONLY_EC).android!!
         strongBox.requireStrongBox shouldBe true
         strongBox.enforceFactoryProvisionedChainValidity shouldBe true
         strongBox.allowBootloaderUnlock shouldBe false
+
+        // ML-DSA twins share the EC policy, except that GrapheneOS ML-DSA does not require StrongBox
+        val ecTwins = mapOf(
+            CollectorProfile.DEFAULT_ML_DSA_87 to CollectorProfile.DEFAULT_EC,
+            CollectorProfile.OLD_FACTORY_CERTIFICATES_ML_DSA_87 to CollectorProfile.OLD_FACTORY_CERTIFICATES_EC,
+            CollectorProfile.UNLOCKED_BOOTLOADER_ML_DSA_87 to CollectorProfile.UNLOCKED_BOOTLOADER_EC,
+            CollectorProfile.GRAPHENE_OS_ML_DSA_87 to CollectorProfile.GRAPHENE_OS_EC,
+        )
+        ecTwins.keys shouldBe CollectorProfile.entries.filter { it.keyType == CollectorKeyType.ML_DSA_87 }.toSet()
+        ecTwins.forEach { (mlDsa, ec) ->
+            val expected = base.forCollectorProfile(ec).android!!.let {
+                if (mlDsa == CollectorProfile.GRAPHENE_OS_ML_DSA_87) it.copy(requireStrongBox = false) else it
+            }
+            withClue(mlDsa.name) { base.forCollectorProfile(mlDsa).android!! shouldBe expected }
+        }
+        base.forCollectorProfile(CollectorProfile.GRAPHENE_OS_ML_DSA_87).android!!.requireStrongBox shouldBe false
     }
 
     "replay failure keeps stored state" {
@@ -292,14 +313,15 @@ val ServerTest by matrixSuite {
                     outputDir.listFiles()!!.map { it.name }.toSet() shouldBe filesBeforeHealthCheck
                 }
                 client.get(CollectorPaths.STYLESHEET_PATH).status shouldBe HttpStatusCode.OK
-                CollectorPolicy.entries.forEach { policy ->
+                CollectorProfile.entries.forEach { profile ->
                     val challenge = Json.decodeFromString<AttestationChallenge>(
-                        client.get(policy.challengePath).bodyAsText()
+                        client.get(profile.challengePath).bodyAsText()
                     )
-                    challenge.attestationEndpoint.endsWith(policy.attestPath) shouldBe true
+                    challenge.attestationEndpoint.endsWith(profile.attestPath) shouldBe true
                 }
-                CollectorPolicy.DEFAULT.challengePath shouldBe CollectorPaths.CHALLENGE_PATH
-                CollectorPolicy.DEFAULT.attestPath shouldBe CollectorPaths.ATTEST_PATH
+                CollectorProfile.DEFAULT_EC.challengePath shouldBe CollectorPaths.CHALLENGE_PATH
+                CollectorProfile.DEFAULT_EC.attestPath shouldBe CollectorPaths.ATTEST_PATH
+                client.get(CollectorPaths.REPORT_SCRIPT_PATH).status shouldBe HttpStatusCode.OK
                 val version = client.get(CollectorPaths.VERSION_PATH).bodyAsText()
                 (version.toLong() > 0) shouldBe true
                 client.get(CollectorPaths.DOWNLOAD_PATH).status shouldBe HttpStatusCode.OK

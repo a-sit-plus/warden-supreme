@@ -408,6 +408,74 @@ To supply your own nonce generator or challenge validator, pass them alongside t
 1. Default, secure nonce generator.
 2. Default bounded in-memory challenge validator.
 
+#### Requesting Post-Quantum (ML-DSA) Keys
+
+!!! tip Post-Quantum Algorithms
+    Warden Supreme can request, attest and verify **ML-DSA** (FIPS 204, pure ML-DSA as profiled for X.509 by RFC 9881) keys
+    in addition to ECDSA and RSA keys.
+
+`SupremeConfiguration`'s default key constraints can be configured for ML-DSA. Note, however, that this is only supported by
+Android's KeyMint 5+ and iOS 26+!
+
+```kotlin
+SupremeConfiguration(
+    android, ios,
+    defaultKeyConstraints = WardenDefaults.KeyConstraints.mlDsa65Signer,
+    // or: KeyConstraints(KeyConstraints.AlgorithmParameters.MLDSA(MlDsaParameterSet.ML_DSA_87))
+    challengeVersion = ChallengeVersion.V4, // required for ML-DSA
+)
+```
+
+The client creates an attested ML-DSA key and proves possession with an ML-DSA-signed CSR (or sends a hashed TBS CSR).
+Warden's client and verifier install the providers from Signum's `supreme-mldsa` via `Signum.installSupremeMlDsa()`.
+Direct Signum callers can import the installer from `at.asitplus.signum.supreme`.
+
+| Parameter set | Android Keystore              | iOS (CryptoKit)                           | Verifier (JVM)  |
+|---------------|-------------------------------|-------------------------------------------|-----------------|
+| ML-DSA-65     | API 37+ with KeyMint ≥ 5 (TEE) | iOS 26+, Secure Enclave (App Attest bound) | ✓               |
+| ML-DSA-87     | API 37+ with KeyMint ≥ 5 (TEE) | iOS 26+, Secure Enclave (App Attest bound) | ✓               |
+
+* Android attests ML-DSA keys like any other Keystore key: the leaf certificate carries the ML-DSA key, the attestation
+  certificates above it stay EC. StrongBox-backing is unsupported for ML-DSA, meaning that ML-DSA keys will reside in the TEE,
+  but not in the dedicated HSM, even on devices that have one.
+* On iOS, keys live in the Secure Enclave and are bound to App Attest exactly like EC keys. Without a Secure Enclave
+  (simulator) and with `backing = DISCOURAGED`, unprotected software keys are used; protected keys require the Secure Enclave.
+* Key constraints are advisory: the verifier checks the attestation and proof of possession, not that the client used the
+  requested algorithm. Use an additional verification policy if you need to enforce ML-DSA.
+* Requesting ML-DSA keys requires `challengeVersion = ChallengeVersion.V4` (see
+  [Challenge Versions and Client Compatibility](#challenge-versions-and-client-compatibility)). Clients older than 1.3.x
+  reject version 4 challenges when fetching them. A configuration with ML-DSA default key constraints and a lower
+  `challengeVersion` is rejected at construction.
+
+#### Challenge Versions and Client Compatibility
+
+Every challenge carries a version. Clients reject challenges whose version is newer than the newest version they support,
+and accept all older ones. A challenge version therefore sets the **minimum** Warden Supreme client release; choosing an
+older version never locks out newer clients, it only gives up the features added after it.
+
+| `challengeVersion`      | Factory method                               | Accepted by clients | Adds                                                                  |
+|-------------------------|----------------------------------------------|---------------------|-----------------------------------------------------------------------|
+| `2` (`V2`)              | `AttestationChallenge.SignatureOnlyV2`       | 1.0.x and newer     | signature-authenticated CSRs                                          |
+| `3` (`V3`), default     | `AttestationChallenge.HashCapableV3`         | 1.1.x and newer     | hash authentication and requested attributes                          |
+| `4` (`V4`)              | `AttestationChallenge.MlDsaAndInfoCapableV4` | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info`   |
+
+`SupremeConfiguration.challengeVersion` (`ChallengeVersion.V2` in Kotlin; the plain number, e.g. `challengeVersion: 2`, in YAML/JSON, matching
+`AttestationChallenge.version` on the wire) selects the version `issueChallenge` produces. Pick the newest version that the oldest client you must support accepts:
+
+* The default, `V3`, keeps every client from 1.1.x on working.
+* Set `V2` if 1.0.x clients must still be served. Hash authentication and requested attributes are then unavailable.
+* Set `V4` to request ML-DSA keys or to return `AttestationResponse.info`. Only clients from 1.3.x on tolerate `info`, since
+  older clients decode responses strictly; Warden Supreme does not enforce this, so do not set `info` while serving
+  older clients.
+
+Configurations that contradict their version are rejected at construction, and per-call `issueChallenge` overrides that
+the version cannot express throw. When creating challenges by hand, call the factory method directly; the
+`AttestationChallenge` constructor is deprecated without an automatic replacement, because the version it picked depended
+on the requested features.
+
+Clients and the Attestation Collector backend ignore unknown JSON keys in challenges and responses (`wardenWireJson`),
+so fields added in the future do not break them.
+
 #### Additional Verification Policy
 
 `Makoto` verifies the generic platform and app attestation policy: challenge freshness, attestation statement validity,

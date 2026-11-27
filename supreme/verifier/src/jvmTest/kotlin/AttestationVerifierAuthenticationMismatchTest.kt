@@ -26,7 +26,7 @@ private suspend fun mismatchedAuthenticationProof(
     responseAuthentication: DataAuthentication,
 ): Pair<AttestationVerifier, AttestationProof> {
     val nonce = Random(challengeAuthentication.hashCode()).nextBytes(16)
-    val challengeTemplate = AttestationChallenge(
+    val challengeTemplate = AttestationChallenge.MlDsaAndInfoCapableV4(
         issuedAt = fixedClock.now(),
         validity = kotlin.time.Duration.ZERO,
         nonce = nonce,

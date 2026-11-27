@@ -45,6 +45,8 @@ val HopliteLoaderContractTest by matrixSuite {
         assertHopliteMatchesCanonical(HopliteFixtures.supremeAndroidOnly)
         assertHopliteMatchesCanonical(HopliteFixtures.supremeIosOnly)
         assertHopliteMatchesCanonical(HopliteFixtures.supremeDualPlatform)
+        assertHopliteMatchesCanonical(HopliteFixtures.supremeMlDsa)
+        assertHopliteMatchesCanonical(HopliteFixtures.supremeChallengeV2)
     }
 
     "hoplite accepts explicit null for optional supreme oid" {
@@ -99,6 +101,26 @@ val HopliteLoaderContractTest by matrixSuite {
         assertHopliteCasingsEquivalent(HopliteFixtures.androidMaximal)
         assertHopliteCasingsEquivalent(HopliteFixtures.iosMaximal)
         assertHopliteCasingsEquivalent(HopliteFixtures.supremeDualPlatform)
+        assertHopliteCasingsEquivalent(HopliteFixtures.supremeChallengeV2)
+    }
+
+    "hoplite loads challengeVersion" {
+        loadYaml<SupremeConfiguration>(HopliteFixtures.supremeChallengeV2.toYamlString()).challengeVersion shouldBe
+                at.asitplus.attestation.supreme.ChallengeVersion.V2
+        loadYaml<SupremeConfiguration>(HopliteFixtures.supremeMlDsa.toYamlString()).challengeVersion shouldBe
+                at.asitplus.attestation.supreme.ChallengeVersion.V4
+        loadYaml<SupremeConfiguration>(
+            """
+            android: null
+            ios:
+              applications:
+                - teamIdentifier: 9CYHJNG644
+                  bundleIdentifier: at.asitplus.challenge-version
+            challenge-version: 2
+            """.trimIndent()
+        ).challengeVersion shouldBe at.asitplus.attestation.supreme.ChallengeVersion.V2
+        loadYaml<SupremeConfiguration>(HopliteFixtures.supremeIosOnly.toYamlString()).challengeVersion shouldBe
+                at.asitplus.attestation.supreme.ChallengeVersion.V3
     }
 
     "hoplite rejects missing required values and malformed collection shapes" - {
@@ -375,6 +397,23 @@ private object HopliteFixtures {
     val supremeAndroidOnly = SupremeConfiguration(androidMinimal)
     val supremeIosOnly = SupremeConfiguration(iosMinimal)
     val supremeDualPlatform = SupremeConfiguration(androidMaximal, iosMaximal)
+
+    /** ML-DSA default key constraints (polymorphic `KeyConstraints.AlgorithmParameters.MLDSA`). */
+    val supremeMlDsa = SupremeConfiguration(
+        androidMaximal, iosMaximal,
+        defaultKeyConstraints = at.asitplus.attestation.supreme.KeyConstraints(
+            at.asitplus.attestation.supreme.KeyConstraints.AlgorithmParameters.MLDSA(
+                at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet.ML_DSA_87
+            )
+        ),
+        challengeVersion = at.asitplus.attestation.supreme.ChallengeVersion.V4,
+    )
+
+    /** Opted down to version 2 challenges, as needed to serve Warden Supreme 1.0.x clients. */
+    val supremeChallengeV2 = SupremeConfiguration(
+        androidMaximal, iosMaximal,
+        challengeVersion = at.asitplus.attestation.supreme.ChallengeVersion.V2,
+    )
 }
 
 private fun trustedRootPem(root: TrustedRoot): String = when (root) {
