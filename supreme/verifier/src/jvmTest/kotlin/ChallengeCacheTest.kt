@@ -55,7 +55,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
     "once" {
         val nonce = Random.nextBytes(16)
         val clock = FixedTimeClock(Random.nextLong())
-        val challenge = AttestationChallenge(
+        val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -78,7 +78,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
         val cache = InMemoryChallengeCache(clock, Duration.ZERO)
 
         val nonce = Random.nextBytes(16)
-        val challenge1 = AttestationChallenge(
+        val challenge1 = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -88,7 +88,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
         )
 
         val twice = Random.nextBytes(16)
-        val challenge2 = AttestationChallenge(
+        val challenge2 = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -124,7 +124,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
         val cache = InMemoryChallengeCache(clock, Duration.ZERO)
 
         val nonce = Random.nextBytes(16)
-        val challenge1 = AttestationChallenge(
+        val challenge1 = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -156,7 +156,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
         val cache = InMemoryChallengeCache(clock, Duration.ZERO)
 
         val nonce = Random.nextBytes(16)
-        val challenge1 = AttestationChallenge(
+        val challenge1 = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -212,7 +212,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
     "capacity rejects distinct unexpired challenges" {
         val clock = FixedTimeClock(Random.nextLong())
         val cache = InMemoryChallengeCache(clock, Duration.ZERO, maxChallenges = 1)
-        val challenge1 = AttestationChallenge(
+        val challenge1 = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -220,7 +220,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
             "",
             WardenDefaults.OIDs.ATTESTATION_PROOF
         )
-        val challenge2 = AttestationChallenge(
+        val challenge2 = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -239,7 +239,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
     "capacity allows duplicate nonce overwrite" {
         val clock = FixedTimeClock(Random.nextLong())
         val cache = InMemoryChallengeCache(clock, Duration.ZERO, maxChallenges = 1)
-        val challenge = AttestationChallenge(
+        val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -257,7 +257,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
     "capacity prunes expired challenges before rejecting" {
         val clock = FixedTimeClock(Random.nextLong())
         val cache = InMemoryChallengeCache(clock, Duration.ZERO, maxChallenges = 1)
-        val expired = AttestationChallenge(
+        val expired = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now(),
             1.seconds,
             null,
@@ -265,7 +265,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
             "",
             WardenDefaults.OIDs.ATTESTATION_PROOF
         )
-        val fresh = AttestationChallenge(
+        val fresh = AttestationChallenge.MlDsaAndInfoCapableV4(
             clock.now() + 2.seconds,
             1.seconds,
             null,
@@ -293,7 +293,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
 
         repeat(attempts) {
             jobs += launch {
-                val challenge = AttestationChallenge(
+                val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
                     clock.now(),
                     1.seconds,
                     null,
@@ -326,7 +326,7 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
             repeat(numberOfNonces) {
                 launch {
                     val nonce = WardenDefaults.nonceGenerator()
-                    val challenge = AttestationChallenge(
+                    val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
                         clock.now(),
                         1.seconds,
                         null,

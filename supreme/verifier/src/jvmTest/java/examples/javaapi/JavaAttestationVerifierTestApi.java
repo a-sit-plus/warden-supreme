@@ -5,9 +5,13 @@ import at.asitplus.attestation.WardenDebugAttestationStatement;
 import at.asitplus.attestation.supreme.AttestationChallenge;
 import at.asitplus.attestation.supreme.AttestationProof;
 import at.asitplus.attestation.supreme.AttestationResponse;
+import at.asitplus.attestation.supreme.ChallengeVersion;
+import at.asitplus.attestation.supreme.DataAuthentication;
 import at.asitplus.attestation.supreme.JavaAttestationVerifier;
 import at.asitplus.attestation.supreme.PreAttestationError;
 import at.asitplus.attestation.supreme.SupremeConfiguration;
+import at.asitplus.attestation.supreme.WardenDefaults;
+import at.asitplus.signum.indispensable.PublicKey;
 import at.asitplus.signum.indispensable.pki.Certificate;
 import at.asitplus.signum.indispensable.PublicKey;
 
@@ -22,6 +26,51 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class JavaAttestationVerifierTestApi {
     private JavaAttestationVerifierTestApi() {
+    }
+
+    /**
+     * Creates a version 4 challenge through the static factory, exactly as a Java consumer calls it.
+     */
+    public static AttestationChallenge createV4Challenge(
+            kotlin.time.Instant issuedAt,
+            kotlin.time.Duration validity,
+            byte[] nonce,
+            String attestationEndpoint
+    ) {
+        return AttestationChallenge.MlDsaAndInfoCapableV4(
+                issuedAt,
+                validity,
+                null,
+                nonce,
+                attestationEndpoint,
+                WardenDefaults.OIDs.INSTANCE.getATTESTATION_PROOF(),
+                null,
+                WardenDefaults.KeyConstraints.INSTANCE.getMlDsa65Signer(),
+                null,
+                null,
+                null,
+                DataAuthentication.Signature.INSTANCE
+        );
+    }
+
+    /**
+     * Opts a configuration down to version 2 challenges through the Java-friendly constructor.
+     */
+    public static SupremeConfiguration withChallengeVersionV2(SupremeConfiguration configuration)
+            throws at.asitplus.attestation.AttestationException.Configuration {
+        return new SupremeConfiguration(
+                configuration.getIos(),
+                configuration.getAndroid(),
+                java.time.Clock.systemUTC(),
+                java.time.Duration.ZERO,
+                configuration.getAttestationProofOID(),
+                configuration.getGenericDeviceNameOID(),
+                configuration.getDefaultKeyConstraints(),
+                DataAuthentication.Signature.INSTANCE,
+                null,
+                configuration.getMaxAttestationPayloadBytes(),
+                ChallengeVersion.V2
+        );
     }
 
     public static final class Harness {

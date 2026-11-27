@@ -16,7 +16,7 @@ private val json = Json {
 
 val ConstrainedPayloadSerializerTest by matrixSuite {
     "precise primitives + nested map roundtrip" {
-        val challenge = AttestationChallenge(
+        val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = Instant.fromEpochMilliseconds(0),
             validity = 5.seconds,
             timeZone = null,
@@ -60,7 +60,7 @@ val ConstrainedPayloadSerializerTest by matrixSuite {
     }
 
     "missing value decodes as default (simulates default-eliding formats)" {
-        val challenge = AttestationChallenge(
+        val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = Instant.fromEpochMilliseconds(0),
             validity = 5.seconds,
             timeZone = null,
@@ -77,7 +77,7 @@ val ConstrainedPayloadSerializerTest by matrixSuite {
     }
 
     "unsupported values fail at runtime" {
-        val challenge = AttestationChallenge(
+        val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = Instant.fromEpochMilliseconds(0),
             validity = 5.seconds,
             timeZone = null,

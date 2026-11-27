@@ -1,8 +1,8 @@
 # Attestation Collector
 
-The Attestation Collector produces and inspects Android Key Attestation on a real device without requiring an
-integration of your own. It shows the attested security level, Android and patch version, verified-boot state,
-application identity, certificate chain, and parsed attestation extension.
+The Attestation Collector produces and inspects Android Key Attestation and Apple App Attest on a real device without
+requiring an integration of your own. It shows the attested security level, OS version, verified-boot state (Android),
+application identity, certificate chain, and parsed attestation.
 
 <div class="collector-launch">
   <figure>
@@ -36,6 +36,35 @@ interesting half.
 
     **Never configure a production deployment to send attestations to this service.** This is a public testing endpoint:
     submitted attestation data and diagnostic artefacts may be stored and published.
+
+## iOS
+
+The collector app also runs on iOS (`collector/iosApp`), where Warden Supreme attests its keys with Apple App Attest.
+The backend verifies, stores, replays and exports iOS submissions like Android ones.
+
+- **Building:** open `collector/iosApp/iosApp.xcodeproj` in Xcode. The app ID (Team ID and bundle ID) and the App Attest
+  environment must match the backend's `ios` configuration in `supreme.yaml`; otherwise attestations reach the backend,
+  but fail verification.
+- **Team ID:** `collector/iosApp/Configuration/Config.xcconfig` (`TEAM_ID`) and the backend's `supreme.yaml`
+  (`ios.applications[].teamIdentifier`) carry the placeholder `ABCDE12345`. Replace both with your Apple Team ID.
+  A deployment can keep its real Team ID out of the repository with an external configuration
+  (`collector.supremeConfig`), as with the Android signer.
+- **Environment:** the entitlement `com.apple.developer.devicecheck.appattest-environment` in
+  `iosApp/iosApp.entitlements` is `development`, matching `sandbox: true` in `supreme.yaml`. Xcode device builds use
+  `development`; TestFlight and App Store builds use `production`, which needs a second `ios.applications` entry with
+  `sandbox: false`.
+- **Real device:** App Attest is unavailable on the simulator. The app then shows **App Attest is unavailable on this
+  device** and submits nothing.
+- **Profiles:** iOS offers only **Default EC** and, on iOS 26 and later with a Secure Enclave, **Default ML-DSA-87**
+  (CryptoKit Secure Enclave keys). The other policies change Android-specific checks; the backend rejects iOS
+  attestations on them with `CONTENT: "<profile> is Android-only"`.
+- **Local backends:** the app may reach plain-HTTP backends on the local network (`NSAllowsLocalNetworking`: local IP
+  addresses and `.local` names). Remote backends must use HTTPS.
+
+In the collected-attestations table, iOS rows show **iOS** as the platform, the attested key from App Attest's client
+data in **Key**, **Secure Enclave** as security level, the iOS version and build (read from the App Attest credential
+certificate, also for failed submissions), the App ID, the credential certificate's validity and the receipt's creation
+time. Bootloader, provisioning and package version do not apply and show "—". **Chain** holds the App Attest `x5c`.
 
 ## Fetching Debug Statements
 
@@ -94,8 +123,31 @@ extension parser. Its selectable policies are:
   overrides still take precedence, and RKP chains are still checked.
 - **Unlocked BL** also permits unlocked bootloaders. Verified boot state and boot-key checks are skipped for this policy.
 - **GrapheneOS** accepts expired factory-provisioned chains and locked devices using either OEM verified boot or one of
-  the pinned GrapheneOS verified boot keys.
+  the pinned GrapheneOS verified boot keys. Its EC variant also requires StrongBox.
 - **StrongBox only** uses the default policy and additionally requires the attested key to be backed by StrongBox.
+
+Each policy is offered as an **EC** profile, which attests a P-256 ECDSA key as all collector versions did. Default, Trust
+old factory certs, Unlocked BL, and GrapheneOS are also offered as **ML-DSA-87** profiles, which attest a post-quantum
+ML-DSA-87 key, for nine profiles in total:
+
+| Policy | EC | ML-DSA-87 |
+|---|---|---|
+| Default | ✓ | ✓ |
+| Trust old factory certs | ✓ | ✓ |
+| Unlocked BL | ✓ | ✓ |
+| GrapheneOS | ✓ (StrongBox required) | ✓ (StrongBox not required) |
+| StrongBox only | ✓ | — |
+
+ML-DSA keys are never requested in StrongBox, so there is no StrongBox-only ML-DSA-87 profile. The app offers the
+ML-DSA-87 profiles only on devices running Android 17 (API 37) or later whose Keystore reports KeyMint 5
+(`FEATURE_HARDWARE_KEYSTORE` version 500). Other devices show **ML-DSA is unsupported** above the profile selection and
+offer the five EC profiles. The backend checks that the attested key is of the type the profile requested. The
+collected-attestations table shows each submission's attested key type in its **Key** column (from the row's `key.der`,
+the attested key's SubjectPublicKeyInfo) and its platform in the **Platform** column.
+
+Because it requests ML-DSA keys and returns the stored proof ID in `AttestationResponse.info`, the backend's
+`supreme.yaml` sets `challengeVersion: 4`. All profiles, including the EC ones, therefore issue version 4 challenges,
+which only the current collector app (Warden Supreme 1.3.x client) accepts.
 
 **The result describes the selected collector policy, not some universally correct attestation policy!** Patch-level,
 minimum Android-version, StrongBox, and application-specific requirements belong to the service performing verification.

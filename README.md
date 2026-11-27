@@ -180,6 +180,10 @@ attestation without first integrating Warden Supreme into another app and back e
 The collector is currently Android-only because iOS apps cannot be deployed outside Apple's App Store. iOS app
 sources exist in the repository, but the collector's business logic is currently implemented only for Android.
 
+It offers nine attestation profiles: five verification policies attesting an EC (P-256) key, and ML-DSA-87 variants of
+all of them except StrongBox-only. ML-DSA-87 profiles are only offered on devices with Android 17 (API 37) and KeyMint 5.
+`collector/report` is a small Kotlin/JS script that renders the attested key type in the backend's public report.
+
 ### 3.6 `/generator`
 
 Contains an attestation generator that can be uses as a library. It is also published as a runnable jar.

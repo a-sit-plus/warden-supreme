@@ -1,12 +1,74 @@
 # Changelog
 
 ## NEXT
+* **Add post-quantum ML-DSA (FIPS 204) key attestation**, implemented as Signum providers
+    * Request it via `KeyConstraints.AlgorithmParameters.MLDSA(parameterSet)` or `WardenDefaults.KeyConstraints.mlDsa65Signer`;
+      clients create attested ML-DSA keys and prove possession with ML-DSA-signed CSRs (or hashed TBS CSRs)
+    * Android: Android Keystore, API 37+ with KeyMint ≥ 5; ML-DSA-65 and ML-DSA-87
+    * iOS: CryptoKit Secure Enclave keys (iOS 26+), bound to App Attest; ML-DSA-65 and ML-DSA-87. The Swift client links the
+      CryptoKit shim from the Signum `supreme-mldsa` publication.
+    * Verifier: ML-DSA-65/87 through BouncyCastle (used as a provider instance, never registered globally).
+      ML-DSA-44 is deliberately unsupported, since neither smartphone platform offers it
+    * Use Signum's `indispensable-mldsa` and `supreme-mldsa` for ML-DSA formats and operations. Use
+      `at.asitplus.signum.indispensable.sign.mldsa` for ML-DSA types, `at.asitplus.signum.dsl.mlDsa` for
+      key configuration and `at.asitplus.signum.supreme.installSupremeMlDsa` to install the providers.
+    * Bump `AttestationChallenge.CURRENT_VERSION` to 4, which signifies ML-DSA support. Requesting ML-DSA keys requires
+      version 4 challenges (see below)
+* Bind Android attestation to the claimed key by comparing the key values parsed from the leaf certificate and the claim.
+* **Explicit challenge versions.** Challenges are created through one factory method per version, each emitting exactly
+  its own version. Clients reject challenges newer than they support and accept all older ones, so a version sets the
+  minimum client release:
+
+  | Factory                                      | Version | Accepted by clients | Adds                                                     |
+  |----------------------------------------------|---------|---------------------|----------------------------------------------------------|
+  | `AttestationChallenge.SignatureOnlyV2`       | 2       | 1.0.x and newer     | signature-authenticated CSRs                             |
+  | `AttestationChallenge.HashCapableV3`         | 3       | 1.1.x and newer     | hash authentication and requested attributes             |
+  | `AttestationChallenge.MlDsaAndInfoCapableV4` | 4       | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info` |
+
+    * The factories are `@JvmStatic` on the companion (with a boxed-`Duration` variant for Java callers).
+      `SignatureOnlyV2` and `HashCapableV3` are deprecated (warning only): they are needed only while older clients must be served
+    * **Breaking (source only):** the public `AttestationChallenge` constructor is deprecated at level `ERROR`, without an
+      automatic replacement, since the version it picked depended on the requested features. Pick a factory by the
+      oldest client version you must support. Already compiled code keeps its previous behaviour
+    * New `challengeVersion` setting (`ChallengeVersion.V2`, `V3`, `V4`; serialized as `2`, `3`, `4`, like
+      `AttestationChallenge.version`) on `SupremeConfiguration` (JSON/YAML, Hoplite, Spring) and on the deprecated `AttestationVerifier` constructor selects the factory `issueChallenge` uses.
+      **The default is `V3`**, which keeps every client from 1.1.x on working; set `V2` to serve 1.0.x clients.
+      **Requesting ML-DSA keys or setting `AttestationResponse.info` requires `V4`.** Configurations that contradict
+      their version (V2 with hash authentication or requested attributes; V2/V3 with ML-DSA default key constraints) are
+      rejected at construction; contradicting per-call `issueChallenge` overrides throw
+    * `AttestationResponse.info` is only safe for clients that accept version 4 challenges (1.3.x and newer), since older
+      clients decode responses strictly. This is documented, not enforced
+* Clients and the Attestation Collector backend now ignore unknown JSON keys in challenges and responses (new shared
+  `wardenWireJson`), so fields added later no longer break them
+* Attestation Collector: ML-DSA-87 variants of the Default, Trust old factory certs, Unlocked BL, and GrapheneOS
+  profiles (nine profiles in total; the existing ones keep their endpoints and gain the suffix "EC"). The app offers them
+  on Android 17 / KeyMint 5 devices only, the backend rejects keys of the wrong type, and the public report shows each
+  submission's key type
+* Attestation Collector on iOS: the app attests with App Attest and is offered the Default EC and (iOS 26+, Secure
+  Enclave) Default ML-DSA-87 profiles only; the backend rejects iOS attestations on Android-only profiles, stores debug
+  statements for successful iOS submissions, and writes iOS values to the report (new **Platform** column; Security,
+  OS / build, App ID, credential-certificate validity and receipt creation time; `chain.der` holds the App Attest `x5c`;
+  `attestation.json` renders the App Attest object, receipt and client data). Every submission gets a `key.der` with the
+  attested key's SubjectPublicKeyInfo, which the report's **Key** column now reads (the startup replay adds it to stored
+  submissions). The iOS app may reach plain-HTTP backends on the local network (`NSAllowsLocalNetworking`)
+* Makoto: public `X509Certificate.appAttestOsVersions()` reads the iOS version and build number from an App Attest
+  credential certificate without verification
+* Fix Android key binding on JDK 17 for public keys of algorithms the JDK does not know: compare the certificate's
+  original `subjectPublicKeyInfo` (`X509Certificate.canonicalPublicKey()`) instead of the JDK's re-encoding
+* Fix loading key constraints with non-default algorithm parameters from YAML via Hoplite, and of camelCase properties of
+  polymorphic configuration values with relaxed (lowercased) property names
+* Android attestation parser: `AuthorizationList.Algorithm.ML_DSA` (KeyMint value 4) and the `mlDsaVariant [11]` tag
+  (`AuthorizationList.MlDsaVariant`: `ML_DSA_65` = 1, `ML_DSA_87` = 2), as defined in KeyMint 5 (Android 17) and
+  observed on a Pixel 9a. Previously, ML-DSA keys' `algorithm` showed as a parse failure and the variant as an unknown element
+* Generator: `AndroidAttestationIssuer.issueChain(subjectKey)` issues fake attestation chains for externally held keys
 * Add `info: MutableMap<String, Primitive>` to successful and failed `AttestationResponse` values.
     * Accepts ordinary Kotlin primitives, including `null`, numeric types, `Char`, and `ByteArray`.
       Empty maps are omitted from the wire and missing maps default to empty mutable maps.
     * Add reusable `PrimitiveSerializer` and `PrimitiveMapSerializer`: JSON uses named type/value entries;
       other formats use stable type IDs and the existing ASN.1 DER codecs.
-    * Attestation Collector returns stored proof ID in `info["id"]`.
+    * Attestation Collector returns stored proof ID in `info["id"]`, and therefore issues version 4 challenges
+      (`challengeVersion: 4` in its `supreme.yaml`).
+    * Only clients from 1.3.x on tolerate `info`; integrators serving older clients must not set it.
 * Expose verifier response properties in the Swift client through `IosAttestationResult.info: [String: Primitive]`,
   preserving primitive types and explicit nulls for both successful and failed attestations.
     * Rename the Swift `AttestedAttributeValue` enum to `Primitive`, also used by `AdditionalAttributesProvider`.

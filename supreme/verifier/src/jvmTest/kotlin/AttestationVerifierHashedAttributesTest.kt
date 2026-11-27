@@ -46,7 +46,7 @@ private suspend fun hashedProofFixture(
         if (includeAttribute) add(CsrAttribute(hashedAttributeRequest.oid, encodedValues))
     }
     val hashInput = AttestationHashInput(
-        subjectName = listOf(RelativeDistinguishedName(AttestationChallenge(
+        subjectName = listOf(RelativeDistinguishedName(AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = fixedClock.now(),
             validity = kotlin.time.Duration.ZERO,
             nonce = nonce,

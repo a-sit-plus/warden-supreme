@@ -40,10 +40,12 @@ include("collector-shared")
 include("collector-app")
 include("collector-backend")
 include("collector-android")
+include("collector-report")
 project(":collector-shared").projectDir = file("collector/shared")
 project(":collector-app").projectDir = file("collector/app")
 project(":collector-backend").projectDir = file("collector/backend")
 project(":collector-android").projectDir = file("collector/androidApp")
+project(":collector-report").projectDir = file("collector/report")
 
 
 val signumFile = file("../signum/build.gradle.kts")

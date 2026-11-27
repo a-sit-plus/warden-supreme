@@ -1,6 +1,5 @@
 package at.asitplus.attestation.supreme
 
-
 import at.asitplus.KmmResult
 import at.asitplus.catching
 import at.asitplus.catchingUnwrapped
@@ -16,6 +15,8 @@ import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.serializers.TimeZoneSerializer
 import kotlinx.serialization.*
+import kotlin.jvm.JvmExposeBoxed
+import kotlin.jvm.JvmStatic
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -26,6 +27,25 @@ import kotlin.time.Instant
  * The class provides serialization support for its fields and enforces strict requirements, such as the maximum size of
  * the nonce. It includes both diagnostic and functional properties to support attestation protocols and ensure client
  * compliance with server requirements.
+ *
+ * ## Creating challenges: versions and client compatibility
+ *
+ * Challenges are created through one factory method per challenge [version] (usually indirectly, through
+ * `AttestationVerifier.issueChallenge`). Each factory emits exactly its own version. Clients reject challenges whose
+ * version is newer than the newest version they support, and accept all older ones:
+ *
+ * | Factory                   | Version | Accepted by Warden Supreme clients | Allows                                                     |
+ * |---------------------------|---------|------------------------------------|------------------------------------------------------------|
+ * | [SignatureOnlyV2]         | 2       | 1.0.x and newer (all clients)      | signature-authenticated CSRs only                          |
+ * | [HashCapableV3]           | 3       | 1.1.x and newer                    | V2 + [DataAuthentication.Hash] and [toBeAttestedAttributes] |
+ * | [MlDsaAndInfoCapableV4]   | 4       | 1.3.x and newer                    | V3 + ML-DSA key constraints; client tolerates `AttestationResponse.info` |
+ *
+ * Pick the newest version that the oldest client you must support accepts. Choosing an older version never locks out
+ * newer clients; it only gives up the features added after it.
+ *
+ * The public constructor is deprecated without an automatic replacement: it used to pick version 2 for
+ * signature-only challenges and the current version otherwise, so any single mechanical replacement would silently
+ * change which clients are accepted. Choose a factory method explicitly instead.
  *
  * @constructor Primary constructor for internal initialization. Throws [IllegalArgumentException] if the [nonce] exceeds
  * the size restriction.
@@ -40,7 +60,7 @@ import kotlin.time.Instant
  * @property proofOID The Object Identifier used for the TBS CSR attribute carrying the attestation statement.
  * @property genericDeviceNameOID Optional OID specifying whether a generic device name should be included in the
  * attestation proof. If set, the device name is included on a best-effort basis.
- * @property version Indicates the wire format version. The default value is set to [CURRENT_VERSION].
+ * @property version Indicates the wire format version, as chosen by the factory method that created this challenge.
  * @property keyConstraints Specifies constraints on keys that can be used during the attestation process.
  * @property toBeAttestedAttributes Optional ordered description of client-provided values that must be encoded into the
  * TBS CSR and authenticated according to [dataAuth].
@@ -106,7 +126,8 @@ private constructor(
     val genericDeviceNameOID: ObjectIdentifier? = null,
 
     /**
-     * Indicates the wire format version; needs to default to `null` for the default serializer to handle it correctly. The public constructor sets this to [CURRENT_VERSION].
+     * Indicates the wire format version; needs to default to `null` for the default serializer to handle it correctly.
+     * The factory methods set it to their respective version.
      */
     val version: Int? = null,
 
@@ -183,6 +204,13 @@ private constructor(
      *
      * @throws IllegalArgumentException in case the [nonce] is larger than 128 bytes or shorter than 4 bytes
      */
+    @Deprecated(
+        "No automatic replacement: pick a factory method by the oldest Warden Supreme client version you must support. " +
+                "AttestationChallenge.SignatureOnlyV2 (all clients, 1.0.x on), " +
+                "AttestationChallenge.HashCapableV3 (clients from 1.1.x on), or " +
+                "AttestationChallenge.MlDsaAndInfoCapableV4 (clients from 1.3.x on).",
+        level = DeprecationLevel.ERROR
+    )
     @Throws(IllegalArgumentException::class)
     constructor(
         issuedAt: Instant,
@@ -205,7 +233,13 @@ private constructor(
         attestationEndpoint = attestationEndpoint,
         proofOID = proofOID,
         genericDeviceNameOID = genericDeviceNameOID,
-        version = if (dataAuth == DataAuthentication.Signature && toBeAttestedAttributes == null) 2 else CURRENT_VERSION,
+        // Behaviour before the factory methods, kept for binary compatibility: version 2 for signature-only
+        // challenges, version 3 otherwise. ML-DSA key constraints did not exist then and require version 4.
+        version = when {
+            keyConstraints?.algorithmParameters is KeyConstraints.AlgorithmParameters.MLDSA -> VERSION_4
+            dataAuth == DataAuthentication.Signature && toBeAttestedAttributes == null -> VERSION_2
+            else -> VERSION_3
+        },
         keyConstraints = keyConstraints,
         additionalPayload = additionalPayload,
         transientData = transientData,
@@ -287,8 +321,196 @@ private constructor(
     @Serializable
     data class AttributeAttestationDescriptor(val name: String, val type: PrimitiveType, val required: Boolean = true)
 
+    /**
+     * Factory methods for [AttestationChallenge], one per challenge [version]. Each emits exactly its own version.
+     *
+     * | Factory                 | Version | Accepted by Warden Supreme clients | Allows                                                      |
+     * |-------------------------|---------|------------------------------------|-------------------------------------------------------------|
+     * | [SignatureOnlyV2]       | 2       | 1.0.x and newer (all clients)      | signature-authenticated CSRs only                           |
+     * | [HashCapableV3]         | 3       | 1.1.x and newer                    | V2 + [DataAuthentication.Hash] and requested attributes      |
+     * | [MlDsaAndInfoCapableV4] | 4       | 1.3.x and newer                    | V3 + ML-DSA key constraints; client tolerates `AttestationResponse.info` |
+     *
+     * Clients reject challenges newer than the newest version they support and accept all older ones. Pick the newest
+     * version that the oldest client you must support accepts; newer clients always accept older versions.
+     *
+     * The deprecated public constructor has no automatic replacement, because the version it picked depended on the
+     * requested features. Choose one of these factory methods explicitly.
+     *
+     * Parameters shared by all factory methods:
+     * - `issuedAt`: The issuing time of the nonce. Useful to detect clock drifts and exit early.
+     * - `validity`: How long this nonce is considered valid.
+     * - `timeZone`: The server timezone. Purely diagnostic, since [Instant] is UTC by definition. Can be omitted.
+     * - `nonce`: The nonce chosen by the server; between 4 and 128 bytes.
+     * - `attestationEndpoint`: The endpoint to post the signed CSR or unsigned TBS CSR containing the proof to.
+     * - `proofOID`: The OID of the TBS CSR attribute carrying the attestation statement.
+     * - `genericDeviceNameOID`: Whether (and under which OID) to include a generic make and model. `null` for none.
+     * - `keyConstraints`: Key constraints for the client.
+     * - `additionalPayload`: Optional user-defined payload. See [AttestationChallenge.additionalPayload].
+     * - `transientData`: Optional runtime-only attachment. Not serialized and excluded from equality/hashing.
+     */
+    @OptIn(ExperimentalStdlibApi::class) // JvmExposeBoxed: Java callers get a variant taking a boxed Duration
+    @Suppress("FunctionName")
     companion object {
-        const val CURRENT_VERSION: Int = 3
+        /**
+         * The newest challenge version this library understands. Clients reject challenges with a higher version.
+         */
+        const val CURRENT_VERSION: Int = 4
+
+        private const val VERSION_2 = 2
+        private const val VERSION_3 = 3
+        private const val VERSION_4 = 4
+
+        /**
+         * Creates a version 2 challenge, accepted by **all** Warden Supreme clients (1.0.x and newer).
+         *
+         * Version 2 always uses [DataAuthentication.Signature] and cannot request client-provided attributes or ML-DSA
+         * keys. It is only needed while 1.0.x clients must be served.
+         *
+         * See the [companion object][AttestationChallenge.Companion] for the parameters and the version table.
+         *
+         * @throws IllegalArgumentException if the nonce size is out of bounds, or [keyConstraints] request ML-DSA.
+         */
+        @JvmStatic
+        @JvmExposeBoxed
+        @Deprecated(
+            "Version 2 challenges are accepted by all Warden Supreme clients (1.0.x on), but cannot request hash " +
+                    "authentication, client-provided attributes or ML-DSA keys. Only needed while 1.0.x clients must " +
+                    "be served; prefer MlDsaAndInfoCapableV4 once all clients are on 1.3.x or newer."
+        )
+        @Throws(IllegalArgumentException::class)
+        fun SignatureOnlyV2(
+            issuedAt: Instant,
+            validity: Duration,
+            timeZone: TimeZone? = null,
+            nonce: ByteArray,
+            attestationEndpoint: String,
+            proofOID: ObjectIdentifier,
+            genericDeviceNameOID: ObjectIdentifier? = null,
+            keyConstraints: KeyConstraints? = null,
+            additionalPayload: Map<String, Constrained>? = null,
+            transientData: Any? = null,
+        ): AttestationChallenge {
+            requireNoMlDsa(keyConstraints, VERSION_2)
+            return AttestationChallenge(
+                issuedAt = issuedAt,
+                validity = validity,
+                timeZone = timeZone,
+                nonce = nonce,
+                attestationEndpoint = attestationEndpoint,
+                proofOID = proofOID,
+                genericDeviceNameOID = genericDeviceNameOID,
+                version = VERSION_2,
+                keyConstraints = keyConstraints,
+                additionalPayload = additionalPayload,
+                transientData = transientData,
+                toBeAttestedAttributes = null,
+                dataAuth = DataAuthentication.Signature,
+            )
+        }
+
+        /**
+         * Creates a version 3 challenge, accepted by Warden Supreme clients from 1.1.x on.
+         *
+         * Version 3 adds [DataAuthentication.Hash] and client-provided attributes ([toBeAttestedAttributes]) over
+         * version 2, but cannot request ML-DSA keys. This factory always produces version 3, even for signature-only
+         * challenges without attributes. It is only needed while 1.1.x or 1.2.x clients must be served.
+         *
+         * See the [companion object][AttestationChallenge.Companion] for the shared parameters and the version table.
+         *
+         * @param toBeAttestedAttributes Optional ordered client-provided values to bind to the attestation.
+         * @param dataAuth Authentication mode for the TBS CSR contents.
+         * @throws IllegalArgumentException if the nonce size is out of bounds, or [keyConstraints] request ML-DSA.
+         */
+        @JvmStatic
+        @JvmExposeBoxed
+        @Deprecated(
+            "Version 3 challenges are accepted by Warden Supreme clients from 1.1.x on, but cannot request ML-DSA " +
+                    "keys. Only needed while 1.1.x or 1.2.x clients must be served; prefer MlDsaAndInfoCapableV4 once " +
+                    "all clients are on 1.3.x or newer."
+        )
+        @Throws(IllegalArgumentException::class)
+        fun HashCapableV3(
+            issuedAt: Instant,
+            validity: Duration,
+            timeZone: TimeZone? = null,
+            nonce: ByteArray,
+            attestationEndpoint: String,
+            proofOID: ObjectIdentifier,
+            genericDeviceNameOID: ObjectIdentifier? = null,
+            keyConstraints: KeyConstraints? = null,
+            additionalPayload: Map<String, Constrained>? = null,
+            transientData: Any? = null,
+            toBeAttestedAttributes: CertificationRequestAttributeAttestationDescriptor? = null,
+            dataAuth: DataAuthentication = DataAuthentication.Signature,
+        ): AttestationChallenge {
+            requireNoMlDsa(keyConstraints, VERSION_3)
+            return AttestationChallenge(
+                issuedAt = issuedAt,
+                validity = validity,
+                timeZone = timeZone,
+                nonce = nonce,
+                attestationEndpoint = attestationEndpoint,
+                proofOID = proofOID,
+                genericDeviceNameOID = genericDeviceNameOID,
+                version = VERSION_3,
+                keyConstraints = keyConstraints,
+                additionalPayload = additionalPayload,
+                transientData = transientData,
+                toBeAttestedAttributes = toBeAttestedAttributes,
+                dataAuth = dataAuth,
+            )
+        }
+
+        /**
+         * Creates a version 4 challenge, accepted by Warden Supreme clients from 1.3.x on.
+         *
+         * Version 4 adds ML-DSA key constraints over version 3. It also signals that the client tolerates
+         * `AttestationResponse.info`: only version 4 clients (Warden Supreme 1.3.x and newer) are known to accept a
+         * response carrying `info`, so integrators who still serve older clients must not set it. This is documented,
+         * not enforced, since `info` is filled in by the integrator after verification.
+         *
+         * See the [companion object][AttestationChallenge.Companion] for the shared parameters and the version table.
+         *
+         * @param toBeAttestedAttributes Optional ordered client-provided values to bind to the attestation.
+         * @param dataAuth Authentication mode for the TBS CSR contents.
+         * @throws IllegalArgumentException if the nonce size is out of bounds.
+         */
+        @JvmStatic
+        @JvmExposeBoxed
+        @Throws(IllegalArgumentException::class)
+        fun MlDsaAndInfoCapableV4(
+            issuedAt: Instant,
+            validity: Duration,
+            timeZone: TimeZone? = null,
+            nonce: ByteArray,
+            attestationEndpoint: String,
+            proofOID: ObjectIdentifier,
+            genericDeviceNameOID: ObjectIdentifier? = null,
+            keyConstraints: KeyConstraints? = null,
+            additionalPayload: Map<String, Constrained>? = null,
+            transientData: Any? = null,
+            toBeAttestedAttributes: CertificationRequestAttributeAttestationDescriptor? = null,
+            dataAuth: DataAuthentication = DataAuthentication.Signature,
+        ): AttestationChallenge = AttestationChallenge(
+            issuedAt = issuedAt,
+            validity = validity,
+            timeZone = timeZone,
+            nonce = nonce,
+            attestationEndpoint = attestationEndpoint,
+            proofOID = proofOID,
+            genericDeviceNameOID = genericDeviceNameOID,
+            version = VERSION_4,
+            keyConstraints = keyConstraints,
+            additionalPayload = additionalPayload,
+            transientData = transientData,
+            toBeAttestedAttributes = toBeAttestedAttributes,
+            dataAuth = dataAuth,
+        )
+
+        private fun requireNoMlDsa(keyConstraints: KeyConstraints?, version: Int) =
+            require(keyConstraints?.algorithmParameters !is KeyConstraints.AlgorithmParameters.MLDSA) {
+                "Version $version challenges cannot request ML-DSA keys; use MlDsaAndInfoCapableV4"
+            }
     }
 }
 

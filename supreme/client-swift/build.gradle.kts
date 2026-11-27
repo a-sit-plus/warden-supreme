@@ -26,6 +26,8 @@ kotlin {
 
         iosMain.dependencies {
             implementation(project(":supreme-client"))
+            // SKIE bundles KmmResult's Swift extensions, which reference its exported Objective-C type.
+            api(libs.kmmresult)
             implementation(ktor("client-darwin"))
         }
     }
@@ -41,6 +43,4 @@ skie {
     }
 }
 
-exportXCFramework("WardenSupreme", transitiveExports = false, static = true) {
-
-}
+exportXCFramework("WardenSupreme", transitiveExports = false, static = true, libs.kmmresult)

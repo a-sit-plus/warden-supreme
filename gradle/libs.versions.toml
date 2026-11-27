@@ -7,6 +7,7 @@ guava = "33.5.0-jre"
 autovalue = "1.11.0"
 signum = "4.0.0"
 supreme = "1.0.0"
+kmmresult = "2.0.0"
 agp = "9.1.1"
 cbor = "0.9"
 gson = "2.13.2"
@@ -38,6 +39,8 @@ material3 = "1.11.0-alpha07"
 androidx-lifecycle = "2.11.0-beta01"
 androidx-activity = "1.13.0"
 logback = "1.5.35"
+# collector report script (Kotlin/JS); keep aligned with the awesn1 version Signum uses
+awesn1 = "0.10.1"
 # Ktor Gradle plugin (run/EngineMain/fat-jar); Ktor libraries themselves come from the conventions ktor("...") helper.
 # Keep aligned with the Ktor runtime version the conventions plugin resolves.
 ktorPlugin = "3.5.0"
@@ -64,6 +67,9 @@ spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-
 yamltk = {module = "net.mamoe.yamlkt:yamlkt", version.ref = "yamlkt"}
 signum = { group = "at.asitplus.signum", name = "indispensable-pkix", version.ref = "signum" }
 supreme = { group = "at.asitplus.signum", name = "supreme", version.ref = "supreme" }
+mldsa-data = { group = "at.asitplus.signum", name = "indispensable-mldsa", version.ref = "signum" }
+mldsa-operations = { group = "at.asitplus.signum", name = "supreme-mldsa", version.ref = "supreme" }
+kmmresult = { module = "at.asitplus:kmmresult", version.ref = "kmmresult" }
 devicecheck = { group = "ch.veehait.devicecheck", name = "devicecheck-appattest", version.ref = "devicecheck" }
 jackson-cbor = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-cbor", version.ref = "jackson" }
 jackson-kotlin = { group = "com.fasterxml.jackson.module", name = "jackson-module-kotlin", version.ref = "jackson" }
@@ -88,6 +94,8 @@ androidx-lifecycle-runtimeCompose = { module = "org.jetbrains.androidx.lifecycle
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 # collector backend (Ktor)
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+awesn1-crypto = { module = "at.asitplus.awesn1:crypto", version.ref = "awesn1" }
+awesn1-oids = { module = "at.asitplus.awesn1:oids", version.ref = "awesn1" }
 
 [plugins]
 asp = { id = "at.asitplus.gradle.conventions", version.ref = "asp" }

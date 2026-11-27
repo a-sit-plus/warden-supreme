@@ -2,7 +2,8 @@ package at.asitplus.attestation.supreme
 
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.Signum
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.signum.supreme.installSupremeMlDsa
+import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.awesn1.encoding.encodeToDer
 
 import at.asitplus.KmmResult
@@ -28,14 +29,14 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.utils.io.readAvailable
-import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 /**
  * Mobile client, fetching attestation challenges and posting signed CSRs or unsigned TBS CSRs containing
  * attestation statements to an attestation verification endpoint.
  *
- * Based on a _Ktor_ [client]. Automatically installs JSON content negotiation.
+ * Based on a _Ktor_ [client]. Automatically installs JSON content negotiation using [wardenWireJson], which ignores
+ * unknown keys so that fields added to challenges and responses later do not break this client.
  * [maxAttestationPayloadBytes] bounds challenge and response bodies before they are deserialized.
  * For testing, it is possible to provide a custom [clock] for high-level checks.
  * **Note that this clock does not affect generated attestation proofs, because those will always use the actual device clock!**
@@ -46,13 +47,13 @@ open class AttestationClient(
     private val maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
 ) {
     init {
-        Signum.installSupreme()
+        Signum.installSupremeMlDsa()
         require(maxAttestationPayloadBytes > 0) { "maxAttestationPayloadBytes must be positive" }
     }
 
     private val client = client.config {
         install(ContentNegotiation) {
-            json()
+            json(wardenWireJson)
         }
         expectSuccess = true //every response needs to be 2xx, or else an exception is thrown
     }
@@ -78,7 +79,7 @@ open class AttestationClient(
      * this check is only performed if the challenge indicates any validity.
      */
     suspend fun getChallenge(endpoint: Url): KmmResult<AttestationChallenge> = catching {
-        Json.decodeFromString<AttestationChallenge>(
+        wardenWireJson.decodeFromString<AttestationChallenge>(
             client.get(endpoint).boundedPayload(maxAttestationPayloadBytes).also(::requireBoundedArrayNesting)
         ).also {
             val now = clock.now()
@@ -98,7 +99,7 @@ open class AttestationClient(
      */
     @Throws(Throwable::class)
     suspend fun attest(attestationProof: AttestationProof, destination: Url) =
-        Json.decodeFromString<AttestationResponse>(client.post(destination) {
+        wardenWireJson.decodeFromString<AttestationResponse>(client.post(destination) {
             contentType(ContentType.Application.OctetStream)
             setBody(
                 when (attestationProof) {
@@ -276,7 +277,7 @@ suspend fun AttestationChallenge.createAttestationProof(
     )
 
 
-    Signum.installSupreme()
+    Signum.installSupremeMlDsa()
     val attestationNonce = when (val authentication = dataAuth) {
         DataAuthentication.Signature -> nonce
         is DataAuthentication.Hash -> authentication.algorithm.digest(hashInput.encodeToDer())
@@ -302,6 +303,11 @@ suspend fun AttestationChallenge.createAttestationProof(
                     signing = params.allowSigning
                     decrypting = params.allowDecrypting
                 }
+            }
+
+            is KeyConstraints.AlgorithmParameters.MLDSA -> mlDsa {
+                parameterSet = params.parameterSet
+                //MLDSA is sign only for now, wo no purposes
             }
         }
         hardware {
