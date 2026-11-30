@@ -135,7 +135,7 @@ val CertificationRequestAttestationTest by matrixSuite {
                 AttestationChallenge.AttributeAttestationDescriptor("riskScore", PrimitiveType.INT, required = false),
             ),
         )
-        val challenge = AttestationChallenge(
+        val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = Clock.System.now(),
             validity = 5.minutes,
             nonce = byteArrayOf(1, 2, 3, 4),

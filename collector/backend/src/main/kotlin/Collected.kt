@@ -422,7 +422,7 @@ private fun provisioning(chain: CertificateChain): String {
 private const val NA = "—"
 
 private val columns = listOf(
-    "Device", "Security", "Result", "OS / patch", "Bootloader", "Package",
+    "Device", "Key", "Security", "Result", "OS / patch", "Bootloader", "Package",
     "Cert validity", "Provisioning", "Created (device)", "Submitted (server)",
     "Chain", "Proof", "Debug Statement", "Attestation",
 )
@@ -547,6 +547,11 @@ fun HTML.renderCollectedReport(records: List<Pair<String, CollectedRecord>>) {
         }
         script { unsafe { +starfieldJs } }
         script { unsafe { +chainExplorerJs } }
+        // Fills the "Key" column in the browser from each row's chain.der (see the collector-report module).
+        script {
+            src = CollectorPaths.REPORT_SCRIPT_PATH
+            defer = true
+        }
     }
 }
 
@@ -613,6 +618,9 @@ private val chainExplorerJs = """
 
 private fun TBODY.reportRow(id: String, r: CollectedRecord) = tr {
     td { +(r.deviceName ?: NA) }
+    // Rendered in the browser by collector-report.js from the attested leaf in chain.der.
+    if (r.hasChain) td("key") { attributes["data-chain"] = "${CollectorPaths.FILES_PATH}/$id/chain.der" }
+    else td("key") { +NA }
     td { +(r.securityLevel ?: NA) }
     td(classes = "result " + if (r.verified) "ok" else "bad") {
         div("rw") {

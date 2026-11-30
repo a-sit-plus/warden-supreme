@@ -25,7 +25,7 @@ val AttestationVerifierKeyBindingTest by matrixSuite {
         nameFn = { _, value -> value::class.simpleName!! },
     ) test { authentication ->
         val nonce = Random(authentication.hashCode()).nextBytes(16)
-        val challengeTemplate = AttestationChallenge(
+        val challengeTemplate = AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = fixedClock.now(),
             validity = kotlin.time.Duration.ZERO,
             nonce = nonce,

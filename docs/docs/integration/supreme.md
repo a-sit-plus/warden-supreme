@@ -453,6 +453,7 @@ SupremeConfiguration(
     android, ios,
     defaultKeyConstraints = WardenDefaults.KeyConstraints.mlDsa65Signer,
     // or: KeyConstraints(KeyConstraints.AlgorithmParameters.MLDSA(MlDsaParameterSet.ML_DSA_87))
+    challengeVersion = ChallengeVersion.V4, // required for ML-DSA
 )
 ```
 
@@ -462,7 +463,6 @@ Nothing else changes in the flow. Warden's client and verifier install the requi
 
 | Parameter set | Android Keystore              | iOS (CryptoKit)                           | Verifier (JVM)  |
 |---------------|-------------------------------|-------------------------------------------|-----------------|
-| ML-DSA-44     | –                             | –                                         | ✓ (BouncyCastle) |
 | ML-DSA-65     | API 37+ with KeyMint ≥ 5 (TEE) | iOS 26+, Secure Enclave (App Attest bound) | ✓               |
 | ML-DSA-87     | API 37+ with KeyMint ≥ 5 (TEE) | iOS 26+, Secure Enclave (App Attest bound) | ✓               |
 
@@ -473,8 +473,39 @@ Nothing else changes in the flow. Warden's client and verifier install the requi
   (simulator) and with `backing = DISCOURAGED`, unprotected software keys are used; protected keys require the Secure Enclave.
 * Key constraints are advisory: the verifier checks the attestation and proof of possession, not that the client used the
   requested algorithm. Use an additional verification policy if you need to enforce ML-DSA.
-* Challenges requesting ML-DSA carry challenge version 4, which clients older than this release reject when fetching the
-  challenge. All other challenges are still sent as version 3 (or 2), so existing clients are unaffected.
+* Requesting ML-DSA keys requires `challengeVersion = ChallengeVersion.V4` (see
+  [Challenge Versions and Client Compatibility](#challenge-versions-and-client-compatibility)). Clients older than 1.3.x
+  reject version 4 challenges when fetching them. A configuration with ML-DSA default key constraints and a lower
+  `challengeVersion` is rejected at construction.
+
+#### Challenge Versions and Client Compatibility
+
+Every challenge carries a version. Clients reject challenges whose version is newer than the newest version they support,
+and accept all older ones. A challenge version therefore sets the **minimum** Warden Supreme client release; choosing an
+older version never locks out newer clients, it only gives up the features added after it.
+
+| `challengeVersion` | Factory method                               | Accepted by clients | Adds                                                                  |
+|--------------------|----------------------------------------------|---------------------|-----------------------------------------------------------------------|
+| `V2`               | `AttestationChallenge.SignatureOnlyV2`       | 1.0.x and newer     | signature-authenticated CSRs                                          |
+| `V3` (default)     | `AttestationChallenge.HashCapableV3`         | 1.1.x and newer     | hash authentication and requested attributes                          |
+| `V4`               | `AttestationChallenge.MlDsaAndInfoCapableV4` | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info`   |
+
+`SupremeConfiguration.challengeVersion` (`challengeVersion: V2` in YAML/JSON) selects the version `issueChallenge`
+produces. Pick the newest version that the oldest client you must support accepts:
+
+* The default, `V3`, keeps every client from 1.1.x on working.
+* Set `V2` if 1.0.x clients must still be served. Hash authentication and requested attributes are then unavailable.
+* Set `V4` to request ML-DSA keys or to return `AttestationResponse.info`. Only clients from 1.3.x on tolerate `info`, since
+  older clients decode responses strictly; Warden Supreme does not enforce this, so do not set `info` while serving
+  older clients.
+
+Configurations that contradict their version are rejected at construction, and per-call `issueChallenge` overrides that
+the version cannot express throw. When creating challenges by hand, call the factory method directly; the
+`AttestationChallenge` constructor is deprecated without an automatic replacement, because the version it picked depended
+on the requested features.
+
+Clients and the Attestation Collector backend ignore unknown JSON keys in challenges and responses (`wardenWireJson`),
+so fields added in the future do not break them.
 
 #### Additional Verification Policy
 

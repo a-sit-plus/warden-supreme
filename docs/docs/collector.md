@@ -94,8 +94,30 @@ extension parser. Its selectable policies are:
   overrides still take precedence, and RKP chains are still checked.
 - **Unlocked BL** also permits unlocked bootloaders. Verified boot state and boot-key checks are skipped for this policy.
 - **GrapheneOS** accepts expired factory-provisioned chains and locked devices using either OEM verified boot or one of
-  the pinned GrapheneOS verified boot keys.
+  the pinned GrapheneOS verified boot keys. Its EC variant also requires StrongBox.
 - **StrongBox only** uses the default policy and additionally requires the attested key to be backed by StrongBox.
+
+Each policy is offered as an **EC** profile, which attests a P-256 ECDSA key as all collector versions did. Default, Trust
+old factory certs, Unlocked BL, and GrapheneOS are also offered as **ML-DSA-87** profiles, which attest a post-quantum
+ML-DSA-87 key, for nine profiles in total:
+
+| Policy | EC | ML-DSA-87 |
+|---|---|---|
+| Default | ✓ | ✓ |
+| Trust old factory certs | ✓ | ✓ |
+| Unlocked BL | ✓ | ✓ |
+| GrapheneOS | ✓ (StrongBox required) | ✓ (StrongBox not required) |
+| StrongBox only | ✓ | — |
+
+ML-DSA keys are never requested in StrongBox, so there is no StrongBox-only ML-DSA-87 profile. The app offers the
+ML-DSA-87 profiles only on devices running Android 17 (API 37) or later whose Keystore reports KeyMint 5
+(`FEATURE_HARDWARE_KEYSTORE` version 500). Other devices show **ML-DSA is unsupported** above the profile selection and
+offer the five EC profiles. The backend checks that the attested key is of the type the profile requested. The
+collected-attestations table shows each submission's attested key type in its **Key** column.
+
+Because it requests ML-DSA keys and returns the stored proof ID in `AttestationResponse.info`, the backend's
+`supreme.yaml` sets `challengeVersion: V4`. All profiles, including the EC ones, therefore issue version 4 challenges,
+which only the current collector app (Warden Supreme 1.3.x client) accepts.
 
 **The result describes the selected collector policy, not some universally correct attestation policy!** Patch-level,
 minimum Android-version, StrongBox, and application-specific requirements belong to the service performing verification.

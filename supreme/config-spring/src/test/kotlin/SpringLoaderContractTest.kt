@@ -25,6 +25,32 @@ val SpringLoaderContractTest by matrixSuite {
         assertSpringMapMatchesCanonical(SpringFixtures.supremeIosOnly)
         assertSpringMapMatchesCanonical(SpringFixtures.supremeDualPlatform)
         assertSpringMapMatchesCanonical(SpringFixtures.supremeMlDsa)
+        assertSpringMapMatchesCanonical(SpringFixtures.supremeChallengeV2)
+    }
+
+    "spring loads challengeVersion from maps and environments" {
+        val environment = environmentOf(
+            "cfg.android.applications[0].packageName" to "at.asitplus.challenge-version",
+            "cfg.android.applications[0].signerFingerprints[0]" to "NLl2LE1skNSEMZQMV73nMUJYsmQg7A",
+            "cfg.ios.applications[0].teamIdentifier" to "9CYHJNG644",
+            "cfg.ios.applications[0].bundleIdentifier" to "at.asitplus.challenge-version",
+            "cfg.challenge-version" to "V2",
+        )
+        SupremeConfiguration.fromSpringEnvironment(environment, "cfg").challengeVersion shouldBe
+                at.asitplus.attestation.supreme.ChallengeVersion.V2
+
+        val withoutVersion = environmentOf(
+            "cfg.android.applications[0].packageName" to "at.asitplus.challenge-version",
+            "cfg.android.applications[0].signerFingerprints[0]" to "NLl2LE1skNSEMZQMV73nMUJYsmQg7A",
+            "cfg.ios.applications[0].teamIdentifier" to "9CYHJNG644",
+            "cfg.ios.applications[0].bundleIdentifier" to "at.asitplus.challenge-version",
+        )
+        SupremeConfiguration.fromSpringEnvironment(withoutVersion, "cfg").challengeVersion shouldBe
+                at.asitplus.attestation.supreme.ChallengeVersion.V3
+
+        val map = SpringFixtures.supremeMlDsa.toJsonElement().toSpringValue() as Map<*, *>
+        SupremeConfiguration.fromSpringMap(map.entries.associate { (key, value) -> key as String to value })
+            .challengeVersion shouldBe at.asitplus.attestation.supreme.ChallengeVersion.V4
     }
 
     "spring environment binds prefixed subtrees without leaking sibling config" {
@@ -113,6 +139,7 @@ val SpringLoaderContractTest by matrixSuite {
         assertSpringCasingsEquivalent(SpringFixtures.iosMaximal)
         assertSpringCasingsEquivalent(SpringFixtures.supremeDualPlatform)
         assertSpringCasingsEquivalent(SpringFixtures.supremeMlDsa)
+        assertSpringCasingsEquivalent(SpringFixtures.supremeChallengeV2)
     }
 
     "spring blanks become null only for optional values and fail for required ones" {
@@ -432,5 +459,12 @@ private object SpringFixtures {
                 at.asitplus.attestation.supreme.mldsa.MlDsaParameterSet.ML_DSA_87
             )
         ),
+        challengeVersion = at.asitplus.attestation.supreme.ChallengeVersion.V4,
+    )
+
+    /** Opted down to version 2 challenges, as needed to serve Warden Supreme 1.0.x clients. */
+    val supremeChallengeV2 = SupremeConfiguration(
+        androidMaximal, iosMaximal,
+        challengeVersion = at.asitplus.attestation.supreme.ChallengeVersion.V2,
     )
 }

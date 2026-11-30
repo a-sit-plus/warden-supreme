@@ -72,7 +72,8 @@ import at.asitplus.io.MultiBase
 import at.asitplus.signum.supreme.os.PlatformSigningProvider
 import at.asitplus.warden.collector.generated.resources.Res
 import at.asitplus.warden.collector.generated.resources.warden
-import at.asitplus.warden.collector.shared.CollectorPolicy
+import at.asitplus.warden.collector.shared.CollectorKeyType
+import at.asitplus.warden.collector.shared.CollectorProfile
 import at.asitplus.warden.collector.shared.CollectorPaths
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -105,7 +106,11 @@ fun App() {
         var rawDetail by remember { mutableStateOf<String?>(null) }
         var busy by remember { mutableStateOf(false) }
         var update by remember { mutableStateOf<Pair<String, Long>?>(null) }
-        var policy by remember { mutableStateOf(CollectorPolicy.DEFAULT) }
+        var profile by remember { mutableStateOf(CollectorProfile.DEFAULT_EC) }
+        // The profile list is compiled in; devices that cannot do ML-DSA are only offered the EC profiles.
+        val profiles = remember(actions) {
+            CollectorProfile.entries.filter { actions.mlDsaSupported || it.keyType == CollectorKeyType.EC }
+        }
         var policyMenuExpanded by remember { mutableStateOf(false) }
         var showPolicyHelp by remember { mutableStateOf(false) }
 
@@ -146,7 +151,14 @@ fun App() {
                 onDismissRequest = { showPolicyHelp = false },
                 title = { Text("Attestation policies") },
                 text = {
-                    Text(CollectorPolicy.entries.joinToString("\n\n") { "${it.label}: ${it.description}" })
+                    Text(
+                        CollectorProfile.entries.filter { it.keyType == CollectorKeyType.EC }
+                            .joinToString("\n\n") {
+                                "${it.label.removeSuffix(" " + it.keyType.label)}: ${it.description}"
+                            } + "\n\nEach policy attests an EC (P-256) key. Devices with Android 17 (API 37), " +
+                                "KeyMint 5 and a TEE are also offered ML-DSA-87 (post-quantum) variants; " +
+                                "GrapheneOS ML-DSA-87 does not require StrongBox, and there is no StrongBox-only ML-DSA-87 policy."
+                    )
                 },
                 confirmButton = {
                     TextButton(onClick = { showPolicyHelp = false }) { Text("Close") }
@@ -174,6 +186,21 @@ fun App() {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Supreme Attestation Collector", style = MaterialTheme.typography.headlineSmall)
+
+                if (!actions.mlDsaSupported) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            "ML-DSA is unsupported",
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -203,17 +230,17 @@ fun App() {
                             enabled = !busy,
                             onClick = { policyMenuExpanded = true },
                         ) {
-                            Text("${policy.shortLabel} ▾")
+                            Text("${profile.shortLabel} ▾")
                         }
                         DropdownMenu(
                             expanded = policyMenuExpanded,
                             onDismissRequest = { policyMenuExpanded = false },
                         ) {
-                            CollectorPolicy.entries.forEach { option ->
+                            profiles.forEach { option ->
                                 DropdownMenuItem(
                                     text = { Text(option.label) },
                                     onClick = {
-                                        policy = option
+                                        profile = option
                                         policyMenuExpanded = false
                                     },
                                 )
@@ -234,6 +261,7 @@ fun App() {
                         attestationJson = null
                         debugJson = null
                         rawDetail = null
+                        val selected = profile
                         scope.launch {
                             val start = TimeSource.Monotonic.markNow()
                             val result = catchingUnwrapped {
@@ -241,9 +269,10 @@ fun App() {
                                     PlatformSigningProvider.deleteSigningKey(ALIAS)
                                     val client = AttestationClient(HttpClient())
                                     val host = backendHost(endpoint) ?: error("Invalid backend domain")
-                                    val challengeUrl = Url(host + policy.challengePath)
+                                    val challengeUrl = Url(host + selected.challengePath)
                                     val challenge = client.getChallenge(challengeUrl).getOrThrow()
-                                    val proof = challenge.createAttestationProof(ALIAS) { emptyList() }.getOrThrow()
+                                    val proof = challenge.createAttestationProof(ALIAS) { emptyList() }
+                                        .getOrElse { throw KeyGenerationException(it) }
                                     client.attest(proof, challenge.attestationEndpointUrl)
                                 }
                             }
@@ -269,9 +298,13 @@ fun App() {
                                         }
                                     }
                                 },
-                                onFailure = {
-                                    newRaw = it.message ?: it.toString()
-                                    "❌ ${it::class.simpleName}"
+                                onFailure = { failure ->
+                                    // Key generation fails locally; nothing was sent to the backend.
+                                    val cause = (failure as? KeyGenerationException)?.cause ?: failure
+                                    newRaw = cause.message ?: cause.toString()
+                                    if (failure is KeyGenerationException && selected.keyType == CollectorKeyType.ML_DSA_87)
+                                        "❌ ML-DSA-87 key generation failed on this device"
+                                    else "❌ ${cause::class.simpleName}"
                                 },
                             )
 
@@ -375,6 +408,9 @@ fun App() {
         }
     }
 }
+
+/** Wraps any failure of creating the attested key and its proof, so it is told apart from network failures. */
+private class KeyGenerationException(override val cause: Throwable) : Exception(cause.message, cause)
 
 internal fun backendHost(value: String): String? = catchingUnwrapped {
     val host = value.trim().trimEnd('/').let { if ("://" in it) it else "https://$it" }

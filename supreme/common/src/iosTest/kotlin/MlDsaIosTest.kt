@@ -45,7 +45,6 @@ val MlDsaIosTest by matrixSuite {
     val message = "warden ml-dsa on ios".encodeToByteArray()
 
     test("CryptoKit availability on the simulator") {
-        MlDsaParameterSet.ML_DSA_44.isSupportedByCryptoKit(secureEnclave = false) shouldBe false
         iosSets.forEach { it.isSupportedByCryptoKit(secureEnclave = false) shouldBe true }
     }
 
@@ -102,17 +101,6 @@ val MlDsaIosTest by matrixSuite {
                 IosKeychainProvider.createSigningKey(alias) {
                     mlDsa { }
                     hardware { backing = DISCOURAGED; protection { } }
-                }
-            }
-        }
-    }
-
-    test("ML-DSA-44 is rejected") {
-        withAlias { alias ->
-            shouldThrow<UnsupportedCryptoException> {
-                IosKeychainProvider.createSigningKey(alias) {
-                    mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_44 }
-                    hardware { backing = DISCOURAGED }
                 }
             }
         }

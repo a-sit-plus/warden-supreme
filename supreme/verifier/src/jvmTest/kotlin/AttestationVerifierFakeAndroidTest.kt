@@ -262,7 +262,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
         test("additional verifications can read additional payload from validated challenge") { fixture ->
             val verifier = fixture.verifier(fixture.trustedConfig())
             val issued = verifier.issueChallenge(attestationEndpoint)
-            val challengeWithPayload = AttestationChallenge(
+            val challengeWithPayload = AttestationChallenge.MlDsaAndInfoCapableV4(
                 issuedAt = issued.issuedAt,
                 validity = issued.validity,
                 timeZone = issued.timeZone,

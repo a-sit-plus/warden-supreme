@@ -24,8 +24,9 @@ import kotlinx.serialization.Serializable
 /**
  * ML-DSA (FIPS 204) parameter sets, with their X.509 OIDs as per RFC 9881.
  *
- * Platform support: Android Keystore (API 37+, KeyMint ≥ 5) and Apple CryptoKit (iOS 26+) only offer
- * [ML_DSA_65] and [ML_DSA_87]. [ML_DSA_44] is only available on the JVM (BouncyCastle).
+ * Only the parameter sets that the smartphone platforms offer are supported: Android Keystore (API 37+, KeyMint ≥ 5)
+ * and Apple CryptoKit (iOS 26+) both have ML-DSA-65 and ML-DSA-87. ML-DSA-44 is deliberately not supported; keys and
+ * signatures using it are not recognized.
  */
 @Serializable
 enum class MlDsaParameterSet(
@@ -37,9 +38,6 @@ enum class MlDsaParameterSet(
     /** Length of a signature in bytes. */
     val signatureSize: Int,
 ) {
-    @SerialName("ML-DSA-44")
-    ML_DSA_44(ObjectIdentifier("2.16.840.1.101.3.4.3.17"), "ML-DSA-44", 1312, 2420),
-
     @SerialName("ML-DSA-65")
     ML_DSA_65(ObjectIdentifier("2.16.840.1.101.3.4.3.18"), "ML-DSA-65", 1952, 3309),
 
@@ -61,12 +59,10 @@ class MlDsaSignatureAlgorithm private constructor(val parameterSet: MlDsaParamet
     override fun toString() = "MlDsaSignatureAlgorithm(${parameterSet.jcaName})"
 
     companion object {
-        val ML_DSA_44 = MlDsaSignatureAlgorithm(MlDsaParameterSet.ML_DSA_44)
         val ML_DSA_65 = MlDsaSignatureAlgorithm(MlDsaParameterSet.ML_DSA_65)
         val ML_DSA_87 = MlDsaSignatureAlgorithm(MlDsaParameterSet.ML_DSA_87)
 
         operator fun get(parameterSet: MlDsaParameterSet) = when (parameterSet) {
-            MlDsaParameterSet.ML_DSA_44 -> ML_DSA_44
             MlDsaParameterSet.ML_DSA_65 -> ML_DSA_65
             MlDsaParameterSet.ML_DSA_87 -> ML_DSA_87
         }

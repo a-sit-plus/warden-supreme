@@ -68,7 +68,7 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   }
 }
 
-/// Parameter sets are passed as 65 or 87 (CryptoKit has no ML-DSA-44).
+/// Parameter sets are passed as 65 or 87.
 @objc public class WardenMlDsa: NSObject {
 
   /// Whether this OS supports the parameter set, and (if `secureEnclave`) whether a Secure Enclave is available.

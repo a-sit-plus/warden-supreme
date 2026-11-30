@@ -29,9 +29,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The test server is the current verifier's own end-to-end environment (supreme/verifier/src/jvmTest/kotlin/main.kt).
+      # Its plain challenge route, which the 1.0.2 client uses, opts down to version 2 challenges
+      # (challengeVersion = ChallengeVersion.V2), since 1.0.x clients reject anything newer.
       - name: Compile verifier and 1.0.2 client
         run: |
-          cp release-1.0.2/supreme/verifier/src/jvmTest/kotlin/main.kt supreme/verifier/src/jvmTest/kotlin/main.kt
           ./gradlew :supreme-verifier:jvmTestClasses
           ./release-1.0.2/gradlew -p release-1.0.2 :supreme-client:createAndroidDeviceTestApkListingFileRedirect
 

@@ -78,6 +78,12 @@ private fun ByteArray.compareUnsigned(other: ByteArray): Int {
  *
  * [maxAttestationPayloadBytes] the upper bound of payloads exchanged between client and verifier
  *
+ * [challengeVersion] selects the [AttestationChallenge] version (and thus factory method) used by [issueChallenge],
+ * which determines the oldest Warden Supreme client release that accepts issued challenges. Defaults to
+ * [ChallengeVersion.V3] (clients from 1.1.x on). See [ChallengeVersion] for details.
+ *
+ * @throws IllegalArgumentException if [challengeVersion] cannot express [dataAuth], [toBeAttestedAttributes] or
+ * [defaultKeyConstraints] (e.g. ML-DSA key constraints require [ChallengeVersion.V4]).
  */
 
 class AttestationVerifier
@@ -99,11 +105,14 @@ constructor(
         makoto.clock,
         -makoto.verificationTimeOffset
     ),
+    val challengeVersion: ChallengeVersion = ChallengeVersion.V3,
 ) {
 
     init {
         // ML-DSA: ASN.1 everywhere, BouncyCastle-backed JCA mapping and verification on the JVM
         Signum.installWardenMlDsa()
+        // fail early on a configuration that contradicts the challenge version
+        challengeVersion.requireSupports(dataAuth, toBeAttestedAttributes, defaultKeyConstraints)
     }
 
     /**
@@ -115,6 +124,10 @@ constructor(
      * Specify [keyConstraints] to communicate to the type of key and its properties to the client, for automatic key creation. Defaults to [defaultKeyConstraints].
      * [toBeAttestedAttributes] requests ordered client-provided values; [dataAuth] determines how the resulting TBS CSR is
      * authenticated. Both default to the verifier-wide settings and may be overridden per challenge.
+     *
+     * The challenge is created by the [AttestationChallenge] factory method matching [challengeVersion]. Per-call
+     * overrides that this version cannot express (e.g. ML-DSA [keyConstraints] with a version below
+     * [ChallengeVersion.V4]) throw an [IllegalArgumentException].
      *
      * Note that the inverse of [Makoto.verificationTimeOffset] is added to the nonce validity period to account for clock drift between clients and server.
      * Why the inverse? Because clients check validity against their local clocks, reversing their relative view of the server time offset.
@@ -135,7 +148,7 @@ constructor(
         keyConstraints: KeyConstraints? = defaultKeyConstraints,
         toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = this.toBeAttestedAttributes,
         dataAuth: DataAuthentication = this.dataAuth,
-    ) = AttestationChallenge(
+    ) = challengeVersion.create(
         issuedAt = makoto.clock.now() - makoto.verificationTimeOffset,
         validity = nonceValidity,
         timeZone = timeZone,
@@ -707,6 +720,7 @@ constructor(
                     configuration.clock.timeSource,
                     -makoto.verificationTimeOffset
                 ),
+                challengeVersion = configuration.challengeVersion,
             )
         }
 

@@ -27,7 +27,15 @@ import at.asitplus.signum.indispensable.pki.TbsCertificate
 import at.asitplus.signum.indispensable.pki.Certificate as SignumX509Certificate
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.Signer
-import at.asitplus.warden.collector.shared.CollectorPolicy
+import at.asitplus.attestation.supreme.AttestationProof
+import at.asitplus.attestation.supreme.NonceGenerator
+import at.asitplus.attestation.supreme.mldsa.MlDsaParameterSet
+import at.asitplus.attestation.supreme.mldsa.MlDsaPublicKey
+import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.PublicKey
+import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.warden.collector.shared.CollectorKeyType
+import at.asitplus.warden.collector.shared.CollectorProfile
 import at.asitplus.warden.collector.shared.CollectorPaths
 import io.ktor.server.application.*
 import io.ktor.http.HttpHeaders
@@ -130,22 +138,32 @@ private val grapheneOsVerifiedBootKeys = setOf(
     "f0a890375d1405e62ebfd87e8d3f475f948ef031bbf9ddd516d5f600a23677e8",
 ).mapTo(linkedSetOf()) { VerifiedBootKey.Digest(it.parseHex()) }
 
-internal fun SupremeConfiguration.forCollectorPolicy(policy: CollectorPolicy): SupremeConfiguration {
+/**
+ * The verification policy of [profile]. EC and ML-DSA twins share their trust settings, except that the GrapheneOS
+ * ML-DSA profile does not require StrongBox (ML-DSA keys are never requested in StrongBox).
+ */
+internal fun SupremeConfiguration.forCollectorProfile(profile: CollectorProfile): SupremeConfiguration {
     val base = requireNotNull(android) { "Collector requires an Android attestation configuration" }
-    val configured = when (policy) {
-        CollectorPolicy.DEFAULT -> base
-        CollectorPolicy.OLD_FACTORY_CERTIFICATES -> base.copy(enforceFactoryProvisionedChainValidity = false)
-        CollectorPolicy.UNLOCKED_BOOTLOADER -> base.copy(
+    val configured = when (profile) {
+        CollectorProfile.DEFAULT_EC, CollectorProfile.DEFAULT_ML_DSA_87 -> base
+        CollectorProfile.OLD_FACTORY_CERTIFICATES_EC, CollectorProfile.OLD_FACTORY_CERTIFICATES_ML_DSA_87 ->
+            base.copy(enforceFactoryProvisionedChainValidity = false)
+        CollectorProfile.UNLOCKED_BOOTLOADER_EC, CollectorProfile.UNLOCKED_BOOTLOADER_ML_DSA_87 -> base.copy(
             enforceFactoryProvisionedChainValidity = false,
             allowBootloaderUnlock = true,
         )
-        CollectorPolicy.GRAPHENE_OS -> base.copy(
+        CollectorProfile.GRAPHENE_OS_EC -> base.copy(
             enforceFactoryProvisionedChainValidity = false,
             allowBootloaderUnlock = false,
             requireStrongBox = true,
             verifiedBootKeys = base.verifiedBootKeys + grapheneOsVerifiedBootKeys,
         )
-        CollectorPolicy.STRONGBOX_ONLY -> base.copy(requireStrongBox = true)
+        CollectorProfile.GRAPHENE_OS_ML_DSA_87 -> base.copy(
+            enforceFactoryProvisionedChainValidity = false,
+            allowBootloaderUnlock = false,
+            verifiedBootKeys = base.verifiedBootKeys + grapheneOsVerifiedBootKeys,
+        )
+        CollectorProfile.STRONGBOX_ONLY_EC -> base.copy(requireStrongBox = true)
     }
     return ios?.let {
         SupremeConfiguration(
@@ -159,6 +177,7 @@ internal fun SupremeConfiguration.forCollectorPolicy(policy: CollectorPolicy): S
             dataAuth = dataAuthentication,
             toBeAttestedAttributes = toBeAttestedAttributes,
             maxAttestationPayloadBytes = maxAttestationPayloadBytes,
+            challengeVersion = challengeVersion,
         )
     } ?: SupremeConfiguration(
         android = configured,
@@ -170,13 +189,57 @@ internal fun SupremeConfiguration.forCollectorPolicy(policy: CollectorPolicy): S
         dataAuth = dataAuthentication,
         toBeAttestedAttributes = toBeAttestedAttributes,
         maxAttestationPayloadBytes = maxAttestationPayloadBytes,
+        challengeVersion = challengeVersion,
     )
 }
 
+private val PublicKey.collectorKeyType: CollectorKeyType?
+    get() = when {
+        this is EcdsaPublicKey && curve == ECCurve.SECP_256_R_1 -> CollectorKeyType.EC
+        this is MlDsaPublicKey && parameterSet == MlDsaParameterSet.ML_DSA_87 -> CollectorKeyType.ML_DSA_87
+        else -> null
+    }
+
+private val PublicKey.displayName: String
+    get() = when (this) {
+        is EcdsaPublicKey -> "EC ${curve.jwkName}"
+        is MlDsaPublicKey -> parameterSet.jcaName
+        else -> this::class.simpleName ?: "unknown key"
+    }
+
+private val CollectorKeyType.displayName: String
+    get() = when (this) {
+        CollectorKeyType.EC -> "EC P-256"
+        CollectorKeyType.ML_DSA_87 -> "ML-DSA-87"
+    }
+
+/**
+ * Warden's verifier does not enforce key constraints, so the collector checks that the attested key is of the type
+ * [profile] requested. Returns a [AttestationResponse.Failure.Type.CONTENT] failure on a mismatch.
+ */
+internal fun checkCollectorKeyType(profile: CollectorProfile, proof: AttestationProof): AttestationResponse.Failure? {
+    val key = proof.tbsCsr.publicKey
+    return if (key.collectorKeyType == profile.keyType) null
+    else AttestationResponse.Failure(
+        AttestationResponse.Failure.Type.CONTENT,
+        "requested ${profile.keyType.displayName}, got ${key.displayName}",
+    )
+}
+
+fun Application.configureRouting() = configureCollectorRouting(loadConfiguration())
+
+/**
+ * Registers all collector routes. Tests call this directly with their own [configuration] and [nonceGenerator];
+ * production uses [configureRouting].
+ */
 @OptIn(ExperimentalPathApi::class)
-fun Application.configureRouting() {
-    val configuration = loadConfiguration()
-    val verifiers = CollectorPolicy.entries.associateWith { AttestationVerifier(configuration.forCollectorPolicy(it)) }
+internal fun Application.configureCollectorRouting(
+    configuration: SupremeConfiguration,
+    nonceGenerator: NonceGenerator = WardenDefaults.nonceGenerator,
+) {
+    val verifiers = CollectorProfile.entries.associateWith {
+        AttestationVerifier(configuration.forCollectorProfile(it), nonceGenerator)
+    }
     val publicBaseUrl = System.getenv("BASE_URL")?.ifBlank { null }
         ?: System.getenv("SLIPLANE_DOMAIN")?.ifBlank { null }?.let { "https://$it" }
         ?: environment.config.propertyOrNull("collector.publicBaseUrl")?.getString()
@@ -232,13 +295,14 @@ fun Application.configureRouting() {
             call.respondText(collectorVersionCode)
         }
 
-        CollectorPolicy.entries.forEach { policy ->
-            val verifier = verifiers.getValue(policy)
-            get(policy.challengePath) {
+        CollectorProfile.entries.forEach { profile ->
+            val verifier = verifiers.getValue(profile)
+            get(profile.challengePath) {
                 call.respond(
                     verifier.issueChallenge(
-                        publicBaseUrl.trimEnd('/') + policy.attestPath,
+                        publicBaseUrl.trimEnd('/') + profile.attestPath,
                         timeZone = TimeZone.currentSystemDefault(),
+                        keyConstraints = profile.keyType.keyConstraints,
                     )
                 )
             }
@@ -246,9 +310,9 @@ fun Application.configureRouting() {
             // The app submits the DER-encoded proof (octet-stream). We verify, persist the collected
             // attestation (WARDEN debug statement + metadata), and — on success — issue a short-lived
             // certificate chain over the attested key and return it as JSON.
-            post(policy.attestPath) {
+            post(profile.attestPath) {
                 val proofBytes = call.receive<ByteArray>()
-                log.info("Received attestation proof; policy={}; bytes={}", policy.name, proofBytes.size)
+                log.info("Received attestation proof; profile={}; bytes={}", profile.name, proofBytes.size)
                 val proof = verifier.decodeAttestationProof(proofBytes).getOrThrow()
 
                 val submittedAt = Clock.System.now().toEpochMilliseconds()
@@ -266,6 +330,7 @@ fun Application.configureRouting() {
                         catchingUnwrapped { statement = debugInfo.serializeCompact() }
                         explanation
                     },
+                    additionalVerifications = { attestationProof, _ -> checkCollectorKeyType(profile, attestationProof) },
                     onAttestationSuccess = { _ ->
                         // No debug statement is auto-built on success — build one from the verified chain.
                         catchingUnwrapped {
@@ -339,6 +404,9 @@ fun Application.configureRouting() {
         }
         get(CollectorPaths.DOWNLOAD_PATH) {
             call.respondResource("collector.apk")
+        }
+        get(CollectorPaths.REPORT_SCRIPT_PATH) {
+            call.respondResource("collector-report.js")
         }
         get(CollectorPaths.DEBUG_STATEMENTS_ARCHIVE_PATH) {
             call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"debug-statements.zip\"")

@@ -48,16 +48,28 @@ dependencies {
     implementation(serialization("json-io"))
 
     testImplementation(ktor("server-test-host"))
+    testImplementation(project(":generator"))
+}
+
+kotlin {
+    sourceSets.test {
+        // Share roboto's test-only fake attestation chains (FakeAttestations), as supreme-verifier's jvmTest does.
+        kotlin.srcDir("../../serverside/roboto/src/test/kotlin/data")
+    }
 }
 
 sourceSets.main {
-    resources.exclude("collector-version.txt", "collector-android-release.apk")
+    resources.exclude("collector-version.txt", "collector-android-release.apk", "collector-report.js")
 }
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn(":collector-android:assembleRelease", generateCollectorVersion)
+    dependsOn(":collector-android:assembleRelease", ":collector-report:jsBrowserDistribution", generateCollectorVersion)
     from(project(":collector-android").layout.buildDirectory.file("outputs/apk/release/collector-android-release.apk")) {
         rename { "collector.apk" }
+    }
+    // Production bundle of the report's "Key" column script, served at CollectorPaths.REPORT_SCRIPT_PATH.
+    from(project(":collector-report").layout.buildDirectory.dir("dist/js/productionExecutable")) {
+        include("collector-report.js")
     }
     from(generatedCollectorVersion)
 }

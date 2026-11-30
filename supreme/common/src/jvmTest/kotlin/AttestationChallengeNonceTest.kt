@@ -1,4 +1,9 @@
 import at.asitplus.attestation.supreme.AttestationChallenge
+import at.asitplus.attestation.supreme.AttestationResponse
+import at.asitplus.attestation.supreme.wardenWireJson
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import at.asitplus.attestation.supreme.DataAuthentication
 import at.asitplus.attestation.supreme.KeyConstraints
 import at.asitplus.signum.indispensable.ECCurve
@@ -27,13 +32,6 @@ private val challengeJson = Json {
 private val requestedAttributes = AttestationChallenge.CertificationRequestAttributeAttestationDescriptor(
     WardenDefaults.OIDs.DEVICE_NAME,
     listOf(AttestationChallenge.AttributeAttestationDescriptor("value", PrimitiveType.STRING)),
-)
-
-private data class VersionCase(
-    val name: String,
-    val dataAuth: DataAuthentication,
-    val requestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor?,
-    val expectedVersion: Int,
 )
 
 val AttestationChallengeNonceTest by matrixSuite {
@@ -79,31 +77,12 @@ val AttestationChallengeNonceTest by matrixSuite {
         requireBoundedArrayNesting("""{"value":"[{]} \" [}"}""")
         shouldThrow<SerializationException> { requireBoundedArrayNesting("[}") }
     }
-
-    data(
-        "version reflects requested features",
-        listOf(
-            VersionCase("signature without attributes", DataAuthentication.Signature, null, 2),
-            VersionCase("signature with attributes", DataAuthentication.Signature, requestedAttributes, AttestationChallenge.CURRENT_VERSION),
-            VersionCase("hash without attributes", DataAuthentication.Hash(Digest.SHA256), null, AttestationChallenge.CURRENT_VERSION),
-            VersionCase("hash with attributes", DataAuthentication.Hash(Digest.SHA256), requestedAttributes, AttestationChallenge.CURRENT_VERSION),
-        ),
-        nameFn = { _, case -> case.name },
-    ) test { case ->
-        challengeWithNonce(
-            nonce = ByteArray(4),
-            dataAuth = case.dataAuth,
-            requestedAttributes = case.requestedAttributes,
-        ).version shouldBe case.expectedVersion
-    }
 }
 
-private data class WireVersionCase(
+private data class FactoryCase(
     val name: String,
-    val dataAuth: DataAuthentication,
-    val keyConstraints: KeyConstraints?,
-    val inMemoryVersion: Int,
-    val wireVersion: Int,
+    val expectedVersion: Int,
+    val create: () -> AttestationChallenge,
 )
 
 private val ec = KeyConstraints(KeyConstraints.AlgorithmParameters.EC(ECCurve.SECP_384_R_1))
@@ -111,56 +90,192 @@ private val rsa = KeyConstraints(KeyConstraints.AlgorithmParameters.RSA(BitLengt
 private val mlDsa = WardenDefaults.KeyConstraints.mlDsa65Signer
 private val hash = DataAuthentication.Hash(Digest.SHA256)
 
-val AttestationChallengeWireVersionTest by matrixSuite {
-    test("version 4 is the first after the pre-ML-DSA version") {
+@Suppress("DEPRECATION")
+private fun v2(keyConstraints: KeyConstraints? = null) = AttestationChallenge.SignatureOnlyV2(
+    issuedAt = Instant.fromEpochMilliseconds(0),
+    validity = 5.seconds,
+    nonce = ByteArray(8),
+    attestationEndpoint = "https://example.invalid/attest",
+    proofOID = WardenDefaults.OIDs.ATTESTATION_PROOF,
+    keyConstraints = keyConstraints,
+)
+
+@Suppress("DEPRECATION")
+private fun v3(
+    keyConstraints: KeyConstraints? = null,
+    dataAuth: DataAuthentication = DataAuthentication.Signature,
+    attributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
+) = AttestationChallenge.HashCapableV3(
+    issuedAt = Instant.fromEpochMilliseconds(0),
+    validity = 5.seconds,
+    nonce = ByteArray(8),
+    attestationEndpoint = "https://example.invalid/attest",
+    proofOID = WardenDefaults.OIDs.ATTESTATION_PROOF,
+    keyConstraints = keyConstraints,
+    toBeAttestedAttributes = attributes,
+    dataAuth = dataAuth,
+)
+
+private fun v4(
+    keyConstraints: KeyConstraints? = null,
+    dataAuth: DataAuthentication = DataAuthentication.Signature,
+    attributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
+) = AttestationChallenge.MlDsaAndInfoCapableV4(
+    issuedAt = Instant.fromEpochMilliseconds(0),
+    validity = 5.seconds,
+    nonce = ByteArray(8),
+    attestationEndpoint = "https://example.invalid/attest",
+    proofOID = WardenDefaults.OIDs.ATTESTATION_PROOF,
+    keyConstraints = keyConstraints,
+    toBeAttestedAttributes = attributes,
+    dataAuth = dataAuth,
+)
+
+private val factoryCases = listOf(
+    FactoryCase("V2, no key constraints", 2) { v2() },
+    FactoryCase("V2, EC", 2) { v2(ec) },
+    FactoryCase("V2, RSA", 2) { v2(rsa) },
+    FactoryCase("V3, signature only", 3) { v3() },
+    FactoryCase("V3, signature, EC", 3) { v3(ec) },
+    FactoryCase("V3, hash", 3) { v3(dataAuth = hash) },
+    FactoryCase("V3, hash with attributes", 3) { v3(rsa, hash, requestedAttributes) },
+    FactoryCase("V4, signature only", 4) { v4() },
+    FactoryCase("V4, hash with attributes", 4) { v4(ec, hash, requestedAttributes) },
+    FactoryCase("V4, ML-DSA", 4) { v4(mlDsa) },
+    FactoryCase("V4, ML-DSA, hash with attributes", 4) { v4(mlDsa, hash, requestedAttributes) },
+)
+
+val AttestationChallengeFactoryTest by matrixSuite {
+    test("current version is 4") {
         AttestationChallenge.CURRENT_VERSION shouldBe 4
-        AttestationChallenge.WireSerializer.PRE_ML_DSA_VERSION shouldBe 3
     }
 
-    data(
-        "wire version",
-        listOf(
-            WireVersionCase("signature, no key constraints", DataAuthentication.Signature, null, 2, 2),
-            WireVersionCase("signature, EC", DataAuthentication.Signature, ec, 2, 2),
-            WireVersionCase("signature, RSA", DataAuthentication.Signature, rsa, 2, 2),
-            WireVersionCase("signature, ML-DSA", DataAuthentication.Signature, mlDsa, 4, 4),
-            WireVersionCase("hash, no key constraints", hash, null, 4, 3),
-            WireVersionCase("hash, EC", hash, ec, 4, 3),
-            WireVersionCase("hash, RSA", hash, rsa, 4, 3),
-            WireVersionCase("hash, ML-DSA", hash, mlDsa, 4, 4),
-        ),
-        nameFn = { _, case -> case.name },
-    ) test { case ->
-        val challenge = AttestationChallenge(
+    test("V2 produces version 2 with signature authentication and no requested attributes") {
+        listOf(null, ec, rsa).forEach { constraints ->
+            val challenge = v2(constraints)
+            challenge.version shouldBe 2
+            challenge.dataAuth shouldBe DataAuthentication.Signature
+            challenge.toBeAttestedAttributes shouldBe null
+            challenge.keyConstraints shouldBe constraints
+        }
+    }
+
+    test("V3 produces version 3, even for signature-only challenges") {
+        v3().version shouldBe 3
+        v3(ec).version shouldBe 3
+        v3(dataAuth = hash).version shouldBe 3
+        v3(rsa, hash, requestedAttributes).let {
+            it.version shouldBe 3
+            it.dataAuth shouldBe hash
+            it.toBeAttestedAttributes shouldBe requestedAttributes
+        }
+    }
+
+    test("V4 produces version 4") {
+        v4().version shouldBe 4
+        v4(mlDsa).version shouldBe 4
+        v4(mlDsa, hash, requestedAttributes).version shouldBe 4
+    }
+
+    test("V2 and V3 reject ML-DSA key constraints") {
+        shouldThrow<IllegalArgumentException> { v2(mlDsa) }.message shouldContain "ML-DSA"
+        shouldThrow<IllegalArgumentException> { v3(mlDsa) }.message shouldContain "ML-DSA"
+        shouldThrow<IllegalArgumentException> { v3(mlDsa, hash, requestedAttributes) }.message shouldContain "ML-DSA"
+    }
+
+    test("factories enforce the nonce size") {
+        shouldThrow<IllegalArgumentException> {
+            @Suppress("DEPRECATION")
+            AttestationChallenge.SignatureOnlyV2(
+                issuedAt = Instant.fromEpochMilliseconds(0),
+                validity = 5.seconds,
+                nonce = ByteArray(3),
+                attestationEndpoint = "https://example.invalid/attest",
+                proofOID = WardenDefaults.OIDs.ATTESTATION_PROOF,
+            )
+        }.message shouldContain "at least 4 bytes"
+    }
+
+    data("JSON round trip keeps the version", factoryCases, nameFn = { _, case -> case.name }) test { case ->
+        val challenge = case.create()
+        challenge.version shouldBe case.expectedVersion
+        listOf(Json, challengeJson, wardenWireJson).forEach { format ->
+            val json = format.encodeToString(AttestationChallenge.serializer(), challenge)
+            format.parseToJsonElement(json).jsonObject["version"]!!.jsonPrimitive.int shouldBe case.expectedVersion
+            val decoded = format.decodeFromString(AttestationChallenge.serializer(), json)
+            decoded shouldBe challenge
+            decoded.version shouldBe case.expectedVersion
+        }
+    }
+
+    test("deprecated constructor keeps its previous version selection for binary compatibility") {
+        @Suppress("DEPRECATION_ERROR")
+        fun legacy(
+            keyConstraints: KeyConstraints? = null,
+            dataAuth: DataAuthentication = DataAuthentication.Signature,
+            attributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
+        ) = AttestationChallenge(
             issuedAt = Instant.fromEpochMilliseconds(0),
             validity = 5.seconds,
             nonce = ByteArray(8),
             attestationEndpoint = "https://example.invalid/attest",
             proofOID = WardenDefaults.OIDs.ATTESTATION_PROOF,
-            keyConstraints = case.keyConstraints,
-            dataAuth = case.dataAuth,
+            keyConstraints = keyConstraints,
+            toBeAttestedAttributes = attributes,
+            dataAuth = dataAuth,
         )
-        challenge.version shouldBe case.inMemoryVersion
-
-        val json = Json.encodeToString(AttestationChallenge.serializer(), challenge)
-        Json.parseToJsonElement(json).jsonObject["version"]!!.jsonPrimitive.int shouldBe case.wireVersion
-        // decoding yields the wire version; everything else is unchanged
-        val decoded = Json.decodeFromString(AttestationChallenge.serializer(), json)
-        decoded.version shouldBe case.wireVersion
-        decoded.keyConstraints shouldBe challenge.keyConstraints
-        decoded.dataAuth shouldBe challenge.dataAuth
-        decoded.nonce.contentEquals(challenge.nonce) shouldBe true
-        // pre-ML-DSA clients accept any challenge whose wire version is at most 3, i.e. all but ML-DSA ones
-        (case.wireVersion <= AttestationChallenge.WireSerializer.PRE_ML_DSA_VERSION) shouldBe
-                (case.keyConstraints != mlDsa)
+        legacy().version shouldBe 2
+        legacy(ec).version shouldBe 2
+        legacy(attributes = requestedAttributes).version shouldBe 3
+        legacy(dataAuth = hash).version shouldBe 3
+        legacy(mlDsa).version shouldBe 4
     }
 }
 
+val WardenWireJsonTest by matrixSuite {
+    test("challenges decode with unknown top-level and nested keys") {
+        val challenge = v4(mlDsa, hash, requestedAttributes)
+        val json = Json.encodeToJsonElement(AttestationChallenge.serializer(), challenge).jsonObject
+        val extended = JsonObject(
+            json + ("someFutureField" to JsonPrimitive("future")) +
+                    ("keyConstraints" to JsonObject(
+                        json["keyConstraints"]!!.jsonObject + ("someFutureKeyField" to JsonPrimitive(42))
+                    )) +
+                    ("toBeAttestedAttributes" to JsonObject(
+                        json["toBeAttestedAttributes"]!!.jsonObject + ("someFutureAttributeField" to JsonPrimitive(true))
+                    ))
+        ).toString()
+
+        shouldThrow<SerializationException> { Json.decodeFromString(AttestationChallenge.serializer(), extended) }
+        wardenWireJson.decodeFromString(AttestationChallenge.serializer(), extended) shouldBe challenge
+    }
+
+    test("responses decode with unknown keys and info") {
+        val encodedFailure = Json.encodeToJsonElement(
+            AttestationResponse.serializer(),
+            AttestationResponse.Failure(AttestationResponse.Failure.Type.TIME, "late", mutableMapOf("id" to "abc")),
+        ).jsonObject
+        val failure = JsonObject(
+            encodedFailure + ("someFutureField" to JsonObject(mapOf("nested" to JsonPrimitive(1))))
+        ).toString()
+        shouldThrow<SerializationException> { Json.decodeFromString(AttestationResponse.serializer(), failure) }
+        wardenWireJson.decodeFromString(AttestationResponse.serializer(), failure)
+            .shouldBeInstanceOf<AttestationResponse.Failure>().let {
+                it.kind shouldBe AttestationResponse.Failure.Type.TIME
+                it.explanation shouldBe "late"
+                it.info shouldBe mutableMapOf<String, Any?>("id" to "abc")
+            }
+
+        val success = """{"type":"Success","certificateChain":[],"someFutureField":"x"}"""
+        wardenWireJson.decodeFromString(AttestationResponse.serializer(), success)
+            .shouldBeInstanceOf<AttestationResponse.Success>().certificateChain shouldBe emptyList()
+    }
+}
 private fun challengeWithNonce(
     nonce: ByteArray,
     dataAuth: DataAuthentication = DataAuthentication.Signature,
     requestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
-) = AttestationChallenge(
+) = AttestationChallenge.MlDsaAndInfoCapableV4(
     issuedAt = Instant.fromEpochMilliseconds(0),
     validity = 5.seconds,
     timeZone = null,

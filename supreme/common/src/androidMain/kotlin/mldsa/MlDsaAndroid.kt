@@ -39,7 +39,7 @@ class AndroidMlDsaSigner internal constructor(
  * without it, key generation fails in the Keystore.
  */
 fun MlDsaParameterSet.isSupportedByAndroidKeystore(): Boolean =
-    (this != MlDsaParameterSet.ML_DSA_44) && (Build.VERSION.SDK_INT >= ANDROID_MLDSA_MIN_SDK)
+    Build.VERSION.SDK_INT >= ANDROID_MLDSA_MIN_SDK
 
 internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvider {
 
@@ -52,7 +52,7 @@ internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvid
         if (!set.isSupportedByAndroidKeystore())
             throw UnsupportedCryptoException(
                 "${set.jcaName} is not supported by this device's Android Keystore " +
-                        "(requires API $ANDROID_MLDSA_MIN_SDK and KeyMint 5; ML-DSA-44 is never supported)"
+                        "(requires API $ANDROID_MLDSA_MIN_SDK and KeyMint 5)"
             )
         // No AlgorithmParameterSpec and no digests are required: the algorithm name selects the parameter set.
         return set.jcaName to KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)

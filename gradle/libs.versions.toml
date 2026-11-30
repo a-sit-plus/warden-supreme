@@ -38,6 +38,8 @@ material3 = "1.11.0-alpha07"
 androidx-lifecycle = "2.11.0-beta01"
 androidx-activity = "1.13.0"
 logback = "1.5.35"
+# collector report script (Kotlin/JS); keep aligned with the awesn1 version Signum uses
+awesn1 = "0.10.1"
 # Ktor Gradle plugin (run/EngineMain/fat-jar); Ktor libraries themselves come from the conventions ktor("...") helper.
 # Keep aligned with the Ktor runtime version the conventions plugin resolves.
 ktorPlugin = "3.5.0"
@@ -88,6 +90,8 @@ androidx-lifecycle-runtimeCompose = { module = "org.jetbrains.androidx.lifecycle
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 # collector backend (Ktor)
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+awesn1-crypto = { module = "at.asitplus.awesn1:crypto", version.ref = "awesn1" }
+awesn1-oids = { module = "at.asitplus.awesn1:oids", version.ref = "awesn1" }
 
 [plugins]
 asp = { id = "at.asitplus.gradle.conventions", version.ref = "asp" }

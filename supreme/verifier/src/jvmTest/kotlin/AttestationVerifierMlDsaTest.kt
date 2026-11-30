@@ -29,7 +29,8 @@ import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.toJcaPublicKey
-import at.asitplus.testballoon.matrix.*
+import at.asitplus.attestation.supreme.mldsa.installWardenMlDsa
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -63,7 +64,7 @@ private suspend fun mlDsaFixture(
 ): MlDsaFixture {
     val nonce = Random.nextBytes(16)
     // The challenge's RDN depends on the nonce only, so it can be predicted for the hash input.
-    val template = AttestationChallenge(
+    val template = AttestationChallenge.MlDsaAndInfoCapableV4(
         issuedAt = fixedClock.now(),
         validity = kotlin.time.Duration.ZERO,
         nonce = nonce,
@@ -96,6 +97,7 @@ private suspend fun mlDsaFixture(
         genericDeviceNameOID = null,
         defaultKeyConstraints = KeyConstraints(KeyConstraints.AlgorithmParameters.MLDSA(set)),
         nonceGenerator = suspend { nonce },
+        challengeVersion = ChallengeVersion.V4,
     )
     val challenge = verifier.issueChallenge(attestationEndpoint, dataAuth = dataAuth)
     return MlDsaFixture(key, chain, verifier, challenge, hashInput)
@@ -128,10 +130,7 @@ private suspend fun AttestationVerifier.verifyCapturing(proof: AttestationProof)
 
 private val mlDsaSets = listOf(MlDsaParameterSet.ML_DSA_65, MlDsaParameterSet.ML_DSA_87)
 
-val AttestationVerifierMlDsaTest by matrixSuite(
-    // one test temporarily removes the global BouncyCastle provider
-    matrixConfig { execution = ExecutionMode.Sequential }
-) {
+val AttestationVerifierMlDsaTest by matrixSuite {
 
     data("challenge requests ML-DSA", mlDsaSets, nameFn = { _, it -> it.jcaName }) test { set ->
         val fixture = mlDsaFixture(set, DataAuthentication.Signature)
@@ -188,30 +187,19 @@ val AttestationVerifierMlDsaTest by matrixSuite(
                 PreAttestationError.ClientDataValidation.Reason.ATTESTED_PUBLIC_KEY_MISMATCH
     }
 
-    test("Android leaf key is canonically encoded for ML-DSA, even when the JDK re-encodes it") {
-        val key = MlDsaJcaPrivateKey.generate(MlDsaParameterSet.ML_DSA_65)
-        val spki = key.publicKey.asn1.toDer()
-        // Other code in this JVM may have registered providers that make the JDK hand out BC keys: BouncyCastle (App Attest
-        // library) and Google's KeyAttestation provider (Roboto's RTG chain validator). An Android-only deployment using
-        // the Supreme chain validator has neither, so parse the leaf with JDK providers only. The chain is created inside
-        // this window, because the JDK caches parsed certificates by their encoding.
-        val nonJdk = Security.getProviders().withIndex().filter { it.value.name in setOf("BC", "KeyAttestation") }
-        nonJdk.forEach { Security.removeProvider(it.value.name) }
-        try {
-            val der = FakeAttestations.createAttestationForKey(
-                subjectKey = key.publicKey,
-                challenge = Random.nextBytes(16),
-                packageName = fakeAndroidPackage,
-                signatureDigest = fakeAndroidSignerDigest,
-            ).first().encoded
-            val jdkLeaf = CertificateFactory.getInstance("X.509").generateCertificate(der.inputStream()) as X509Certificate
-            // JDK 17's generic X509Key re-encodes the SPKI with NULL parameters
-            if (Runtime.version().feature() < 21) jdkLeaf.publicKey.encoded.contentEquals(spki) shouldBe false
-            jdkLeaf.canonicalPublicKey().encoded.contentEquals(spki) shouldBe true
-        } finally {
-            nonJdk.forEach { (index, provider) -> Security.insertProviderAt(provider, index + 1) }
-        }
-        // EC keys are passed through unchanged
+    // JCA providers are JVM-global: which ones are registered decides whether the JDK hands out a BouncyCastle key or
+    // its own generic X509Key for an ML-DSA leaf. Both run in a fresh JVM, so other suites' providers (BouncyCastle from
+    // the App Attest library, Google's KeyAttestation provider from Roboto's RTG chain validator) cannot interfere,
+    // and nothing here leaks into them.
+    data(
+        "Android leaf key is canonically encoded for ML-DSA",
+        listOf("withoutProviders", "withBouncyCastle"),
+        nameFn = { _, it -> it },
+    ) test { scenario ->
+        isolatedScenario(CanonicalLeafKeyScenarios::class.java, scenario)
+    }
+
+    test("Android EC leaf keys are passed through unchanged") {
         val ecLeaf = generateAndroidFixture().fake.certificateChain.first()
         (ecLeaf.canonicalPublicKey() === ecLeaf.publicKey) shouldBe true
     }
@@ -229,5 +217,49 @@ val AttestationVerifierMlDsaTest by matrixSuite(
         parsed shouldNotBe IosHomebrewAttestation.ClientData(MlDsaJcaPrivateKey.generate(set).publicKey, challenge)
         parsed.publicKey.toJcaPublicKey().encoded.contentEquals(key.asn1.toDer()) shouldBe true
         StrictJson.decodeFromString<IosHomebrewAttestation.ClientData>(json.decodeToString()).publicKey shouldBe key
+    }
+}
+
+/** Run through [isolatedScenario], each in a fresh JVM. */
+internal object CanonicalLeafKeyScenarios {
+
+    /**
+     * An Android-only deployment using the Supreme chain validator registers neither BouncyCastle nor the
+     * KeyAttestation provider. Then JDK 17's generic X509Key re-encodes the leaf's SPKI with NULL parameters.
+     */
+    @JvmStatic
+    fun withoutProviders() {
+        val (leaf, spki) = mlDsaLeaf()
+        // checked after creating and parsing the chain: the chain must have been parsed with JDK providers only
+        Security.getProvider("BC") shouldBe null
+        Security.getProvider("KeyAttestation") shouldBe null
+        if (Runtime.version().feature() < 21) leaf.publicKey.encoded.contentEquals(spki) shouldBe false
+        leaf.canonicalPublicKey().encoded.contentEquals(spki) shouldBe true
+    }
+
+    /** With BouncyCastle registered, the JDK hands out BC's key, which is already canonical and passed through. */
+    @JvmStatic
+    fun withBouncyCastle() {
+        Security.addProvider(org.bouncycastle.jce.provider.BouncyCastleProvider())
+        val (leaf, spki) = mlDsaLeaf()
+        leaf.publicKey.encoded.contentEquals(spki) shouldBe true
+        (leaf.canonicalPublicKey() === leaf.publicKey) shouldBe true
+    }
+
+    /**
+     * Deliberately uses no shared verifier fixtures: initializing them builds a Makoto with iOS and Android
+     * configurations, which registers BouncyCastle (App Attest library) and KeyAttestation (Roboto) globally.
+     */
+    private fun mlDsaLeaf(): Pair<X509Certificate, ByteArray> {
+        at.asitplus.signum.Signum.installWardenMlDsa()
+        val key = MlDsaJcaPrivateKey.generate(MlDsaParameterSet.ML_DSA_65)
+        val der = FakeAttestations.createAttestationForKey(
+            subjectKey = key.publicKey,
+            challenge = Random.nextBytes(16),
+            packageName = "com.example.fake.android",
+            signatureDigest = ByteArray(32) { it.toByte() },
+        ).first().encoded
+        val leaf = CertificateFactory.getInstance("X.509").generateCertificate(der.inputStream()) as X509Certificate
+        return leaf to key.publicKey.asn1.toDer()
     }
 }

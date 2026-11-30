@@ -54,17 +54,16 @@ private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { o
     if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
 }
 
-/** CryptoKit has ML-DSA-65 and ML-DSA-87 only. */
+/** The parameter-set identifier the CryptoKit shim expects. */
 private val MlDsaParameterSet.cryptoKitId: Long
     get() = when (this) {
         MlDsaParameterSet.ML_DSA_65 -> 65L
         MlDsaParameterSet.ML_DSA_87 -> 87L
-        MlDsaParameterSet.ML_DSA_44 -> throw UnsupportedCryptoException("CryptoKit does not support ML-DSA-44")
     }
 
 /** Whether CryptoKit on this device supports [this] parameter set, optionally inside the Secure Enclave. */
 fun MlDsaParameterSet.isSupportedByCryptoKit(secureEnclave: Boolean): Boolean =
-    (this != MlDsaParameterSet.ML_DSA_44) && WardenMlDsa.isSupported(cryptoKitId, secureEnclave)
+    WardenMlDsa.isSupported(cryptoKitId, secureEnclave)
 
 private fun NSError.toKotlinException(operation: String): Throwable = when (code) {
     WardenMlDsaErrorCodeUnlockFailed -> UnlockFailed(localizedDescription)
@@ -160,7 +159,7 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
         if (!set.isSupportedByCryptoKit(useSecureEnclave))
             throw UnsupportedCryptoException(
                 "${set.jcaName} is not supported by CryptoKit on this device " +
-                        "(requires iOS 26${if (useSecureEnclave) " and a Secure Enclave" else ""}; ML-DSA-44 is never supported)"
+                        "(requires iOS 26${if (useSecureEnclave) " and a Secure Enclave" else ""})"
             )
         // Software keys are stored as a plain Keychain blob; Supreme only enforces access control inside the Secure Enclave.
         if (!useSecureEnclave && protectionRequested)

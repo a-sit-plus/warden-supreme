@@ -139,7 +139,13 @@ while reflection-based approaches that bypass primary constructors can also bypa
 Use the umbrella `SupremeConfiguration` to externalise a fully integrated attestation flow.
 It includes both the platform-specific configurations and the properties related to fully integrated attestation itself.
 
-Two integrated-flow properties control proof authentication and client-provided attested values:
+Three integrated-flow properties control the challenge version, proof authentication, and client-provided attested
+values:
+
+* `challengeVersion` (`V2`, `V3`, or `V4`; default `V3`) selects the version of issued challenges, and with it the oldest
+  client release that accepts them: `V2` for 1.0.x clients (signature authentication only), `V3` for 1.1.x and newer,
+  `V4` for 1.3.x and newer. `V4` is required for ML-DSA key constraints and for `AttestationResponse.info`. See
+  [Challenge Versions and Client Compatibility](supreme.md#challenge-versions-and-client-compatibility).
 
 * `dataAuthentication` defaults to signature mode. Use `{ "type": "SIGNATURE" }` for a signed CSR with proof of
   possession, or `{ "type": "HASH", "algorithm": "SHA256" }` for an unsigned TBS CSR whose canonical hash input is

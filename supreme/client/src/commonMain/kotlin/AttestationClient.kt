@@ -29,14 +29,14 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.utils.io.readAvailable
-import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 /**
  * Mobile client, fetching attestation challenges and posting signed CSRs or unsigned TBS CSRs containing
  * attestation statements to an attestation verification endpoint.
  *
- * Based on a _Ktor_ [client]. Automatically installs JSON content negotiation.
+ * Based on a _Ktor_ [client]. Automatically installs JSON content negotiation using [wardenWireJson], which ignores
+ * unknown keys so that fields added to challenges and responses later do not break this client.
  * [maxAttestationPayloadBytes] bounds challenge and response bodies before they are deserialized.
  * For testing, it is possible to provide a custom [clock] for high-level checks.
  * **Note that this clock does not affect generated attestation proofs, because those will always use the actual device clock!**
@@ -53,7 +53,7 @@ open class AttestationClient(
 
     private val client = client.config {
         install(ContentNegotiation) {
-            json()
+            json(wardenWireJson)
         }
         expectSuccess = true //every response needs to be 2xx, or else an exception is thrown
     }
@@ -79,7 +79,7 @@ open class AttestationClient(
      * this check is only performed if the challenge indicates any validity.
      */
     suspend fun getChallenge(endpoint: Url): KmmResult<AttestationChallenge> = catching {
-        Json.decodeFromString<AttestationChallenge>(
+        wardenWireJson.decodeFromString<AttestationChallenge>(
             client.get(endpoint).boundedPayload(maxAttestationPayloadBytes).also(::requireBoundedArrayNesting)
         ).also {
             val now = clock.now()
@@ -99,7 +99,7 @@ open class AttestationClient(
      */
     @Throws(Throwable::class)
     suspend fun attest(attestationProof: AttestationProof, destination: Url) =
-        Json.decodeFromString<AttestationResponse>(client.post(destination) {
+        wardenWireJson.decodeFromString<AttestationResponse>(client.post(destination) {
             contentType(ContentType.Application.OctetStream)
             setBody(
                 when (attestationProof) {
