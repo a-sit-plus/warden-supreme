@@ -2,17 +2,17 @@
 
 package at.asitplus.attestation
 
-import kotlinx.serialization.encodeToByteArray
 
-
-import at.asitplus.signum.indispensable.*
-import at.asitplus.signum.indispensable.sign.*
-import at.asitplus.signum.indispensable.misc.ANSIECPrefix
 import at.asitplus.awesn1.*
-import at.asitplus.awesn1.encoding.*
+import at.asitplus.awesn1.encoding.Asn1
+import at.asitplus.awesn1.encoding.decodeToUtf8String
+import at.asitplus.awesn1.encoding.parse
+import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.io.ByteArrayBase64Serializer
 import at.asitplus.signum.indispensable.io.X509CertificateBase64Serializer
-import at.asitplus.signum.indispensable.toPublicKey
+import at.asitplus.signum.indispensable.misc.ANSIECPrefix
+import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import ch.veehait.devicecheck.appattest.attestation.ValidatedAttestation
 import ch.veehait.devicecheck.appattest.common.AuthenticatorData
 import ch.veehait.devicecheck.appattest.common.AuthenticatorDataFlag
@@ -30,7 +30,6 @@ import org.bouncycastle.asn1.ASN1InputStream
 import org.bouncycastle.asn1.cms.ContentInfo
 import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.util.encoders.Base64
-import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -44,10 +43,6 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
-
-
-private val ecKeyFactory = KeyFactory.getInstance("EC")
-private val rsaKeyFactory = KeyFactory.getInstance("RSA")
 
 /**
  * The certificate's public key, encoded exactly as in the certificate's `subjectPublicKeyInfo`.
@@ -264,6 +259,7 @@ internal fun PublicKey.transcodeToAllFormats() = toPublicKey().let {
             it.iosEncoded,
             it.didEncoded.encodeToByteArray()
         )
+
         else -> throw IllegalArgumentException("Unsupported public key type: ${it::class}")
     }
 }

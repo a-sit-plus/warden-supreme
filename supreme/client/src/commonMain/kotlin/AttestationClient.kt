@@ -307,6 +307,7 @@ suspend fun AttestationChallenge.createAttestationProof(
 
             is KeyConstraints.AlgorithmParameters.MLDSA -> mlDsa {
                 parameterSet = params.parameterSet
+                //MLDSA is sign only for now, wo no purposes
             }
         }
         hardware {

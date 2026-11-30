@@ -1,7 +1,7 @@
 # Changelog
 
 ## NEXT
-* **Add post-quantum ML-DSA (FIPS 204) key attestation**, implemented as Signum providers in Warden (no Signum changes)
+* **Add post-quantum ML-DSA (FIPS 204) key attestation**, implemented as Signum providers
     * Request it via `KeyConstraints.AlgorithmParameters.MLDSA(parameterSet)` or `WardenDefaults.KeyConstraints.mlDsa65Signer`;
       clients create attested ML-DSA keys and prove possession with ML-DSA-signed CSRs (or hashed TBS CSRs)
     * Android: Android Keystore, API 37+ with KeyMint ≥ 5; ML-DSA-65 and ML-DSA-87

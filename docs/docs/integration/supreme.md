@@ -441,8 +441,12 @@ hands a `SupremeConfiguration` to the verifier and relies on the defaults for ev
 
 #### Requesting Post-Quantum (ML-DSA) Keys
 
-Warden Supreme can request, attest and verify **ML-DSA** (FIPS 204, pure ML-DSA as profiled for X.509 by RFC 9881) keys
-instead of P-256:
+!!! tip Post-Quantum Algorithms
+    Warden Supreme can request, attest and verify **ML-DSA** (FIPS 204, pure ML-DSA as profiled for X.509 by RFC 9881) keys
+    in addition to ECDSA and RSA keys.
+
+`SupremeConfiguration`'s default key constraints can be configured for ML-DSA. Note, however, that this is only supported by
+Android's KeyMint 5+ and iOS 26+!
 
 ```kotlin
 SupremeConfiguration(
@@ -463,7 +467,8 @@ Nothing else changes in the flow. Warden's client and verifier install the requi
 | ML-DSA-87     | API 37+ with KeyMint ≥ 5 (TEE) | iOS 26+, Secure Enclave (App Attest bound) | ✓               |
 
 * Android attests ML-DSA keys like any other Keystore key: the leaf certificate carries the ML-DSA key, the attestation
-  certificates above it stay EC. StrongBox is never requested for ML-DSA.
+  certificates above it stay EC. StrongBox-backing is unsupported for ML-DSA, meaning that ML-DSA keys will reside in the TEE,
+  but not in the dedicated HSM, even on devices that have one.
 * On iOS, keys live in the Secure Enclave and are bound to App Attest exactly like EC keys. Without a Secure Enclave
   (simulator) and with `backing = DISCOURAGED`, unprotected software keys are used; protected keys require the Secure Enclave.
 * Key constraints are advisory: the verifier checks the attestation and proof of possession, not that the client used the
