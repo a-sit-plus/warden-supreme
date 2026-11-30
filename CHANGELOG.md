@@ -46,6 +46,9 @@
   original `subjectPublicKeyInfo` (`X509Certificate.canonicalPublicKey()`) instead of the JDK's re-encoding
 * Fix loading key constraints with non-default algorithm parameters from YAML via Hoplite, and of camelCase properties of
   polymorphic configuration values with relaxed (lowercased) property names
+* Android attestation parser: `AuthorizationList.Algorithm.ML_DSA` (KeyMint value 4) and the `mlDsaVariant [11]` tag
+  (`AuthorizationList.MlDsaVariant`: `ML_DSA_65` = 1, `ML_DSA_87` = 2), as defined in KeyMint 5 (Android 17) and
+  observed on a Pixel 9a. Previously, ML-DSA keys' `algorithm` showed as a parse failure and the variant as an unknown element
 * Generator: `AndroidAttestationIssuer.issueChain(subjectKey)` issues fake attestation chains for externally held keys
 * Add `info: MutableMap<String, Primitive>` to successful and failed `AttestationResponse` values.
     * Accepts ordinary Kotlin primitives, including `null`, numeric types, `Char`, and `ByteArray`.

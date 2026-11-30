@@ -57,6 +57,7 @@ fun AuthorizationList.toReadableJson(): JsonObject = buildJsonObject {
     callerNonce?.let { v -> put("callerNonce", v.toJson { JsonPrimitive(true) }) }
     minMacLength?.let { v -> put("minMacLength", v.toJson { it.intValue.numericJson() }) }
     ecCurve?.let { v -> put("ecCurve", v.toJson { JsonPrimitive(it.name) }) }
+    mlDsaVariant?.let { v -> put("mlDsaVariant", v.toJson { JsonPrimitive(it.name) }) }
     rsaPublicExponent?.let { v -> put("rsaPublicExponent", v.toJson { it.intValue.numericJson() }) }
     mgfDigest?.let { v -> put("mgfDigest", v.toJsonArray { it.intValue.numericJson() }) }
     rollbackResistance?.let { v -> put("rollbackResistance", v.toJson { JsonPrimitive(true) }) }

@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -225,12 +226,27 @@ fun App() {
                         },
                         modifier = Modifier.weight(1f),
                     )
-                    Box {
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    // The profile button takes all width the "?" button and the spacing leave.
+                    Box(Modifier.weight(1f)) {
                         OutlinedButton(
                             enabled = !busy,
                             onClick = { policyMenuExpanded = true },
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("${profile.shortLabel} ▾")
+                            Text(
+                                profile.shortLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(" ▾")
                         }
                         DropdownMenu(
                             expanded = policyMenuExpanded,
