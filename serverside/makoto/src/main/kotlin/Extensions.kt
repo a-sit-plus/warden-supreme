@@ -13,6 +13,7 @@ import at.asitplus.signum.indispensable.io.X509CertificateBase64Serializer
 import at.asitplus.signum.indispensable.misc.ANSIECPrefix
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
+import ch.veehait.devicecheck.appattest.attestation.AttestationValidator
 import ch.veehait.devicecheck.appattest.attestation.ValidatedAttestation
 import ch.veehait.devicecheck.appattest.common.AuthenticatorData
 import ch.veehait.devicecheck.appattest.common.AuthenticatorDataFlag
@@ -26,7 +27,11 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.listSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import net.swiftzer.semver.SemVer
 import org.bouncycastle.asn1.ASN1InputStream
+import org.bouncycastle.asn1.DEROctetString
+import org.bouncycastle.asn1.DLSequence
+import org.bouncycastle.asn1.DLTaggedObject
 import org.bouncycastle.asn1.cms.ContentInfo
 import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.util.encoders.Base64
@@ -123,6 +128,40 @@ internal fun ByteArray.readAsSignedData(): CMSSignedData = ASN1InputStream(this)
 }
 //END COPIED
 
+
+
+//the following two functions are ripped and adapted from https://github.com/veehaitch/devicecheck-appattest
+private inline fun <reified T : Any> ASN1InputStream.readObjectAs(): T = this.readObject() as T
+private fun X509Certificate.getTaggedOctetString(oid: String, tagNo: Int): DEROctetString? {
+    val value = getExtensionValue(oid)
+    val envelope = ASN1InputStream(value).readObjectAs<DEROctetString>()
+    val sequence = ASN1InputStream(envelope.octetStream).readObjectAs<DLSequence>()
+    val taggedObject =
+        sequence.firstOrNull {
+            (it is DLTaggedObject) && it.tagNo == tagNo
+                    && (it.baseObject as DEROctetString).octets.isNotEmpty()
+        } as DLTaggedObject?
+    return taggedObject?.baseObject as DEROctetString?
+}
+
+/**
+ * The iOS version and build number from Apple's OS-version extension of [this] App Attest credential certificate (the
+ * first `x5c` entry of an App Attest attestation object). Only reads the certificate; nothing is verified, so it also
+ * works for attestations that failed verification.
+ *
+ * The version is `null` if it is absent or no valid [SemVer]; the build number is `null` if it is absent.
+ * Throws if the build number is present but malformed, or if the certificate lacks the OS-version extension altogether.
+ */
+fun X509Certificate.appAttestOsVersions(): ParsedVersions = runCatching {
+    getTaggedOctetString(
+        oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
+        tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO,
+    )?.octets?.let(::String)?.let { SemVer.parse(it) }
+}.getOrNull() to getTaggedOctetString(
+    oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
+    //the SemVer-encoded iOS version and the build number use distinct tags, which are three numbers apart
+    tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO + 3,
+)?.octets?.let(::String)?.let(::BuildNumber)
 
 fun Receipt.serialize(): ByteArray = p7
 fun ByteArray.readAsReceipt() = Receipt(Receipt.Payload.parse(readAsSignedData()), this)

@@ -1,5 +1,6 @@
 package at.asitplus.warden
 
+import at.asitplus.attestation.supreme.wardenName
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.awesn1.Asn1Integer
@@ -8,6 +9,8 @@ import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.dsl.ec
 
 import at.asitplus.attestation.AttestationResult
+import at.asitplus.attestation.Makoto
+import at.asitplus.attestation.WardenDebugAttestationStatement
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.android.parseHex
 import at.asitplus.attestation.fromYamlFile
@@ -15,11 +18,14 @@ import at.asitplus.attestation.supreme.AttestationResponse
 import at.asitplus.attestation.supreme.AttestationVerifier
 import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.attestation.supreme.WardenDefaults
+import at.asitplus.attestation.supreme.attestationStatementForOid
 import at.asitplus.attestation.supreme.decodeAttestationProof
 import at.asitplus.attestation.supreme.deviceNameForOid
 import at.asitplus.attestation.supreme.tbsCsr
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
+import at.asitplus.signum.indispensable.Attestation
+import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName
@@ -35,6 +41,7 @@ import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.warden.collector.shared.CollectorKeyType
+import at.asitplus.warden.collector.shared.CollectorPlatform
 import at.asitplus.warden.collector.shared.CollectorProfile
 import at.asitplus.warden.collector.shared.CollectorPaths
 import io.ktor.server.application.*
@@ -202,7 +209,7 @@ private val PublicKey.collectorKeyType: CollectorKeyType?
 
 private val PublicKey.displayName: String
     get() = when (this) {
-        is EcdsaPublicKey -> "EC ${curve.jwkName}"
+        is EcdsaPublicKey -> "EC ${curve.wardenName}"
         is MlDsaPublicKey -> parameterSet.jcaName
         else -> this::class.simpleName ?: "unknown key"
     }
@@ -224,6 +231,47 @@ internal fun checkCollectorKeyType(profile: CollectorProfile, proof: Attestation
         AttestationResponse.Failure.Type.CONTENT,
         "requested ${profile.keyType.displayName}, got ${key.displayName}",
     )
+}
+
+/** The platform of a verified attestation, or null for anything other than Android and iOS (e.g. NOOP results). */
+internal val AttestationResult.collectorPlatform: CollectorPlatform?
+    get() = when (this) {
+        is AttestationResult.Android -> CollectorPlatform.ANDROID
+        is AttestationResult.IOS -> CollectorPlatform.IOS
+        else -> null
+    }
+
+/**
+ * Only the default profiles apply to iOS; the others relax or tighten Android-specific checks. Returns a
+ * [AttestationResponse.Failure.Type.CONTENT] failure if [verified] comes from a platform [profile] does not apply to,
+ * so not even a tampered client can record iOS attestations under Android policies.
+ */
+internal fun checkCollectorPlatform(profile: CollectorProfile, verified: AttestationResult.Verified): AttestationResponse.Failure? {
+    val platform = (verified as AttestationResult).collectorPlatform
+    return if (platform == null || platform in profile.platforms) null
+    else AttestationResponse.Failure(
+        AttestationResponse.Failure.Type.CONTENT,
+        "${profile.label} is ${profile.platforms.joinToString(" and ") { it.label }}-only",
+    )
+}
+
+/**
+ * The debug statement of a successful verification; the verifier only builds one on failure. Android statements are
+ * rebuilt from the verified chain, iOS ones from the submitted [attestation] and its client data's challenge (the nonce
+ * App Attest verification checked). Null if the submitted attestation is not an App Attest one.
+ */
+internal fun Makoto.successStatement(
+    verified: AttestationResult.Verified,
+    attestation: Attestation?,
+): WardenDebugAttestationStatement? = when (verified) {
+    is AttestationResult.Android.Verified -> collectDebugInfo(
+        AndroidKeystoreAttestation(verified.attestationCertificateChain.map { SignumX509Certificate.fromAsn1(it.encoded) }),
+        verified.androidAttestationExtension.attestationChallenge,
+    )
+
+    is AttestationResult.IOS.Verified -> (attestation as? IosHomebrewAttestation)?.let {
+        collectDebugInfo(it, it.parsedClientData.challenge)
+    }
 }
 
 fun Application.configureRouting() = configureCollectorRouting(loadConfiguration())
@@ -322,6 +370,8 @@ internal fun Application.configureCollectorRouting(
 
                 // The WARDEN debug statement for this submission — captured on either outcome.
                 var statement: String? = null
+                // The successful verification result, which the stored columns prefer over unverified parsing.
+                var verification: AttestationResult? = null
 
                 val response = verifier.verifyAttestation(
                     proof,
@@ -330,17 +380,15 @@ internal fun Application.configureCollectorRouting(
                         catchingUnwrapped { statement = debugInfo.serializeCompact() }
                         explanation
                     },
-                    additionalVerifications = { attestationProof, _ -> checkCollectorKeyType(profile, attestationProof) },
+                    additionalVerifications = { attestationProof, result ->
+                        checkCollectorPlatform(profile, result) ?: checkCollectorKeyType(profile, attestationProof)
+                    },
                     onAttestationSuccess = { _ ->
-                        // No debug statement is auto-built on success — build one from the verified chain.
+                        verification = this as AttestationResult
+                        // No debug statement is auto-built on success — build one from the verified attestation.
                         catchingUnwrapped {
-                            val verified = this as AttestationResult.Android.Verified
-                            val nonce = verified.androidAttestationExtension.attestationChallenge
-                            val chain = verified.attestationCertificateChain
-                                .map { SignumX509Certificate.fromAsn1(it.encoded) }
-                            statement = verifier.makoto
-                                .collectDebugInfo(AndroidKeystoreAttestation(chain), nonce)
-                                .serializeCompact()
+                            val attestation = proof.tbsCsr.attestationStatementForOid(verifier.attestationProofOID).getOrNull()
+                            statement = verifier.makoto.successStatement(this, attestation)?.serializeCompact()
                         }
                     },
                     certificateIssuer = { received ->
@@ -378,6 +426,7 @@ internal fun Application.configureCollectorRouting(
                     verified = verified,
                     statement = statement,
                     proofBytes = proofBytes,
+                    verification = verification,
                 )
 
 

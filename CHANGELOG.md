@@ -28,8 +28,8 @@
     * **Breaking (source only):** the public `AttestationChallenge` constructor is deprecated at level `ERROR`, without an
       automatic replacement, since the version it picked depended on the requested features. Pick a factory by the
       oldest client version you must support. Already compiled code keeps its previous behaviour
-    * New `challengeVersion` setting (`ChallengeVersion.V2`, `V3`, `V4`) on `SupremeConfiguration` (JSON/YAML, Hoplite,
-      Spring) and on the deprecated `AttestationVerifier` constructor selects the factory `issueChallenge` uses.
+    * New `challengeVersion` setting (`ChallengeVersion.V2`, `V3`, `V4`; serialized as `2`, `3`, `4`, like
+      `AttestationChallenge.version`) on `SupremeConfiguration` (JSON/YAML, Hoplite, Spring) and on the deprecated `AttestationVerifier` constructor selects the factory `issueChallenge` uses.
       **The default is `V3`**, which keeps every client from 1.1.x on working; set `V2` to serve 1.0.x clients.
       **Requesting ML-DSA keys or setting `AttestationResponse.info` requires `V4`.** Configurations that contradict
       their version (V2 with hash authentication or requested attributes; V2/V3 with ML-DSA default key constraints) are
@@ -42,6 +42,15 @@
   profiles (nine profiles in total; the existing ones keep their endpoints and gain the suffix "EC"). The app offers them
   on Android 17 / KeyMint 5 devices only, the backend rejects keys of the wrong type, and the public report shows each
   submission's key type
+* Attestation Collector on iOS: the app attests with App Attest and is offered the Default EC and (iOS 26+, Secure
+  Enclave) Default ML-DSA-87 profiles only; the backend rejects iOS attestations on Android-only profiles, stores debug
+  statements for successful iOS submissions, and writes iOS values to the report (new **Platform** column; Security,
+  OS / build, App ID, credential-certificate validity and receipt creation time; `chain.der` holds the App Attest `x5c`;
+  `attestation.json` renders the App Attest object, receipt and client data). Every submission gets a `key.der` with the
+  attested key's SubjectPublicKeyInfo, which the report's **Key** column now reads (the startup replay adds it to stored
+  submissions). The iOS app may reach plain-HTTP backends on the local network (`NSAllowsLocalNetworking`)
+* Makoto: public `X509Certificate.appAttestOsVersions()` reads the iOS version and build number from an App Attest
+  credential certificate without verification
 * Fix Android key binding on JDK 17 for public keys of algorithms the JDK does not know: compare the certificate's
   original `subjectPublicKeyInfo` (`X509Certificate.canonicalPublicKey()`) instead of the JDK's re-encoding
 * Fix loading key constraints with non-default algorithm parameters from YAML via Hoplite, and of camelCase properties of
@@ -56,7 +65,7 @@
     * Add reusable `PrimitiveSerializer` and `PrimitiveMapSerializer`: JSON uses named type/value entries;
       other formats use stable type IDs and the existing ASN.1 DER codecs.
     * Attestation Collector returns stored proof ID in `info["id"]`, and therefore issues version 4 challenges
-      (`challengeVersion: V4` in its `supreme.yaml`).
+      (`challengeVersion: 4` in its `supreme.yaml`).
     * Only clients from 1.3.x on tolerate `info`; integrators serving older clients must not set it.
 * Expose verifier response properties in the Swift client through `IosAttestationResult.info: [String: Primitive]`,
   preserving primitive types and explicit nulls for both successful and failed attestations.

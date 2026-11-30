@@ -484,14 +484,14 @@ Every challenge carries a version. Clients reject challenges whose version is ne
 and accept all older ones. A challenge version therefore sets the **minimum** Warden Supreme client release; choosing an
 older version never locks out newer clients, it only gives up the features added after it.
 
-| `challengeVersion` | Factory method                               | Accepted by clients | Adds                                                                  |
-|--------------------|----------------------------------------------|---------------------|-----------------------------------------------------------------------|
-| `V2`               | `AttestationChallenge.SignatureOnlyV2`       | 1.0.x and newer     | signature-authenticated CSRs                                          |
-| `V3` (default)     | `AttestationChallenge.HashCapableV3`         | 1.1.x and newer     | hash authentication and requested attributes                          |
-| `V4`               | `AttestationChallenge.MlDsaAndInfoCapableV4` | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info`   |
+| `challengeVersion`      | Factory method                               | Accepted by clients | Adds                                                                  |
+|-------------------------|----------------------------------------------|---------------------|-----------------------------------------------------------------------|
+| `2` (`V2`)              | `AttestationChallenge.SignatureOnlyV2`       | 1.0.x and newer     | signature-authenticated CSRs                                          |
+| `3` (`V3`), default     | `AttestationChallenge.HashCapableV3`         | 1.1.x and newer     | hash authentication and requested attributes                          |
+| `4` (`V4`)              | `AttestationChallenge.MlDsaAndInfoCapableV4` | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info`   |
 
-`SupremeConfiguration.challengeVersion` (`challengeVersion: V2` in YAML/JSON) selects the version `issueChallenge`
-produces. Pick the newest version that the oldest client you must support accepts:
+`SupremeConfiguration.challengeVersion` (`ChallengeVersion.V2` in Kotlin; the plain number, e.g. `challengeVersion: 2`, in YAML/JSON, matching
+`AttestationChallenge.version` on the wire) selects the version `issueChallenge` produces. Pick the newest version that the oldest client you must support accepts:
 
 * The default, `V3`, keeps every client from 1.1.x on working.
 * Set `V2` if 1.0.x clients must still be served. Hash authentication and requested attributes are then unavailable.

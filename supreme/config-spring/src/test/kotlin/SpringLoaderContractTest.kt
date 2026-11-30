@@ -34,7 +34,7 @@ val SpringLoaderContractTest by matrixSuite {
             "cfg.android.applications[0].signerFingerprints[0]" to "NLl2LE1skNSEMZQMV73nMUJYsmQg7A",
             "cfg.ios.applications[0].teamIdentifier" to "9CYHJNG644",
             "cfg.ios.applications[0].bundleIdentifier" to "at.asitplus.challenge-version",
-            "cfg.challenge-version" to "V2",
+            "cfg.challenge-version" to "2",
         )
         SupremeConfiguration.fromSpringEnvironment(environment, "cfg").challengeVersion shouldBe
                 at.asitplus.attestation.supreme.ChallengeVersion.V2

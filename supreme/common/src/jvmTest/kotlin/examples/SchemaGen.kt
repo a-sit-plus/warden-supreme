@@ -1,5 +1,6 @@
 package examples
 
+import at.asitplus.attestation.supreme.wardenName
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.AttestationResponse
 import at.asitplus.attestation.supreme.InstantLongSerializer
@@ -47,7 +48,7 @@ private fun buildMinimal(type: TypeData, types: Map<TypeId, TypeData>): String {
     val shortName = type.descriptiveName.short
     val typeName =
         if (shortName == InstantLongSerializer::class.simpleName) "Milliseconds since epoch"
-        else if (shortName.contains("EllipticCurve")) "EC name. One of: ${ECCurve.entries.joinToString { it.jwkName }}"
+        else if (shortName.contains("EllipticCurve")) "EC name. One of: ${listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1).joinToString { it.wardenName }}"
         else if (shortName.contains("DigestNamer")) "Digest name. One of: ${at.asitplus.signum.indispensable.digest.WellKnownDigest.entries.joinToString { it.name }}"
         else if (shortName.lowercase().endsWith("serializer")) shortName.dropLast("serializer".length)
         else shortName

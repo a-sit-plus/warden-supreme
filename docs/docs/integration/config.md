@@ -142,9 +142,10 @@ It includes both the platform-specific configurations and the properties related
 Three integrated-flow properties control the challenge version, proof authentication, and client-provided attested
 values:
 
-* `challengeVersion` (`V2`, `V3`, or `V4`; default `V3`) selects the version of issued challenges, and with it the oldest
-  client release that accepts them: `V2` for 1.0.x clients (signature authentication only), `V3` for 1.1.x and newer,
-  `V4` for 1.3.x and newer. `V4` is required for ML-DSA key constraints and for `AttestationResponse.info`. See
+* `challengeVersion` (`2`, `3`, or `4`, the same number as `AttestationChallenge.version` on the wire; default `3`)
+  selects the version of issued challenges, and with it the oldest client release that accepts them: `2` for 1.0.x
+  clients (signature authentication only), `3` for 1.1.x and newer, `4` for 1.3.x and newer. `4` is required for ML-DSA
+  key constraints and for `AttestationResponse.info`. In Kotlin, these are `ChallengeVersion.V2`, `V3` and `V4`. See
   [Challenge Versions and Client Compatibility](supreme.md#challenge-versions-and-client-compatibility).
 
 * `dataAuthentication` defaults to signature mode. Use `{ "type": "SIGNATURE" }` for a signed CSR with proof of

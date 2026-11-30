@@ -76,6 +76,8 @@ import at.asitplus.warden.collector.generated.resources.warden
 import at.asitplus.warden.collector.shared.CollectorKeyType
 import at.asitplus.warden.collector.shared.CollectorProfile
 import at.asitplus.warden.collector.shared.CollectorPaths
+import at.asitplus.warden.collector.shared.CollectorPlatform
+import at.asitplus.warden.collector.shared.collectorProfilesFor
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -108,10 +110,9 @@ fun App() {
         var busy by remember { mutableStateOf(false) }
         var update by remember { mutableStateOf<Pair<String, Long>?>(null) }
         var profile by remember { mutableStateOf(CollectorProfile.DEFAULT_EC) }
-        // The profile list is compiled in; devices that cannot do ML-DSA are only offered the EC profiles.
-        val profiles = remember(actions) {
-            CollectorProfile.entries.filter { actions.mlDsaSupported || it.keyType == CollectorKeyType.EC }
-        }
+        // The profile list is compiled in; iOS is only offered the default profiles, and devices that cannot do ML-DSA
+        // only the EC ones.
+        val profiles = remember(actions) { collectorProfilesFor(actions.platform, actions.mlDsaSupported) }
         var policyMenuExpanded by remember { mutableStateOf(false) }
         var showPolicyHelp by remember { mutableStateOf(false) }
 
@@ -151,16 +152,7 @@ fun App() {
             AlertDialog(
                 onDismissRequest = { showPolicyHelp = false },
                 title = { Text("Attestation policies") },
-                text = {
-                    Text(
-                        CollectorProfile.entries.filter { it.keyType == CollectorKeyType.EC }
-                            .joinToString("\n\n") {
-                                "${it.label.removeSuffix(" " + it.keyType.label)}: ${it.description}"
-                            } + "\n\nEach policy attests an EC (P-256) key. Devices with Android 17 (API 37), " +
-                                "KeyMint 5 and a TEE are also offered ML-DSA-87 (post-quantum) variants; " +
-                                "GrapheneOS ML-DSA-87 does not require StrongBox, and there is no StrongBox-only ML-DSA-87 policy."
-                    )
-                },
+                text = { Text(policyHelp(actions.platform)) },
                 confirmButton = {
                     TextButton(onClick = { showPolicyHelp = false }) { Text("Close") }
                 },
@@ -187,6 +179,17 @@ fun App() {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Supreme Attestation Collector", style = MaterialTheme.typography.headlineSmall)
+
+                actions.attestationUnavailableReason?.let { reason ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(reason, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
 
                 if (!actions.mlDsaSupported) {
                     Surface(
@@ -271,7 +274,15 @@ fun App() {
 
                 Button(
                     enabled = !busy,
-                    onClick = {
+                    onClick = onClick@{
+                        actions.attestationUnavailableReason?.let { reason ->
+                            // Nothing to submit: the backend could only reject a key without attestation.
+                            attestationJson = null
+                            debugJson = null
+                            rawDetail = null
+                            status = "❌ $reason"
+                            return@onClick
+                        }
                         busy = true
                         status = "Fetching challenge, attesting, requesting certificate…"
                         attestationJson = null
@@ -423,6 +434,25 @@ fun App() {
             }
         }
     }
+}
+
+/** The policy help: Android's policies, or what applies on iOS. */
+private fun policyHelp(platform: CollectorPlatform): String = when (platform) {
+    CollectorPlatform.ANDROID ->
+        CollectorProfile.entries.filter { it.keyType == CollectorKeyType.EC && platform in it.platforms }
+            .joinToString("\n\n") {
+                "${it.label.removeSuffix(" " + it.keyType.label)}: ${it.description}"
+            } + "\n\nEach policy attests an EC (P-256) key. Devices with Android 17 (API 37), " +
+                "KeyMint 5 and a TEE are also offered ML-DSA-87 (post-quantum) variants; " +
+                "GrapheneOS ML-DSA-87 does not require StrongBox, and there is no StrongBox-only ML-DSA-87 policy."
+
+    CollectorPlatform.IOS ->
+        "Default: the key is created in the Secure Enclave and attested with Apple App Attest. The backend checks " +
+                "Apple's certificate chain, the app's Team ID and bundle ID, the App Attest environment and the challenge." +
+                "\n\nApp Attest needs a real iPhone or iPad, not the simulator, and an app signed with the Team ID " +
+                "the backend trusts. The other policies only change Android-specific checks, so iOS offers the default " +
+                "policy only: with an EC (P-256) key, and on iOS 26 and later with a Secure Enclave also with an " +
+                "ML-DSA-87 (post-quantum) key."
 }
 
 /** Wraps any failure of creating the attested key and its proof, so it is told apart from network failures. */

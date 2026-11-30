@@ -3,6 +3,7 @@ package at.asitplus.warden.collector.shared
 import at.asitplus.attestation.supreme.KeyConstraints
 import at.asitplus.attestation.supreme.WardenDefaults
 import at.asitplus.attestation.supreme.mldsa.MlDsaParameterSet
+import kotlinx.serialization.Serializable
 
 /**
  * Contract shared between the collector app (client) and the collector backend (verifier).
@@ -70,9 +71,19 @@ enum class CollectorKeyType(
     /** ECDSA on P-256; what every collector profile requested before ML-DSA support. */
     EC("EC", WardenDefaults.KeyConstraints.p256Signer),
 
-    /** ML-DSA-87; requires Android 17 (API 37) with KeyMint 5. */
+    /** ML-DSA-87; requires Android 17 (API 37) with KeyMint 5, or iOS 26 with a Secure Enclave. */
     ML_DSA_87("ML-DSA-87", KeyConstraints(KeyConstraints.AlgorithmParameters.MLDSA(MlDsaParameterSet.ML_DSA_87))),
 }
+
+/** The platform an attestation comes from: Android key attestation or Apple App Attest. */
+@Serializable
+enum class CollectorPlatform(val label: String) {
+    ANDROID("Android"),
+    IOS("iOS"),
+}
+
+private val ALL_PLATFORMS = setOf(CollectorPlatform.ANDROID, CollectorPlatform.IOS)
+private val ANDROID_ONLY = setOf(CollectorPlatform.ANDROID)
 
 private const val DEFAULT_DESCRIPTION = "Requires timely certificate chains, a locked bootloader, and OEM verified boot."
 private const val OLD_FACTORY_CERTIFICATES_DESCRIPTION = "Accepts expired factory-provisioned certificate chains, but otherwise keeps the default policy."
@@ -85,6 +96,10 @@ private const val ML_DSA_87_SENTENCE = " The attested key is an ML-DSA-87 (post-
  * The app and the backend both compile this list in, so they always agree; the backend publishes nothing. The EC
  * entries keep the paths of the released app, so installed APKs keep working. There is no StrongBox-only ML-DSA
  * profile, since ML-DSA keys are never requested in StrongBox.
+ *
+ * Only the default profiles apply to iOS: the other policies relax or tighten Android-specific checks (factory
+ * certificates, bootloader, verified boot keys, StrongBox), which App Attest does not have. [platforms] lists where a
+ * profile is offered; the backend rejects attestations from other platforms.
  */
 enum class CollectorProfile(
     val label: String,
@@ -93,6 +108,8 @@ enum class CollectorProfile(
     val keyType: CollectorKeyType,
     val challengePath: String,
     val attestPath: String,
+    /** The platforms this profile applies to. */
+    val platforms: Set<CollectorPlatform> = ANDROID_ONLY,
 ) {
     DEFAULT_EC(
         "Default EC",
@@ -101,6 +118,7 @@ enum class CollectorProfile(
         CollectorKeyType.EC,
         CollectorPaths.CHALLENGE_PATH,
         CollectorPaths.ATTEST_PATH,
+        ALL_PLATFORMS,
     ),
     DEFAULT_ML_DSA_87(
         "Default ML-DSA-87",
@@ -109,6 +127,7 @@ enum class CollectorProfile(
         CollectorKeyType.ML_DSA_87,
         CollectorPaths.ML_DSA_87_CHALLENGE_PATH,
         CollectorPaths.ML_DSA_87_ATTEST_PATH,
+        ALL_PLATFORMS,
     ),
     OLD_FACTORY_CERTIFICATES_EC(
         "Trust old factory certs EC",
@@ -167,3 +186,12 @@ enum class CollectorProfile(
         CollectorPaths.STRONGBOX_ONLY_ATTEST_PATH,
     ),
 }
+
+/**
+ * The profiles the app offers on [platform], in declaration order: those that apply to [platform], and of them the
+ * ML-DSA ones only if the device can create attested ML-DSA keys ([mlDsaSupported]).
+ */
+fun collectorProfilesFor(platform: CollectorPlatform, mlDsaSupported: Boolean): List<CollectorProfile> =
+    CollectorProfile.entries.filter {
+        platform in it.platforms && (mlDsaSupported || it.keyType == CollectorKeyType.EC)
+    }

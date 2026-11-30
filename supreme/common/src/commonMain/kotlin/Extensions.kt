@@ -9,6 +9,7 @@ import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.Certificate
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -40,14 +41,35 @@ object DigestSerializer : KSerializer<Digest> {
     }
 }
 
+/**
+ * Warden's wire names of the elliptic curves it supports: the JOSE/JWK names of the NIST curves.
+ * Signum no longer makes curves serializable (it dropped `ECCurveSerializer` and `jwkName`), so Warden owns this mapping.
+ */
+private val wardenCurveNames: Map<ECCurve, String> = mapOf(
+    ECCurve.SECP_256_R_1 to "P-256",
+    ECCurve.SECP_384_R_1 to "P-384",
+    ECCurve.SECP_521_R_1 to "P-521",
+)
+
+/** The curve's wire name in Warden (`P-256`, `P-384`, `P-521`); throws for curves Warden does not support. */
+val ECCurve.wardenName: String
+    get() = wardenCurveNames[this] ?: throw IllegalArgumentException("Curve $name is not supported by Warden Supreme")
+
+/** Resolves a Warden curve wire name (`P-256`, `P-384`, `P-521`), or `null` if unknown. */
+fun ECCurve.Companion.fromWardenNameOrNull(name: String): ECCurve? =
+    wardenCurveNames.entries.firstOrNull { it.value == name }?.key
+
+/** (De)serializes an [ECCurve] by its Warden wire name (`P-256`, `P-384`, `P-521`). Same wire format as before. */
 object ECCurveSerializer : KSerializer<ECCurve> {
-    private val serializer = at.asitplus.signum.indispensable.ECCurveSerializer
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("EllipticCurveName", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): ECCurve =
-        serializer.deserialize(decoder)!!
+
+    override fun deserialize(decoder: Decoder): ECCurve = decoder.decodeString().let { name ->
+        ECCurve.fromWardenNameOrNull(name) ?: throw SerializationException("Unknown elliptic curve: $name")
+    }
 
     override fun serialize(encoder: Encoder, value: ECCurve) {
-        serializer.serialize(encoder, value)
+        val name = wardenCurveNames[value] ?: throw SerializationException("Curve ${value.name} has no Warden wire name")
+        encoder.encodeString(name)
     }
 }
 

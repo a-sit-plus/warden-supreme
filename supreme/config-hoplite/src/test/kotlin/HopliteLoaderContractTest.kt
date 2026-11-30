@@ -116,7 +116,7 @@ val HopliteLoaderContractTest by matrixSuite {
               applications:
                 - teamIdentifier: 9CYHJNG644
                   bundleIdentifier: at.asitplus.challenge-version
-            challenge-version: V2
+            challenge-version: 2
             """.trimIndent()
         ).challengeVersion shouldBe at.asitplus.attestation.supreme.ChallengeVersion.V2
         loadYaml<SupremeConfiguration>(HopliteFixtures.supremeIosOnly.toYamlString()).challengeVersion shouldBe

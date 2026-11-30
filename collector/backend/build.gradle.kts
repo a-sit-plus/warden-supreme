@@ -46,6 +46,8 @@ dependencies {
     implementation(ktor("serialization-kotlinx-json"))
     implementation(libs.logback.classic)
     implementation(serialization("json-io"))
+    // Makoto's App Attest OS versions (ParsedVersions) expose SemVer, which Makoto only has as an implementation dependency.
+    implementation(libs.semver)
 
     testImplementation(ktor("server-test-host"))
     testImplementation(project(":generator"))
@@ -56,6 +58,11 @@ kotlin {
         // Share roboto's test-only fake attestation chains (FakeAttestations), as supreme-verifier's jvmTest does.
         kotlin.srcDir("../../serverside/roboto/src/test/kotlin/data")
     }
+}
+
+sourceSets.test {
+    // The real App Attest sample (ios-appattest.json) that supreme-verifier's tests use.
+    resources.srcDir("../../supreme/verifier/src/jvmTest/resources")
 }
 
 sourceSets.main {

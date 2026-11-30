@@ -3,19 +3,29 @@
 package at.asitplus.warden.collector.shared
 
 
+import at.asitplus.attestation.supreme.wardenName
 import at.asitplus.attestation.android.AttestationKeyDescription
 import at.asitplus.attestation.android.AttestationValue
 import at.asitplus.attestation.android.AuthorizationList
 import at.asitplus.attestation.android.androidAttestationExtension
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.encoding.*
+import at.asitplus.attestation.supreme.mldsa.MlDsaPublicKey
+import at.asitplus.signum.indispensable.IosHomebrewAttestation
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.Certificate
+import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.io.encoding.Base64
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -33,6 +43,81 @@ fun Certificate.androidAttestationJson(): JsonObject? = androidAttestationExtens
 
 /** Renders the attestation extension closest to the root of [this] chain, or null if none present. */
 fun CertificateChain.androidAttestationJson(): JsonObject? = androidAttestationExtension?.toReadableJson()
+
+/**
+ * Renders an App Attest attestation as the iOS app submits it: the attestation object's format, App Attest environment,
+ * counter and credential ID; the receipt's fields; and the decoded `ClientData` with the attested key. Nothing is
+ * verified. Parts that cannot be decoded are rendered as `{"_unparsed": …}` instead of failing the whole rendering.
+ */
+fun IosHomebrewAttestation.toReadableJson(): JsonObject = buildJsonObject {
+    runCatching { AppAttestObject.parse(attestation) }.fold(
+        onSuccess = { parsed ->
+            put("fmt", JsonPrimitive(parsed.fmt))
+            put("environment", JsonPrimitive(parsed.environment ?: parsed.aaguid.toHexString()))
+            put("counter", JsonPrimitive(parsed.counter))
+            parsedOrFailure("credentialId", { JsonPrimitive(parsed.credentialId.toHexString()) })
+            put("certificates", JsonPrimitive(parsed.x5c.size))
+            parsedOrFailure("receipt", { requireNotNull(parsed.parsedReceipt).toReadableJson() })
+        },
+        onFailure = { put("attestation", failureJson("attestation object", it)) },
+    )
+    parsedOrFailure("clientData", { clientDataJson() })
+}
+
+/** Renders the fields of an App Attest receipt that are meaningful to people. */
+fun AppAttestReceipt.toReadableJson(): JsonObject = buildJsonObject {
+    appId?.let { put("appId", JsonPrimitive(it)) }
+    type?.let { put("type", JsonPrimitive(it)) }
+    environment?.let { put("environment", JsonPrimitive(it)) }
+    creationTime?.let { put("creationTime", JsonPrimitive(it)) }
+    notBefore?.let { put("notBefore", JsonPrimitive(it)) }
+    expirationTime?.let { put("expirationTime", JsonPrimitive(it)) }
+    riskMetric?.let { put("riskMetric", it.toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(it)) }
+    clientHash?.let { put("clientHash", JsonPrimitive(it.toHexString())) }
+}
+
+/** Describes [key]: its algorithm, plus curve and size (EC), size (RSA) or parameter set (ML-DSA). */
+fun describeKey(key: PublicKey): JsonObject = buildJsonObject {
+    when (key) {
+        is EcdsaPublicKey -> {
+            put("algorithm", JsonPrimitive("EC"))
+            put("curve", JsonPrimitive(key.curve.wardenName))
+            put("size", JsonPrimitive(key.curve.coordinateLength.bits.toLong()))
+        }
+
+        is RsaPublicKey -> {
+            put("algorithm", JsonPrimitive("RSA"))
+            put("size", JsonPrimitive(key.bits.number.toLong()))
+        }
+
+        is MlDsaPublicKey -> {
+            put("algorithm", JsonPrimitive("ML-DSA"))
+            put("parameterSet", JsonPrimitive(key.parameterSet.jcaName))
+        }
+
+        else -> put("algorithm", JsonPrimitive(key::class.simpleName ?: "unknown"))
+    }
+}
+
+private fun IosHomebrewAttestation.clientDataJson(): JsonObject = buildJsonObject {
+    val raw = Json.parseToJsonElement(clientDataJSON.decodeToString()).jsonObject
+    raw["purpose"]?.let { put("purpose", it) }
+    // ClientData v1 has no version field
+    put("version", raw["version"] ?: JsonPrimitive(1))
+    raw["challenge"]?.jsonPrimitive?.content?.let {
+        put("challenge", JsonPrimitive(Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(it).toHexString()))
+    }
+    parsedOrFailure("publicKey", { describeKey(parsedClientData.publicKey) })
+}
+
+private inline fun kotlinx.serialization.json.JsonObjectBuilder.parsedOrFailure(name: String, value: () -> JsonElement) {
+    put(name, runCatching(value).getOrElse { failureJson(name, it) })
+}
+
+private fun failureJson(elementName: String, cause: Throwable): JsonElement = buildJsonObject {
+    put("_unparsed", JsonPrimitive(elementName))
+    put("_reason", JsonPrimitive(cause.message ?: cause::class.simpleName ?: "unknown"))
+}
 
 /** Renders an [AttestationKeyDescription] (both authorization lists plus the header fields). */
 fun AttestationKeyDescription.toReadableJson(): JsonObject = buildJsonObject {

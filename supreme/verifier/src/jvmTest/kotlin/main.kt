@@ -117,7 +117,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
 
             // The plain routes are what Warden Supreme 1.0.x clients use (see test-supreme-102-compatibility.yml), so they
             // opt down to version 2 challenges, which every client accepts. This is how a deployment serving 1.0.x
-            // clients configures its verifier: `challengeVersion = ChallengeVersion.V2` (or `challengeVersion: V2` in YAML).
+            // clients configures its verifier: `challengeVersion = ChallengeVersion.V2` (or `challengeVersion: 2` in YAML).
             val attestationValidator = AttestationVerifier(configuration(ChallengeVersion.V2))
 
             // The scenario routes exercise hash authentication and requested attributes, which version 2 cannot express.

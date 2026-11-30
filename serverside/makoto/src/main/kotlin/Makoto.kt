@@ -29,11 +29,6 @@ import ch.veehait.devicecheck.appattest.receipt.ReceiptException
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.cbor.CBORFactory
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
-import net.swiftzer.semver.SemVer
-import org.bouncycastle.asn1.ASN1InputStream
-import org.bouncycastle.asn1.DEROctetString
-import org.bouncycastle.asn1.DLSequence
-import org.bouncycastle.asn1.DLTaggedObject
 import org.bouncycastle.cert.X509CertificateHolder
 import org.slf4j.LoggerFactory
 import java.security.MessageDigest
@@ -783,7 +778,7 @@ class Makoto
 
         var parsedVersion: ParsedVersions = null to null
         iosVersion?.let { configuredVersion ->
-            parsedVersion = parseIosBuildOrVersionNumber(result.second.certificate)
+            parsedVersion = result.second.certificate.appAttestOsVersions()
             catchingUnwrapped {
                 if (configuredVersion > parsedVersion) {
                     val explanation =
@@ -865,33 +860,6 @@ class Makoto
             encapsulateIosAttestationException(it)
         )
     }
-
-    //the following three functions are ripped and adapted from https://github.com/veehaitch/devicecheck-appattest
-    private inline fun <reified T : Any> ASN1InputStream.readObjectAs(): T = this.readObject() as T
-    private fun getTaggedOctetString(credCert: X509Certificate, oid: String, tagNo: Int): DEROctetString? {
-        val value = credCert.getExtensionValue(oid)
-        val envelope = ASN1InputStream(value).readObjectAs<DEROctetString>()
-        val sequence = ASN1InputStream(envelope.octetStream).readObjectAs<DLSequence>()
-        val taggedObject =
-            sequence.firstOrNull {
-                (it is DLTaggedObject) && it.tagNo == tagNo
-                        && (it.baseObject as DEROctetString).octets.isNotEmpty()
-            } as DLTaggedObject?
-        return taggedObject?.baseObject as DEROctetString?
-    }
-
-    private fun parseIosBuildOrVersionNumber(credCert: X509Certificate): ParsedVersions = runCatching {
-        getTaggedOctetString(
-            credCert = credCert,
-            oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
-            tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO,
-        )?.octets?.let(::String)?.let { SemVer.parse(it) }
-    }.getOrNull() to getTaggedOctetString(
-        credCert = credCert,
-        oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
-        //the SemVer-encoded iOS version and the build number use distinct tags, which are three numbers apart
-        tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO + 3,
-    )?.octets?.let(::String)?.toBuildNumber()
 
     private fun encapsulateIosAttestationException(it: Throwable): AttestationException {
         /*@formatter:off*/
@@ -1092,5 +1060,3 @@ private fun Throwable.toAttestationResultError(): AttestationResult.Error = when
     )
 }
 
-
-private fun String.toBuildNumber(): BuildNumber = BuildNumber(this)
