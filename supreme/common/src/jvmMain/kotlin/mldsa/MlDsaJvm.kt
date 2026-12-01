@@ -114,7 +114,7 @@ private fun requireMatching(algorithm: MlDsaSignatureAlgorithm, key: PublicKey):
 
 /** Verifies ML-DSA signatures through the JCA (BouncyCastle unless a provider is specified). */
 internal object MlDsaJvmVerifierProvider : SignatureVerifierProvider {
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         if (algorithm !is MlDsaSignatureAlgorithm) return null
         return MlDsaJvmVerifier(algorithm, requireMatching(algorithm, key), config.jvm.v.provider)
     }
@@ -124,7 +124,7 @@ internal object MlDsaJvmVerifierProvider : SignatureVerifierProvider {
 internal object MlDsaJvmInMemoryKeys : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? = null
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration,

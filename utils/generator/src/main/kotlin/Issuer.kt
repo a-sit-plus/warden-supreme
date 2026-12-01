@@ -227,14 +227,15 @@ private val TITLE = ObjectIdentifier("2.5.4.12")
 @OptIn(ExperimentalStdlibApi::class)
 private fun randomHex() = Random.nextBytes(16).toHexString()
 
-private fun RootSpec.load(): CertifiedKey {
+private fun RootSpec.load(): CertifiedKey = runBlocking {
     val certificate = Certificate.fromAsn1(certificatePem)
     val key = PrivateKey.fromAsn1(privateKeyPkcs8Pem) as? PrivateKey.WithPublicKey
         ?: error("Imported root private key carries no public key")
     require(key.publicKey == certificate.publicKey) {
         "Imported root certificate does not match its private key"
     }
-    return CertifiedKey(certificate, (SignatureAlgorithm.ECDSA(Digest.SHA256, null) as SignatureAlgorithm).signerFor(key) as Signer.WithExportableKey)
+    val algorithm: SignatureAlgorithm = SignatureAlgorithm.ECDSA(Digest.SHA256, null)
+    CertifiedKey(certificate, algorithm.signerFor(key))
 }
 
 /** Roots state `CA:TRUE` without a path-length constraint, the way Google's attestation root does. */
