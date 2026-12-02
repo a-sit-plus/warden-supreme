@@ -84,7 +84,9 @@ Integrity’s official verdicts.
   can prompt the client
   to re-establish trust under the updated state.
 
-## iOS App Attest (Apple-Hosted Attestation and Assertions)
+<a id="ios-app-attest-apple-hosted-attestation-and-assertions"></a>
+
+## iOS App Attest (Apple-Hosted Attestation, Local Assertions)
 
 App Attest allows an app to create a Secure Enclave key and obtain an Apple-signed attestation proving that a legitimate
 instance of your app (Team ID and Bundle ID) on that device created it. The server validates Apple’s signatures and
@@ -101,18 +103,23 @@ having the server verify that binding.
 
 | From | To                                   | Data / Action                                                                                                             |
 |------|--------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| App  | Apple (per&nbsp;attestation)         | Device contacts Apple to obtain or refresh attestation artefacts. Apple learns that an attestation occurred for your app. |
-| App  | Your back-end (per&nbsp;attestation) | Apple-signed attestation and assertion artefacts are evaluated. No revocation checks towards Apple are needed.            |
+| App  | Apple (per&nbsp;attestation)         | Device contacts Apple to obtain an attestation. Apple learns that an attestation occurred for your app. |
+| App  | Your back-end (per&nbsp;attestation) | Apple-signed attestation artefacts are evaluated. |
+| App  | Your back-end (per&nbsp;assertion)   | Locally generated assertion artefacts are evaluated using the previously attested public key. |
+| Your back-end | Apple (optional)           | Attestation receipt exchange to obtain and periodically refresh the fraud metric. |
+
+See [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapters _Attestation_ and _Assertion_, and [Assessing Fraud Risk]({{ links.ios_assessing_fraud_risk }}).
 
 !!! info "Privacy posture"
-    Apple is in the hot path by design. Your back-end still makes the pass/fail decision from signed evidence, but Apple
-    learns about each attestation or assertion event.
+    Fresh attestations contact Apple. The app generates assertions on-device, and your back-end verifies them without
+    contacting Apple. If you use Apple's fraud metric, receipt exchanges follow the receipt's refresh window. See
+    [Receipts and Risk Assessment](../technical/ios.md#receipts-and-risk-assessment).
 
 ### Operational Characteristics and Privacy Considerations
 
-* Online requirement: design retry/queuing for temporary network issues and service availability; use Apple’s sandbox
-  flag
-  during development to keep test events separate from production metrics.
+* Online requirement: design retry/queuing for fresh attestations; assertions do not require connectivity to Apple.
+  Use Apple's sandbox during development to keep test key counts separate from production metrics (see
+  [Rate Limiting and Quotas](../technical/ios.md#rate-limiting-and-quotas)).
 * Policy remains on your back-end; the attestation service and its telemetry are Apple-hosted.
 * Firmware trust is Apple-controlled; there is no notion of accepting custom firmware trust roots.
 
@@ -178,14 +185,16 @@ The service also places Google in the hot path **for every request**:
 
 | Dimension                        | Android “pure” attestation               | iOS App Attest                                 | Google Play Integrity                             |
 |----------------------------------|------------------------------------------|------------------------------------------------|---------------------------------------------------|
-| Per-request third-party contact  | None                                     | Apple required                                 | Google required                                   |
-| Who learns per-request events    | Only you                                 | Apple and you                                  | Google and you                                    |
-| Return type                      | Evidence (X.509 plus attestation fields) | Evidence (Apple-signed artefacts)              | Verdict (labels or tiers)                         |
+| Per-request third-party contact  | None                                     | Apple for attestation, none for assertions    | Google required                                   |
+| Who learns per-request events    | Only you                                 | Attestation: Apple and you; assertion: only you (within this flow) | Google and you                                    |
+| Return type                      | Evidence (X.509 plus attestation fields) | Evidence (Apple-signed attestation; device-signed assertion) | Verdict (labels or tiers)                         |
 | Policy ownership                 | You (field-level rules)                  | You (verify evidence; service is Apple-hosted) | Google (definitions behind labels)                |
 | Custom AVB roots or trusted ROMs | Allowed (you can admit your keys)        | Not applicable                                 | Not allowed (GMS-certified OEM firmware required) |
 | Distribution coupling            | None                                     | None (service dependency on Apple)             | Tight to Play ecosystem or licensing              |
-| Availability and quotas          | Your back-end; cacheable roots and CRLs  | Apple in the hot path                          | Google in the hot path; quotas                    |
+| Availability and quotas          | Your back-end; cacheable roots and CRLs  | Apple in the attestation hot path; assertions local | Google in the hot path; quotas                    |
 | Data minimisation                | Maximal                                  | Moderate                                       | Least                                             |
+
+For the iOS data flows and limits, see [Rate Limiting and Quotas](../technical/ios.md#rate-limiting-and-quotas).
 
 ### Data-Flow Sketches (At a Glance)
 
@@ -193,8 +202,9 @@ The service also places Google in the hot path **for every request**:
 |----------------|-----------------------------------|-----------------------------------------------|
 | Android “pure” | App → Your back-end               | Hardware-backed attestation evidence          |
 |                | Your back-end → Android endpoints | Periodic download of public roots and CRLs    |
-| iOS App Attest | App ↔ Apple                       | Attestation creation and assertion refresh    |
-|                | App → Your back-end               | Apple-signed attestation / assertion evidence |
+| iOS App Attest | App ↔ Apple                       | Attestation creation                          |
+|                | App → Your back-end               | Apple-signed attestation / locally signed assertion evidence |
+|                | Your back-end ↔ Apple (optional)  | Fraud risk receipt exchange                   |
 | Play Integrity | App ↔ Google                      | Per-request exchange to obtain a verdict      |
 |                | App → Your back-end               | Google-signed verdict token                   |
 
@@ -207,8 +217,10 @@ The service also places Google in the hot path **for every request**:
 2. On Android, verify verified-boot and lock state; set patch-level floors; pin package name(s) and signing certificate
    digest(s). Where governance requires sovereign control,
    admit your own AVB root(s) and verify the attested boot chain accordingly.
-3. On iOS, minimise assertion frequency to what your risk posture and UX require; document the online dependency and
-   provider metrics; use sandbox in development; queue and retry around transient provider outages.
+3. On iOS, choose assertion frequency according to your risk posture and UX requirements; minimise retained assertion
+   state to what verification requires. Document the Apple dependency for attestations; use sandbox in development;
+   queue and retry attestations around transient provider outages (see
+   [Rate Limiting and Quotas](../technical/ios.md#rate-limiting-and-quotas)).
 4. If you must integrate Play Integrity, **beware of the dependencies and privacy implications**; treat it as a
    supplementary anti-abuse signal. Budget for quotas and outages; hash or
    encrypt nonce inputs if they might contain sensitive identifiers; do not let provider verdicts replace your
