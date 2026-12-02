@@ -106,14 +106,14 @@ having the server verify that binding.
 | App  | Apple (per&nbsp;attestation)         | Device contacts Apple to obtain an attestation. Apple learns that an attestation occurred for your app. |
 | App  | Your back-end (per&nbsp;attestation) | Apple-signed attestation artefacts are evaluated. |
 | App  | Your back-end (per&nbsp;assertion)   | Locally generated assertion artefacts are evaluated using the previously attested public key. |
-| Your back-end | Apple (optional)           | Receipt exchange for fraud risk assessment. |
+| Your back-end | Apple (optional)           | Attestation receipt exchange to obtain and periodically refresh the fraud metric. |
 
 See [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapters _Attestation_ and _Assertion_, and [Assessing Fraud Risk]({{ links.ios_assessing_fraud_risk }}).
 
 !!! info "Privacy posture"
-    Apple is in the hot path for fresh attestations, but not for assertions. Your back-end makes the pass/fail decision
-    from signed evidence. Assertion generation itself does not disclose individual assertion events to Apple
-    (see [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapter _Assertion_).
+    Fresh attestations contact Apple. The app generates assertions on-device, and your back-end verifies them without
+    contacting Apple. If you use Apple's fraud metric, receipt exchanges follow the receipt's refresh window. See
+    [Receipts and Risk Assessment](../technical/ios.md#receipts-and-risk-assessment).
 
 ### Operational Characteristics and Privacy Considerations
 

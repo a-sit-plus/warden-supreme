@@ -158,9 +158,11 @@ An assertion contains a counter value.
 - Protect critical sections and privileged API calls with per-request challenges and assertions.
 - Use full attestation (registration) once per user per device (or per app instance for apps without user accounts),
   then rely on assertions to maintain trust over time (see [Establishing Your App’s Integrity]({{ links.ios_establishing_integrity }}) and [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }})).
-- Assertions are generated locally, without contacting Apple. The app still needs to exchange challenges and assertions
-  with your back-end. Assertion generation incurs cryptographic overhead on the device (see
+- The app generates assertions on-device, and your back-end verifies them using the stored attested public key. Both
+  operations work without contacting Apple. Assertion generation incurs cryptographic overhead on the device (see
   [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapter _Assertion_).
+- Apple recommends using its fraud metric as an additional risk signal. The back-end obtains it separately by exchanging
+  an attestation receipt with Apple and refreshes it periodically (see [Receipts and Risk Assessment](#receipts-and-risk-assessment)).
 
 ### Assertion Wrap-Up
 
@@ -184,24 +186,19 @@ of contacting Apple for each fresh attestation. Assertions provide fresh challen
 attested key, not a fresh Apple-signed attestation (see [Establishing Your App’s Integrity]({{ links.ios_establishing_integrity }})).
 
 ### Receipts and Risk Assessment
-A _receipt_ is part of the attestation structure sent from an iOS device to the back-end. It contains the bundle
-identifier, attestation certificate, validity period, and other information used by Apple.
+The _attestation receipt_ contains the app ID, the attested public key, and timestamps. After validating the attestation,
+the back-end can store the verified receipt and exchange it with Apple for a new receipt containing the fraud metric.
+To keep the metric current, periodically exchange the latest receipt after its _Not Before_ time and before it expires.
+Receipt refresh follows this time window independently of when assertions arrive. See
+[Assessing Fraud Risk]({{ links.ios_assessing_fraud_risk }}).
 
-After successful attestation, the back-end can retain this receipt and later send it to Apple for an additional risk
-assessment. Apple returns a new receipt containing a risk metric. [According to Apple]({{ links.ios_assessing_fraud_risk }}),
-it _indicates the number of attested keys associated with a given device over the past 30 days_ and one should
-_look for this value to be a low number_ (for whatever that means).
+The metric estimates how many distinct keys were attested for your app on the same device over the past 30 days.
+Apple recommends establishing a baseline and investigating spikes. Legitimate events such as app reinstalls or device
+restores can also increase the count. See [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}),
+chapter _Fraud metric_.
 
-The more important concern is privacy. Apple already observes App Attest requests; receipt exchange additionally creates
-direct communication between the back-end and Apple after the service registers for an authentication token.
-
-!!! note inline end
-    For critical services and a real risk of a single rogue device being used to create hundreds or thousands of attestations
-    by proxy, it **can** be viable to utilise Apple's service to assess fraud risk. Use at your own discretion.
-
-Apple thus provides a behaviour-dependent risk metric without clear interpretation guidance and at an additional privacy
-cost. Warden Supreme considers the exchange out of scope, but exposes the receipt through `ValidatedAttestation` after
-successful verification. A service can extract, store, and submit it independently if its threat model justifies this.
+Receipt exchange adds direct communication between your back-end and Apple. Warden Supreme exposes the receipt through
+`ValidatedAttestation` after successful verification and leaves the exchange to the integrating service.
 
 
 ## Operational Guidance
