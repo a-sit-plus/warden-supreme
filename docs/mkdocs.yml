@@ -65,6 +65,10 @@ extra:
     ios_validating_apps: https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server
     ios_attestation_validation: https://developer.apple.com/documentation/devicecheck/attestation-object-validation-guide
     ios_preparing_app_attest: https://developer.apple.com/documentation/devicecheck/preparing-to-use-the-app-attest-service
+    ios_establishing_integrity: https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity
+    ios_app_attest_rate_limits: https://developer.apple.com/forums/thread/838933
+    ios_app_attest_wwdc26: https://developer.apple.com/videos/play/wwdc2026/201/
+    ios_app_attest_server_unavailable: https://developer.apple.com/documentation/devicecheck/dcerror-swift.struct/code/serverunavailable
     ios_assessing_fraud_risk: https://developer.apple.com/documentation/devicecheck/assessing-fraud-risk
     ios_secure_enclave: https://support.apple.com/guide/security/secure-enclave-sec59b0b31ff/web
     ios_build_numbers: https://tidbits.com/2020/07/08/how-to-decode-apple-version-and-build-numbers/

@@ -155,12 +155,12 @@ An assertion contains a counter value.
     - This confirms the same App Attest key is active, on the same app instance, and not rolled back.
 
 ### Apple’s Intended Usage of App Attest
-!!! warning inline end
-    Even "lightweight re-attestation" requires devices to interact with Apple services, allowing for user tracking.
-
 - Protect critical sections and privileged API calls with per-request challenges and assertions.
-- Use full attestation (registration) once per app instance, then rely on assertions to maintain trust over time.
-- Assertions are expected to be online: the device contacts Apple during assertion generation, so budget for this latency in UX and retries.
+- Use full attestation (registration) once per user per device (or per app instance for apps without user accounts),
+  then rely on assertions to maintain trust over time (see [Establishing Your App’s Integrity]({{ links.ios_establishing_integrity }}) and [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }})).
+- Assertions are generated locally, without contacting Apple. The app still needs to exchange challenges and assertions
+  with your back-end. Assertion generation incurs cryptographic overhead on the device (see
+  [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapter _Assertion_).
 
 ### Assertion Wrap-Up
 
@@ -169,17 +169,19 @@ Using assertions as “re-attestation” has two notable downsides:
     - You must persist per-device key state (keyId, highest seen counter, environment), enforce strict counter monotonicity,
       handle resets/rollbacks (e.g., device restores), and design recovery paths (counter desync, key rotation, multi-device users).
       This adds storage, concurrency control, migration, and incident-handling complexity.
-      Risk-based policies (cadence, per-action challenges) further increase statefulness and operational overhead.
+      Risk-based policies (cadence, per-action challenges) further increase statefulness and operational overhead
+      (see [Validating Apps That Connect to Your Server]({{ links.ios_validating_apps }}) for the required verification state).
 
-- Privacy and tracking concerns
-    - Assertions require contacting Apple services. This creates additional metadata exposure to Apple (time, frequency,
-      success/failure of assertions) and can enable cross-session correlation via stable keyIds if you don’t carefully
-      scope/rotate them. On your side, the very act of frequent assertions encourages building long-lived device-level
-      identifiers and histories, which can increase linkability of user behaviour. Minimising assertion cadence, scoping
-      identifiers, and separating environments reduces—but does not eliminate—these privacy risks.
+- Privacy and tracking concerns on the back-end
+    - Assertion generation itself does not expose assertion events to Apple (see
+      [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapter _Assertion_). The back-end, however, must associate assertions with a
+      previously registered key and its counter (see [Validating Apps That Connect to Your Server]({{ links.ios_validating_apps }})).
+      This can facilitate cross-session correlation. Scope identifiers and retain only the state required for verification.
 
-Warden Supreme therefore relies on fresh attestations with emulated key attestation rather than assertions in its
-integrated flow. This model is independent of individual user actions and matches the Android ceremony more closely.
+Warden Supreme relies on fresh attestations with emulated key attestation rather than assertions in its integrated flow.
+This avoids maintaining long-lived App Attest assertion state and matches the Android ceremony more closely, at the cost
+of contacting Apple for each fresh attestation. Assertions provide fresh challenge-bound evidence using a previously
+attested key, not a fresh Apple-signed attestation (see [Establishing Your App’s Integrity]({{ links.ios_establishing_integrity }})).
 
 ### Receipts and Risk Assessment
 A _receipt_ is part of the attestation structure sent from an iOS device to the back-end. It contains the bundle
@@ -204,14 +206,49 @@ successful verification. A service can extract, store, and submit it independent
 
 ## Operational Guidance
 
-- **Online dependency**: App Attest requires a **live connection to Apple** for attestation and assertions. Implement
-  retries/queuing and clear UX.
-  See [Preparing to Use App Attest]({{ links.ios_preparing_app_attest }}).
-- **Rate limiting**: Avoid unnecessary re‑attestation; cache successful registrations and only assert per privileged
-  request or session cadence that suits your risk posture.
-- **Stage separation**: Keep **Sandbox** and **Production** completely separate — App ID, keys, and trust anchors don’t
-  mix across stages.
-- **Privacy**: Apple observes attestation/assertion events.
+- **Online dependency**: Only `attestKey()` requires a **live connection to Apple** among the three App Attest client
+  operations. `generateKey()` and `generateAssertion()` run locally ([Apple engineer, August 2026]({{ links.ios_app_attest_rate_limits }})).
+  Implement retries/queuing and clear UX for attestation.
+- **Rate limiting**: See [Rate Limiting and Quotas](#rate-limiting-and-quotas) below.
+- **Stage separation**: Keep **Sandbox** and **Production** separate. Keys and receipts cannot be exchanged between
+  environments (see [Preparing to Use App Attest]({{ links.ios_preparing_app_attest }})).
+- **Privacy**: Apple is involved in each fresh attestation, but not in generating subsequent assertions
+  (see [WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapters _Attestation_ and _Assertion_).
+
+### Rate Limiting and Quotas
+
+| Operation | Apple service dependency | Rate limiting |
+|-----------|--------------------------|---------------|
+| `generateKey()` | None | None ([Apple engineer, August 2026]({{ links.ios_app_attest_rate_limits }})) |
+| `attestKey()` | Yes | Recommended: fewer than **100 requests/s** across installations of your apps; actual threshold may vary (see [Preparing to Use App Attest]({{ links.ios_preparing_app_attest }})). |
+| `generateAssertion()` | None | None ([Apple engineer, August 2026]({{ links.ios_app_attest_rate_limits }})); Apple does not impose a per-key assertion count limit (see [Establishing Your App’s Integrity]({{ links.ios_establishing_integrity }})). |
+| Fraud risk receipt exchange (back-end) | Yes | HTTP `429`; no numerical quota specified. Receipt refresh must respect the _Not Before_ and expiration times (see [Assessing Fraud Risk]({{ links.ios_assessing_fraud_risk }})). |
+
+Apple describes throttling traffic from a particular app and recommends gradually onboarding at most **10 million users
+per day per app**. Neither figure constitutes a guaranteed quota. The published guidance does not specify separate
+per-device, per-Team-ID, per-environment, or per-IP request budgets, burst limits, or cooldown periods
+(see [Preparing to Use App Attest]({{ links.ios_preparing_app_attest }}) and [Apple engineer, August 2026]({{ links.ios_app_attest_rate_limits }})).
+Repeated attestations within a few minutes can also risk throttling; see the linked Apple engineer's response.
+
+!!! warning "Development vs. Production"
+    Sandbox key counts are separate from production counts. Apple permits generating and attesting any number of sandbox
+    keys on a device without affecting its production count. This is **not** a documented exemption from request-rate
+    limiting, nor does Apple specify special quotas for registered development devices. TestFlight, App Store, and\n+    Apple Developer Enterprise Program distributions always use production.
+    Development builds may explicitly opt into production (see [Preparing to Use App Attest]({{ links.ios_preparing_app_attest }})).
+
+For recurring full attestations, budget for peak request rates rather than just daily averages. For example, 300,000
+attestations evenly distributed over 24 hours amount to roughly 3.5 requests/s; the same number in 30 minutes amounts to
+roughly 167 requests/s. Routine assertions do not consume this budget (see the table above).
+
+Apple recommends server-controlled initiation of attestations and exponential back-off (see
+[WWDC26: Secure your apps with App Attest]({{ links.ios_app_attest_wwdc26 }}), chapter _Attestation_). Throttling typically surfaces as `DCError.serverUnavailable`;
+rare HTTP 3xx/4xx responses can also map to `DCError.invalidKey`, which is not a documented throttling indicator
+([Apple engineer, August 2026]({{ links.ios_app_attest_rate_limits }})). For `serverUnavailable`, retry later with the same key and `clientDataHash`
+(see [API Docs]({{ links.ios_app_attest_server_unavailable }})).
+
+Keep the attested key count low: Apple's fraud metric approximates the number of distinct keys attested for your app
+on a device within 30 days (see [Assessing Fraud Risk]({{ links.ios_assessing_fraud_risk }})). Daily full attestations using new keys can therefore
+increase this metric even for legitimate devices. It is a risk signal for the back-end, not a published rejection quota.
 
 ## Verification Pitfalls to Avoid
 
