@@ -136,7 +136,7 @@ internal object MlDsaJvmInMemoryKeys : InMemoryKeysProvider {
 
 /** Java key store support for `createSigningKey(alias) { mlDsa { } }` on the JVM. */
 internal object MlDsaJksOperations : JavaKeyStoreOperationsProvider {
-    override fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>? {
+    override suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>? {
         val set = config.mlDsa.v?.parameterSet ?: return null
         val kpg = when (val ref = config.provider) {
             is JCAProviderRef.ByName -> KeyPairGenerator.getInstance(set.jcaName, ref.provider)
@@ -146,7 +146,7 @@ internal object MlDsaJksOperations : JavaKeyStoreOperationsProvider {
         return MlDsaSignatureAlgorithm[set] to kpg.generateKeyPair()
     }
 
-    override fun getJKSSigner(
+    override suspend fun getJKSSigner(
         jcaPrivateKey: JcaPrivateKey,
         alias: String,
         config: JKSSignerConfiguration,
