@@ -422,14 +422,13 @@ object NoopAttestationService : AttestationService() {
     override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         when (attestationProof) {
             is IosHomebrewAttestation -> attestationProof.parsedClientData.publicKey.let { key ->
-                AttestationResult.IOS.NOOP(key.asn1.toDer(), key)
+                AttestationResult.IOS.NOOP(key.asn1.toDer()).withAttestedPublicKey(key)
             }
 
             is AndroidKeystoreAttestation -> AttestationResult.Android.NOOP(
                 attestationProof.certificateChain,
                 javaCertificates = null,
-                attestedPublicKey = attestationProof.certificateChain.first().publicKey,
-            )
+            ).withAttestedPublicKey(attestationProof.certificateChain.first().publicKey)
 
             else -> AttestationResult.Error(
                 explanation = "Unsupported attestation proof type",
