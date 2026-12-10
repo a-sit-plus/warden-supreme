@@ -35,14 +35,18 @@ val AttestedApplicationSelectorTests by matrixSuite {
             "oversized package name" to validExtension(packages = listOf("x".repeat(256))),
             "oversized digest" to validExtension(digests = listOf(ByteArray(129))),
             "duplicate application ID tag" to extension(appIdTags = 2),
-            "deeply nested application ID" to extension(appId = nestedSequence(65)),
-            "deeply nested AuthorizationList value" to extension(extraAuthorizationListValue = nestedSequence(65)),
         ),
         nameFn = { _, (name, _) -> name },
     ) - { (_, der) ->
         "never selects an application" {
             shouldThrow<Throwable> { selectAttestedApplication(der, listOf(selectorApp)) }
         }
+    }
+
+    "rejects a deeply nested application ID with an invalid field count" {
+        shouldThrow<IllegalArgumentException> {
+            selectAttestedApplication(extension(appId = nestedSequence(65)), listOf(selectorApp))
+        }.message shouldBe "Invalid attestation application ID"
     }
 
     "property-style DER fuzzer fails closed for malformed input" {
@@ -53,8 +57,8 @@ val AttestedApplicationSelectorTests by matrixSuite {
         }
     }
 
-    "property-style DER fuzzer preserves a valid application ID" {
-        checkAll(PropTestConfig(iterations = 512), Arb.int(0, 19)) { depth ->
+    "preserves a valid application ID alongside a deeply nested authorization value" {
+        checkAll(PropTestConfig(iterations = 512), Arb.int(65, 128)) { depth ->
             selectAttestedApplication(
                 extension(extraAuthorizationListValue = nestedSequence(depth)),
                 listOf(selectorApp),
@@ -63,12 +67,11 @@ val AttestedApplicationSelectorTests by matrixSuite {
     }
 }
 
-private fun malformedExtension(random: Random): ByteArray = when (random.nextInt(5)) {
+private fun malformedExtension(random: Random): ByteArray = when (random.nextInt(4)) {
     0 -> byteArrayOf(4, 0x84.toByte(), -1, -1, -1, -1)
     1 -> byteArrayOf(0x1f, 0x80.toByte())
     2 -> validExtension() + random.nextBytes(random.nextInt(1, 256))
-    3 -> extension(appId = nestedSequence(random.nextInt(65, 128)))
-    else -> extension(extraAuthorizationListValue = nestedSequence(random.nextInt(65, 128)))
+    else -> extension(appId = nestedSequence(random.nextInt(65, 128)))
 }
 
 private fun validExtension(
