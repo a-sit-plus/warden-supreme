@@ -27,6 +27,7 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
+      - uses: ./.github/actions/checkout-signum
 
       - name: Set up Java
         uses: actions/setup-java@v4

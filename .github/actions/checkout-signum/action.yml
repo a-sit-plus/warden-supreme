@@ -1,0 +1,15 @@
+name: Checkout Signum
+description: Fetch the pinned Signum revision beside Warden Supreme for Gradle's composite build.
+runs:
+  using: composite
+  steps:
+    - name: Fetch Signum
+      shell: bash
+      env:
+        SIGNUM_REF: 0261926b7e3e4a0b3136c24068e3d6c1726e5d76
+        GIT_TERMINAL_PROMPT: '0'
+      run: |
+        signum_dir="$GITHUB_WORKSPACE/../signum"
+        git init --quiet "$signum_dir"
+        git -C "$signum_dir" fetch --no-tags --depth=1 https://github.com/a-sit-plus/signum.git "$SIGNUM_REF"
+        git -C "$signum_dir" checkout --detach --quiet "$SIGNUM_REF"
