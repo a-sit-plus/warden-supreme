@@ -22,10 +22,12 @@ import at.asitplus.attestation.AttestationException as AttException
 
 
 /**
- * Attestation result class. Successful results contain attested data. Typically contained within a
- * [KeyAttestation] object.
+ * The outcome of attestation verification, including any public key bound by the verification.
  */
-sealed class AttestationResult {
+sealed class AttestationResult(
+    /** The bound Signum key from key attestation, or null when the result carries no key. */
+    val attestedPublicKey: SignumPublicKey? = null,
+) {
     override fun toString() = "AttestationResult::$details)"
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -50,6 +52,29 @@ sealed class AttestationResult {
     @DisabledAttestation
     sealed interface NOOP : Kind
 
+    @OptIn(DisabledAttestation::class)
+    internal fun withAttestedPublicKey(key: SignumPublicKey?): AttestationResult =
+        if (key == attestedPublicKey) this else when (this) {
+            is Android.Verified -> Android.Verified(certificateChain, javaCertificates, key)
+            is Android.NOOP -> Android.NOOP(certificateChain, javaCertificates, key)
+            is IOS.Verified -> IOS.Verified(attestation, iosVersion, assertedClientData, key)
+            is IOS.NOOP -> IOS.NOOP(clientData, key)
+            else -> error("Cannot attach an attested public key to ${this::class.simpleName}")
+        }
+
+    /** Converts a key verification outcome to the legacy JCA representation. */
+    @Suppress("DEPRECATION")
+    fun toJcaKeyAttestation(): KeyAttestation<PublicKey> {
+        check(attestedPublicKey != null || this is Error) { "This result does not carry an attested public key" }
+        val legacyDetails = withAttestedPublicKey(null)
+        val key = attestedPublicKey?.let { key ->
+            (legacyDetails as? Android)
+                ?.takeIf { it.certificateChain.firstOrNull()?.publicKey == key }
+                ?.leafCertificate?.publicKey ?: key.toJcaPublicKey()
+        }
+        return KeyAttestation(key, legacyDetails)
+    }
+
     /**
      * Successful Android Key Attestation result. [certificateChain] contains the attested certificate.
      *
@@ -59,8 +84,12 @@ sealed class AttestationResult {
     @Suppress("MemberVisibilityCanBePrivate")
     abstract class Android protected constructor(
         val certificateChain: CertificateChain,
-        javaCertificates: List<X509Certificate>?,
-    ) : AttestationResult() {
+        internal val javaCertificates: List<X509Certificate>?,
+        attestedPublicKey: SignumPublicKey?,
+    ) : AttestationResult(attestedPublicKey) {
+        protected constructor(certificateChain: CertificateChain, javaCertificates: List<X509Certificate>?) :
+            this(certificateChain, javaCertificates, null)
+
         @Deprecated("Pass a CertificateChain to the Signum constructor.")
         constructor(attestationCertificateChain: List<X509Certificate>) :
             this(attestationCertificateChain.map { it.toKmpCertificate() }, attestationCertificateChain)
@@ -130,8 +159,11 @@ sealed class AttestationResult {
         }
 
         @DisabledAttestation
-        class NOOP internal constructor(certificateChain: CertificateChain, javaCertificates: List<X509Certificate>?) :
-            Android(certificateChain, javaCertificates), AttestationResult.NOOP {
+        class NOOP internal constructor(
+            certificateChain: CertificateChain,
+            javaCertificates: List<X509Certificate>?,
+            attestedPublicKey: SignumPublicKey? = null,
+        ) : Android(certificateChain, javaCertificates, attestedPublicKey), AttestationResult.NOOP {
             internal constructor(attestationCertificateChain: List<ByteArray>) : this(
                 attestationCertificateChain.mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }, null,
             )
@@ -147,8 +179,11 @@ sealed class AttestationResult {
 
         }
 
-        class Verified private constructor(certificateChain: CertificateChain, javaCertificates: List<X509Certificate>?) :
-            Android(certificateChain, javaCertificates), AttestationResult.Verified {
+        class Verified internal constructor(
+            certificateChain: CertificateChain,
+            javaCertificates: List<X509Certificate>?,
+            attestedPublicKey: SignumPublicKey? = null,
+        ) : Android(certificateChain, javaCertificates, attestedPublicKey), AttestationResult.Verified {
 
             @Deprecated(
                 "Use fromCertificateChain with Signum certificates.",
@@ -210,6 +245,7 @@ sealed class AttestationResult {
                     !certificateChain[it].asn1.toDer().contentEquals(other.certificateChain[it].asn1.toDer())
                 }) return false
             if (androidDetails != other.androidDetails) return false
+            if (attestedPublicKey != other.attestedPublicKey) return false
 
             return true
         }
@@ -217,38 +253,51 @@ sealed class AttestationResult {
         override fun hashCode(): Int {
             var result = certificateChain.map { it.asn1.toDer().contentHashCode() }.hashCode()
             result = 31 * result + androidDetails.hashCode()
-            return result
+            return attestedPublicKey?.let { 31 * result + it.hashCode() } ?: result
         }
     }
 
 
     /**
-     * Successful iOS attestation. If [AttestationService.verifyKeyAttestation] returned this, [clientData] contains the
-     * encoded attested public key.
+     * Successful iOS attestation. Typed key verification binds the application key through the attested client data.
      * The [Makoto], returns [IOS.Verified], also setting [IOS.Verified.attestation].
      * The [NoopAttestationService] returns [IOS.NOOP] (which is useful to as it enables skipping any
      * and all attestation checks for unit testing, when used with dependency injection, for example).
      */
     @Suppress("MemberVisibilityCanBePrivate")
-    abstract class IOS(val clientData: ByteArray?) : AttestationResult() {
+    abstract class IOS protected constructor(
+        val clientData: ByteArray?,
+        attestedPublicKey: SignumPublicKey?,
+    ) : AttestationResult(attestedPublicKey) {
+        constructor(clientData: ByteArray?) : this(clientData, null)
 
         abstract val iosDetails: String
         override val details: String by lazy { "iOS::$iosDetails" }
         override val platform get() = Platform.IOS
 
-        class Verified(
+        class Verified internal constructor(
             val attestation: ValidatedAttestation,
             val iosVersion: ParsedVersions,
-            val assertedClientData: Pair<ByteArray, Assertion>?
+            val assertedClientData: Pair<ByteArray, Assertion>?,
+            attestedPublicKey: SignumPublicKey?,
         ) :
-            IOS(assertedClientData?.first), AttestationResult.Verified {
+            IOS(assertedClientData?.first, attestedPublicKey), AttestationResult.Verified {
+            constructor(
+                attestation: ValidatedAttestation,
+                iosVersion: ParsedVersions,
+                assertedClientData: Pair<ByteArray, Assertion>?,
+            ) : this(attestation, iosVersion, assertedClientData, null)
+
             override val iosDetails =
                 "Verified(${attestation.certificate.publicKey.algorithm} public key: ${attestation.certificate.publicKey.encoded.encodeBase64()}, " +
                         "iOS version: (semVer=${iosVersion.first}, buildNumber=[${iosVersion.second}]), app: ${attestation.receipt.payload.appId}"
         }
 
         @DisabledAttestation
-        class NOOP(clientData: ByteArray?) : IOS(clientData), AttestationResult.NOOP {
+        class NOOP internal constructor(clientData: ByteArray?, attestedPublicKey: SignumPublicKey?) :
+            IOS(clientData, attestedPublicKey), AttestationResult.NOOP {
+            constructor(clientData: ByteArray?) : this(clientData, null)
+
             override val iosDetails = "NOOP"
         }
 
@@ -261,6 +310,7 @@ sealed class AttestationResult {
                 if (!clientData.contentEquals(other.clientData)) return false
             } else if (other.clientData != null) return false
             if (iosDetails != other.iosDetails) return false
+            if (attestedPublicKey != other.attestedPublicKey) return false
 
             return true
         }
@@ -268,7 +318,7 @@ sealed class AttestationResult {
         override fun hashCode(): Int {
             var result = clientData?.contentHashCode() ?: 0
             result = 31 * result + iosDetails.hashCode()
-            return result
+            return attestedPublicKey?.let { 31 * result + it.hashCode() } ?: result
         }
 
 
@@ -298,28 +348,6 @@ sealed class AttestationResult {
             return result
         }
     }
-}
-
-/** The result of verifying a key attestation using a Signum public key. */
-class AttestedKeyResult internal constructor(
-    val attestedPublicKey: SignumPublicKey?,
-    val details: AttestationResult,
-) {
-    val isSuccess get() = attestedPublicKey != null
-    val platform get() = details.platform
-
-    inline fun <R> fold(
-        onError: (AttestationResult.Error) -> R,
-        onSuccess: (SignumPublicKey, AttestationResult.Verified?) -> R,
-    ): R = if (isSuccess) onSuccess(attestedPublicKey!!, details as? AttestationResult.Verified)
-    else onError(details as AttestationResult.Error)
-
-    @Suppress("DEPRECATION")
-    fun toJcaKeyAttestation(): KeyAttestation<PublicKey> = KeyAttestation(attestedPublicKey?.let { key ->
-        (details as? AttestationResult.Android)
-            ?.takeIf { it.certificateChain.firstOrNull()?.publicKey == key }
-            ?.leafCertificate?.publicKey ?: key.toJcaPublicKey()
-    }, details)
 }
 
 /**

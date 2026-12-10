@@ -377,7 +377,10 @@ class Makoto
                 return KeyAttestation(null, it.toAttestationResultError())
             }
             val result = verifyAttestedKey(certificates, expectedChallenge)
-            return KeyAttestation(leafKey.takeIf { result.isSuccess }, result.details)
+            return KeyAttestation(
+                leafKey.takeIf { result.attestedPublicKey != null },
+                result.withAttestedPublicKey(null),
+            )
         }
     }
 
@@ -549,7 +552,7 @@ class Makoto
         challenge: ByteArray
     ): KeyAttestation<PublicKey> = doVerifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()
 
-    override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestedKeyResult =
+    override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         when (attestationProof) {
             is IosHomebrewAttestation -> {
                 if (IosHomebrewAttestation.ClientData(
@@ -557,11 +560,9 @@ class Makoto
                         challenge
                     ) != attestationProof.parsedClientData
                 )
-                    AttestedKeyResult(
-                        null, AttestationResult.Error(
-                            "Challenge mismatch",
-                            AttestationException.Content.iOS(cause = IosAttestationException(reason = IosAttestationException.Reason.CHALLENGE))
-                        )
+                    AttestationResult.Error(
+                        "Challenge mismatch",
+                        AttestationException.Content.iOS(cause = IosAttestationException(reason = IosAttestationException.Reason.CHALLENGE))
                     )
                 else
                     verifyAttestationApple(
@@ -571,19 +572,13 @@ class Makoto
                         counter = 0L
                     ).let {
                         when (it) {
-                            is AttestationResult.IOS -> AttestedKeyResult(
-                                attestationProof.parsedClientData.publicKey, it
-                            )
-
-                            is AttestationResult.Error -> AttestedKeyResult(null, it)
-                            is AttestationResult.Android -> AttestedKeyResult(
-                                null,
-                                AttestationResult.Error(
+                            is AttestationResult.IOS -> it.withAttestedPublicKey(attestationProof.parsedClientData.publicKey)
+                            is AttestationResult.Error -> it
+                            is AttestationResult.Android -> AttestationResult.Error(
+                                "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
+                                AttestationException.Content.Unknown(
                                     "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
-                                    AttestationException.Content.Unknown(
-                                        "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
-                                        IllegalArgumentException()
-                                    )
+                                    IllegalArgumentException()
                                 )
                             )
                         }
@@ -595,33 +590,27 @@ class Makoto
             ) { attestationProof.certificateChain }.let {
                 when (it) {
                     is AttestationResult.Android -> it.requireLeafAttestationCertificateForKeyBinding().fold(
-                        onSuccess = { leaf -> AttestedKeyResult(leaf.publicKey, it) },
-                        onFailure = { error -> AttestedKeyResult(null, error.toAttestationResultError()) }
+                        onSuccess = { leaf -> it.withAttestedPublicKey(leaf.publicKey) },
+                        onFailure = { error -> error.toAttestationResultError() }
                     )
 
-                    is AttestationResult.Error -> AttestedKeyResult(null, it)
-                    is AttestationResult.IOS -> AttestedKeyResult(
-                        null,
-                        AttestationResult.Error(
+                    is AttestationResult.Error -> it
+                    is AttestationResult.IOS -> AttestationResult.Error(
+                        "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
+                        AttestationException.Content.Unknown(
                             "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
-                            AttestationException.Content.Unknown(
-                                "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
-                                IllegalArgumentException()
-                            )
+                            IllegalArgumentException()
                         )
                     )
                 }
             }
 
             //Signum will remove IosLegacyHomebrewAttestation in new version
-            else -> AttestedKeyResult(
-                null,
-                AttestationResult.Error(
+            else -> AttestationResult.Error(
+                "${attestationProof::class.simpleName} is unsupported",
+                AttestationException.Content.Unknown(
                     "${attestationProof::class.simpleName} is unsupported",
-                    AttestationException.Content.Unknown(
-                        "${attestationProof::class.simpleName} is unsupported",
-                        cause = IllegalArgumentException()
-                    )
+                    cause = IllegalArgumentException()
                 )
             )
 
@@ -993,10 +982,14 @@ class Makoto
     ): R = if (isSuccess) onSuccess(attestedPublicKey!!, details as AttestationResult.Verified)
     else onError(details as AttestationResult.Error)
 
-    inline fun <R> AttestedKeyResult.foldTyped(
+    inline fun <R> AttestationResult.foldTyped(
         onError: (AttestationResult.Error) -> R,
         onSuccess: (SignumPublicKey, AttestationResult.Verified) -> R,
-    ): R = fold(onError) { key, details -> onSuccess(key, checkNotNull(details)) }
+    ): R {
+        if (this is AttestationResult.Error) return onError(this)
+        check(this is AttestationResult.Verified)
+        return onSuccess(checkNotNull(attestedPublicKey), this)
+    }
 
     companion object {
         /**
