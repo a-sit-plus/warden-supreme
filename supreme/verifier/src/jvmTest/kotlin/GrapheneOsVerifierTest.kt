@@ -96,7 +96,7 @@ private fun grapheneOsVerifier(config: SupremeConfiguration): AttestationVerifie
     return AttestationVerifier(
         timedConfig,
         nonceGenerator = suspend { pixel7aGrapheneFixture.challenge },
-        challengeValidator = { _, _ -> FixedChallengeValidator() }
+        attestationChallengeValidator = { _, _ -> FixedChallengeValidator() }
     )
 }
 

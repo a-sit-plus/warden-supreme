@@ -31,7 +31,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val verifier = fixture.verifier(fixture.trustedConfig())
             val csr = fixture.issueCsr(verifier)
 
-            val response = verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+            val response = verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
             response.shouldBeInstanceOf<AttestationResponse.Success>()
         }
 
@@ -41,10 +41,10 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val calls = mutableListOf<String>()
 
             val response = verifier.verifyAttestation(
-                csr,
-                additionalVerifications = { receivedCsr, _ ->
+                AttestationProof.Signed(csr),
+                additionalVerifications = { receivedProof, _ ->
                     calls += "additional"
-                    receivedCsr shouldBe csr
+                    receivedProof.shouldBeInstanceOf<AttestationProof.Signed>().data shouldBe csr
                     nonce.contentEquals(fixture.nonce) shouldBe true
                     null
                 },
@@ -68,7 +68,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             )
 
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     calls += "additional"
                     customFailure
@@ -93,7 +93,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val calls = mutableListOf<String>()
 
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     calls += "additional"
                     error("custom policy exploded")
@@ -117,7 +117,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val csr = fixture.issueCsr(verifier)
 
             val policyFailure = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     AttestationResponse.Failure(
                         AttestationResponse.Failure.Type.CONTENT,
@@ -132,7 +132,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
                 failure.explanation shouldBe "tenant policy rejected"
             }
 
-            val replay = verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+            val replay = verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
             replay.shouldBeInstanceOf<AttestationResponse.Failure>().also { failure ->
                 failure.kind shouldBe AttestationResponse.Failure.Type.CONTENT
             }
@@ -144,7 +144,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val calls = mutableListOf<String>()
 
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     calls += "additional"
                     null
@@ -164,12 +164,12 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
         test("additional verifications do not run when challenge validation fails") { fixture ->
             val verifier = fixture.verifier(fixture.trustedConfig())
             val csr = fixture.issueCsr(verifier)
-            verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+            verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 .shouldBeInstanceOf<AttestationResponse.Success>()
             val calls = mutableListOf<String>()
 
             val replay = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     calls += "additional"
                     null
@@ -193,7 +193,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val calls = mutableListOf<String>()
 
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     calls += "additional"
                     null
@@ -218,7 +218,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val calls = mutableListOf<String>()
 
             val failure = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 onPreAttestationError = {
                     preAttestationError = this
                     "verifier failure"
@@ -245,7 +245,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val calls = mutableListOf<String>()
 
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 onAttestationSuccess = { calls += "success" },
                 additionalVerifications = { _, _ ->
                     calls += "additional"
@@ -276,7 +276,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
                 val csr = fixture.issueCsr(verifier)
 
                 val response = verifier.verifyAttestation(
-                    csr,
+                    AttestationProof.Signed(csr),
                     additionalVerifications = { _, _ -> customFailure },
                     certificateIssuer = { emptyList() }
                 )
@@ -307,7 +307,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             val seenPayload = mutableListOf<Any?>()
 
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 additionalVerifications = { _, _ ->
                     seenPayload += additionalPayload?.get("tenant")
                     null
@@ -328,7 +328,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
                 keyPair = forged.leafKeyPair,
             )
 
-            val response = verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+            val response = verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
             response.shouldBeInstanceOf<AttestationResponse.Failure>()
         }
 
@@ -341,7 +341,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
                 keyPair = forged.leafKeyPair,
             )
 
-            val response = verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+            val response = verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
             response.shouldBeInstanceOf<AttestationResponse.Failure>()
         }
     }
@@ -413,7 +413,7 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
         val verifier = fixture.verifier(case.config(fixture))
         val csr = case.csr(fixture, verifier)
 
-        val response = verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+        val response = verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
         response.shouldBeInstanceOf<AttestationResponse.Failure>().also { failure ->
             failure.kind shouldBe case.expected
         }

@@ -18,8 +18,7 @@ val result = verifier.verifyAttestation(
     attestationProof = proof,
     onPreAttestationError = {
         when(this) {
-         /*(1)!*/is PreAttestationError.AttestationStatementExtraction  -> TODO()
-                  is PreAttestationError.AugmentedAttestationStatementExtraction -> TODO()
+         /*(1)!*/is PreAttestationError.AugmentedAttestationStatementExtraction -> TODO()
          /*(2)!*/is PreAttestationError.ChallengeExtraction             -> TODO()
          /*(3)!*/is PreAttestationError.ChallengeVerification           -> TODO()
          /*(4)!*/is PreAttestationError.ClientDataValidation           -> when (reason) {

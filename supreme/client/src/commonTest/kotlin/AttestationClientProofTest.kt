@@ -1,12 +1,10 @@
 import at.asitplus.attestation.supreme.*
-import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.supreme.os.PlatformSigningProvider
 import at.asitplus.test.Target
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -42,18 +40,6 @@ private fun clientChallenge(
     keyConstraints = WardenDefaults.KeyConstraints.p256Signer,
     toBeAttestedAttributes = attributes,
     dataAuth = authentication,
-)
-
-private fun clientFor(challenge: AttestationChallenge) = AttestationClient(
-    HttpClient(MockEngine {
-        respond(
-            Json.encodeToString(challenge),
-            headers = headersOf(HttpHeaders.ContentType, "application/json"),
-        )
-    }),
-    object : Clock {
-        override fun now() = clientTestInstant
-    },
 )
 
 val AttestationClientProofTest by matrixSuite {
@@ -106,47 +92,6 @@ val AttestationClientProofTest by matrixSuite {
             calls shouldBe 0
             proof.shouldBeInstanceOf<AttestationProof.Hashed>()
         }
-    }
-
-    test("deprecated proof function rejects requested attributes") {
-        @Suppress("DEPRECATION")
-        val failure = clientChallenge(
-            DataAuthentication.Signature,
-            clientRequestedAttributes,
-        ).createAttestationProof("UNUSED").exceptionOrNull()
-
-        failure.shouldBeInstanceOf<IllegalArgumentException>().message shouldContain "cannot attest additional attributes"
-    }
-
-    test("deprecated proof function rejects hash authentication") {
-        @Suppress("DEPRECATION")
-        val failure = clientChallenge(
-            DataAuthentication.Hash(Digest.SHA256)
-        ).createAttestationProof("UNUSED").exceptionOrNull()
-
-        failure.shouldBeInstanceOf<IllegalArgumentException>().message shouldContain "requires signature data authentication"
-    }
-
-    test("deprecated flow rejects requested attributes") {
-        val challenge = clientChallenge(DataAuthentication.Signature, clientRequestedAttributes)
-
-        @Suppress("DEPRECATION")
-        val failure = catchingUnwrapped {
-            clientFor(challenge).performAttestationFlow("UNUSED", io.ktor.http.Url("https://example.invalid/challenge"))
-        }.exceptionOrNull()
-
-        failure.shouldBeInstanceOf<IllegalArgumentException>().message shouldContain "cannot attest additional attributes"
-    }
-
-    test("deprecated flow rejects hash authentication") {
-        val challenge = clientChallenge(DataAuthentication.Hash(Digest.SHA256))
-
-        @Suppress("DEPRECATION")
-        val failure = catchingUnwrapped {
-            clientFor(challenge).performAttestationFlow("UNUSED", io.ktor.http.Url("https://example.invalid/challenge"))
-        }.exceptionOrNull()
-
-        failure.shouldBeInstanceOf<IllegalArgumentException>().message shouldContain "requires signature data authentication"
     }
 
     test("challenge rejects excessive payload size") {

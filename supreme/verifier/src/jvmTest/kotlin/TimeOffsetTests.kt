@@ -79,23 +79,19 @@ val TimeOffsetTest by matrixSuite(matrixConfig { testConfig = TestConfig.testSco
             withClue("Offset for $offset") { makoto.verificationTimeOffset shouldBe expectedOffset }
             withClue("Validity for $validity") { makoto.shortestValidityDuration shouldBe expectedValidity }
 
-            listOf(
-                AttestationVerifier(makoto),
-                AttestationVerifier(
-                    SupremeConfiguration(
-                        androidAttestationConfiguration,
-                        iosAttestationConfiguration,
-                        clkConfig,
-                        verificationTimeOffset = expectedOffset,
-                    )
-                ),
-            ).forEach { verifier ->
-                verifier.nonceValidity shouldBe expectedValidity
-                verifier.issueChallenge("").let {
-                    withClue("Issued at") { it.issuedAt shouldBe expectedIssuedAt }
-                    withClue("Validity") { it.validity shouldBe expectedValidity }
-                    withClue("Valid until") { it.validUntil shouldBe expectedIssuedAt + expectedValidity }
-                }
+            val verifier = AttestationVerifier(
+                SupremeConfiguration(
+                    androidAttestationConfiguration,
+                    iosAttestationConfiguration,
+                    clkConfig,
+                    verificationTimeOffset = expectedOffset,
+                )
+            )
+            verifier.nonceValidity shouldBe expectedValidity
+            verifier.issueChallenge("").let {
+                withClue("Issued at") { it.issuedAt shouldBe expectedIssuedAt }
+                withClue("Validity") { it.validity shouldBe expectedValidity }
+                withClue("Valid until") { it.validUntil shouldBe expectedIssuedAt + expectedValidity }
             }
         }
     }

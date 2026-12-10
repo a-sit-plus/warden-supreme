@@ -79,26 +79,22 @@ val initTests by matrixSuite {
         /*(23)!*/verificationTimeOffset = offset, //OPTIONAL, defaults shown
     )
 
-    val verifierFromMakoto = AttestationVerifier(makoto)
-    val verifierFromConfigs = AttestationVerifier(SupremeConfiguration( androidAttestationConfiguration,
-        iosAttestationConfiguration,
-        clock = clockCfg,
-        offset)
+    val verifier = AttestationVerifier(
+        SupremeConfiguration(androidAttestationConfiguration, iosAttestationConfiguration, clockCfg, offset)
     )
 
-    "same makoto properties" {
-        verifierFromMakoto.makoto.clock shouldBe verifierFromConfigs.makoto.clock
-        verifierFromMakoto.makoto.verificationTimeOffset shouldBe verifierFromConfigs.makoto.verificationTimeOffset
-        verifierFromMakoto.makoto.androidAttestationConfiguration shouldBe verifierFromConfigs.makoto.androidAttestationConfiguration
-        verifierFromMakoto.makoto.iosAttestationConfiguration shouldBe verifierFromConfigs.makoto.iosAttestationConfiguration
-
+    "configuration is passed to Makoto" {
+        verifier.makoto.clock shouldBe makoto.clock
+        verifier.makoto.verificationTimeOffset shouldBe makoto.verificationTimeOffset
+        verifier.makoto.androidAttestationConfiguration shouldBe makoto.androidAttestationConfiguration
+        verifier.makoto.iosAttestationConfiguration shouldBe makoto.iosAttestationConfiguration
     }
 
-    "timely properties are the same" {
-        verifierFromMakoto.nonceValidity shouldBe verifierFromConfigs.nonceValidity
-        (verifierFromMakoto.challengeValidator as InMemoryChallengeCache).clock shouldBe (verifierFromConfigs.challengeValidator as InMemoryChallengeCache).clock
-        (verifierFromMakoto.challengeValidator).offset shouldBe (verifierFromConfigs.challengeValidator).offset
-        (verifierFromMakoto.challengeValidator).offset shouldBe -makoto.verificationTimeOffset
+    "configured clock and inverse offset are passed to the challenge cache" {
+        val cache = verifier.challengeValidator as InMemoryChallengeCache
+        verifier.nonceValidity shouldBe makoto.longestValidityDuration
+        cache.clock shouldBe makoto.clock
+        cache.offset shouldBe -makoto.verificationTimeOffset
     }
 
     "payload limit is propagated and enforced" {
