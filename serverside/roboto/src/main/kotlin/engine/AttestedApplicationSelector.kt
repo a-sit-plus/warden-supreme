@@ -4,7 +4,6 @@ import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.hasAndroidKeyAttestationExtensionOid
-import at.asitplus.awesn1.Asn1Structure
 import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1ExplicitlyTagged
 import at.asitplus.awesn1.encoding.Asn1
@@ -37,7 +36,7 @@ internal fun selectAttestedApplication(
     require(extension.size <= MAX_EXTENSION_BYTES) { "Attestation extension is too large" }
 
     val keyDescriptionBytes = Asn1Element.parse(extension).asOctetString().content
-    val keyDescription = parseBounded(keyDescriptionBytes).asSequence()
+    val keyDescription = Asn1Element.parse(keyDescriptionBytes).asSequence()
     require(keyDescription.children.size == KEY_DESCRIPTION_FIELD_COUNT) { "Invalid key description" }
     val appIdTags = keyDescription.children[SOFTWARE_ENFORCED_INDEX].asSequence().children
         .filterIsInstance<Asn1ExplicitlyTagged>()
@@ -49,7 +48,7 @@ internal fun selectAttestedApplication(
         ?: return null
     require(appId.size <= MAX_APPLICATION_ID_BYTES) { "Attestation application ID is too large" }
 
-    val fields = parseBounded(appId).asSequence().children
+    val fields = Asn1Element.parse(appId).asSequence().children
     require(fields.size == APPLICATION_ID_FIELD_COUNT) { "Invalid attestation application ID" }
     val packages = fields[0].asSet().children
     val digests = fields[1].asSet().children
@@ -82,18 +81,6 @@ internal fun selectAttestedApplication(
         expectedValue = packageMatches.flatMap { it.signerFingerprints },
         actualValue = null,
     )
-}
-
-private fun parseBounded(bytes: ByteArray): Asn1Element {
-    val root = Asn1Element.parse(bytes)
-    val pending = ArrayDeque<Pair<Asn1Element, Int>>()
-    pending.add(root to 0)
-    while (pending.isNotEmpty()) {
-        val (element, depth) = pending.removeLast()
-        require(depth <= 64) { "Attestation data is too deeply nested" }
-        if (element is Asn1Structure) element.children.forEach { pending.add(it to depth + 1) }
-    }
-    return root
 }
 
 private const val SOFTWARE_ENFORCED_INDEX = 6

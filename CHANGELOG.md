@@ -1,6 +1,8 @@
 # Changelog
 
 ## NEXT
+* Port to Signum 4 **THIS IS A BREAKING CHANGE THROUGHOUT THE PUBLIC API**
+    * Unify API to only use Signum 4's datatypes, including certificate chain validator
 * Add `info: MutableMap<String, Primitive>` to successful and failed `AttestationResponse` values.
     * Accepts ordinary Kotlin primitives, including `null`, numeric types, `Char`, and `ByteArray`.
       Empty maps are omitted from the wire and missing maps default to empty mutable maps.
