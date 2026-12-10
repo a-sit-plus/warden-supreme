@@ -9,9 +9,7 @@ import at.asitplus.awesn1.Asn1ExplicitlyTagged
 import at.asitplus.awesn1.encoding.Asn1
 import at.asitplus.awesn1.encoding.parse
 import at.asitplus.attestation.android.AttestationKeyDescription
-import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.asn1
-import at.asitplus.signum.indispensable.pki.Certificate
 
 /** Reads only the bounded application identity needed to choose an app-specific trust policy. */
 internal fun CertificateChain.selectAttestedApplication(
@@ -22,12 +20,6 @@ internal fun CertificateChain.selectAttestedApplication(
         ?.asn1?.toRepresentation()?.let { Asn1.OctetString(it.value).derEncoded } ?: return null
     return selectAttestedApplication(extension, applications)
 }
-
-@JvmName("selectAttestedApplicationJvm")
-internal fun List<java.security.cert.X509Certificate>.selectAttestedApplication(
-    applications: List<AndroidAttestationConfiguration.AppData>,
-): AndroidAttestationConfiguration.AppData? =
-    map { Certificate.fromAsn1(it.encoded) }.selectAttestedApplication(applications)
 
 internal fun selectAttestedApplication(
     extension: ByteArray,
