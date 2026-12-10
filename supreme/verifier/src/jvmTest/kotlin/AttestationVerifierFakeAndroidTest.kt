@@ -210,6 +210,35 @@ val AttestationVerifierFakeAndroidTest by matrixSuite(
             calls.shouldHaveSize(0)
         }
 
+        test("an incompatible CSR signature algorithm reports an internal failure") { fixture ->
+            val verifier = fixture.verifier(fixture.trustedConfig())
+            val challenge = verifier.issueChallenge(attestationEndpoint)
+            val csr = createCsr(challenge, fixture.fake.attestationJson(), generateRsaKeyPair(2048))
+            var preAttestationError: PreAttestationError? = null
+            val calls = mutableListOf<String>()
+
+            val failure = verifier.verifyAttestation(
+                csr,
+                onPreAttestationError = {
+                    preAttestationError = this
+                    "verifier failure"
+                },
+                onAttestationError = {
+                    calls += "attestation error"
+                    null
+                },
+                certificateIssuer = {
+                    calls += "issuer"
+                    emptyList()
+                },
+            ).shouldBeInstanceOf<AttestationResponse.Failure>()
+
+            failure.kind shouldBe AttestationResponse.Failure.Type.INTERNAL
+            failure.explanation shouldBe "verifier failure"
+            preAttestationError.shouldBeInstanceOf<PreAttestationError.OperationalError>()
+            calls.shouldHaveSize(0)
+        }
+
         test("on attestation success does not run when additional verification fails") { fixture ->
             val verifier = fixture.verifier(fixture.trustedConfig())
             val csr = fixture.issueCsr(verifier)

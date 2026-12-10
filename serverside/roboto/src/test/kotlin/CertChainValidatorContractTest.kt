@@ -20,6 +20,9 @@ import org.bouncycastle.asn1.ASN1ObjectIdentifier
 import org.bouncycastle.asn1.DERNull
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.Extension
+import org.bouncycastle.asn1.x509.GeneralName
+import org.bouncycastle.asn1.x509.GeneralSubtree
+import org.bouncycastle.asn1.x509.NameConstraints
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
 import org.bouncycastle.cert.X509v3CertificateBuilder
 import org.bouncycastle.cert.jcajce.JcaX509CertificateHolder
@@ -99,6 +102,15 @@ val CertChainValidatorContractTest by matrixSuite {
         add(ChainCase("reject renewed root under original certificate pin", renewedChain,
             ChainOutcome(failure = CertificateInvalidException.NoMatchingRoot::class, reason = "TRUST", certificateIndex = 3),
             roots = roots))
+        val expiredAt = Date(contractInstant.toEpochMilliseconds() + 2 * 60 * 60_000)
+        val uncheckedKeyPin = TrustedRoot.PublicKey(root.toKmpCertificate().publicKey,
+            enforceFactoryProvisionedChainValidity = false)
+        add(ChainCase("accept expired factory chain when unnamed key pin disables validity", factory.chain,
+            acceptedUnknownLevel, roots = setOf(uncheckedKeyPin), date = expiredAt))
+        add(ChainCase("apply exact certificate pin policy before matching unnamed key pin", factory.chain,
+            ChainOutcome(failure = CertificateInvalidException.InvalidRoot::class, reason = "TIME", certificateIndex = 3),
+            roots = listOf(uncheckedKeyPin, TrustedRoot.Certificate(root.toKmpCertificate(), true)),
+            enforceFactoryValidity = false, date = expiredAt))
         add(ChainCase("reject untrusted root before checking RKP requirement", factory.chain,
             ChainOutcome(failure = CertificateInvalidException.NoMatchingRoot::class, reason = "TRUST", certificateIndex = 3),
             roots = setOf(TrustedRoot.Certificate(rkp.chain.last())), requireRkp = true))
@@ -147,6 +159,16 @@ val CertChainValidatorContractTest by matrixSuite {
             factory.chain.first().reissue(factory.attestationKey,
                 extensions = factory.chain.first().extensions() + Extension(
                     ASN1ObjectIdentifier("1.3.6.1.4.1.60387.999"), true, DERNull.INSTANCE.encoded))), acceptedUnknownLevel))
+        val excludedIntermediate = GeneralSubtree(GeneralName(
+            X500Name.getInstance(factory.chain[factory.chain.lastIndex - 1].subjectX500Principal.encoded),
+        ))
+        val constrainedRoot = root.reissue(factory.rootKey, extensions = root.extensions() + Extension(
+            Extension.nameConstraints, true, NameConstraints(null, arrayOf(excludedIntermediate)).encoded,
+        ))
+        val constrainedPin = TrustedRoot.Certificate(constrainedRoot.toKmpCertificate())
+        add(ChainCase("accept root name constraints under Android validation rules",
+            factory.chain.replaceAt(factory.chain.lastIndex, constrainedRoot), acceptedUnknownLevel,
+            roots = setOf(constrainedPin)))
 
         for ((timeName, date) in listOf("not yet valid" to Date(contractInstant.toEpochMilliseconds() - 1_000),
             "expired" to Date(contractInstant.toEpochMilliseconds() + 2 * 60 * 60_000))) {

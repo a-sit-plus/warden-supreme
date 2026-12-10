@@ -3,7 +3,6 @@
 package at.asitplus.warden
 
 import at.asitplus.attestation.AttestationResult
-import at.asitplus.attestation.KeyAttestation
 import at.asitplus.attestation.WardenDebugAttestationStatement
 import at.asitplus.attestation.android.*
 import at.asitplus.catchingUnwrapped
@@ -25,13 +24,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.json.*
 import org.slf4j.LoggerFactory
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.cert.CertificateFactory
-import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -278,12 +274,7 @@ class CollectorStore(private val dir: File) : AutoCloseable {
                     json.decodeFromString<CollectedRecord>(File(recordDir, "record.json").readText())
                 }.getOrNull()
                 val statement = WardenDebugAttestationStatement.deserialize(statementFile.readText())
-                val replay = statement.replay()
-                val replayResult = when (replay) {
-                    is KeyAttestation<*> -> replay.details
-                    is AttestationResult -> replay
-                    else -> error("Unsupported replay result ${replay::class.qualifiedName}")
-                }
+                val replayResult = statement.replayAttestedKey().details
                 val verified = replayResult is AttestationResult.Verified
                 val result = if (verified) "Verified"
                 else "TRUST: ${(replayResult as AttestationResult.Error).explanation}"
@@ -361,11 +352,8 @@ class CollectorStore(private val dir: File) : AutoCloseable {
             certValidityStart = extract { chain?.leaf?.tbsCertificate?.let { "${it.validFrom}" } } ?: NA,
             certValidityEnd = extract { chain?.leaf?.tbsCertificate?.let { "${it.validUntil}" } } ?: NA,
             provisioning = extract {
-                if (extension?.keyMintSecurityLevel != AttestationKeyDescription.SecurityLevel.SOFTWARE) chain?.let {
-                    provisioning(
-                        it
-                    )
-                } else "SOFTWARE"
+                if (extension?.keyMintSecurityLevel == AttestationKeyDescription.SecurityLevel.SOFTWARE) "SOFTWARE"
+                else chain?.let { if (it.isRemoteKeyProvisioned()) "RKP" else "factory-provisioned" }
             },
             createdOnDevice = extract { sw?.creationDateTime?.getOrNull()?.timestamp?.toString() },
             attestationJson = attestationJson,
@@ -408,13 +396,6 @@ private fun avbStatus(rootOfTrust: AuthorizationList.RootOfTrust): String = when
     AuthorizationList.RootOfTrust.VerifiedBootState.Verified -> "locked"
     AuthorizationList.RootOfTrust.VerifiedBootState.SelfSigned -> "self-signed"
     else -> "unlocked"
-}
-
-private fun provisioning(chain: CertificateChain): String {
-    val factory = CertificateFactory.getInstance("X.509")
-    val jca =
-        chain.map { factory.generateCertificate(ByteArrayInputStream(it.asn1.toDer())) as X509Certificate }
-    return if (jca.isRemoteKeyProvisioned()) "RKP" else "factory-provisioned"
 }
 
 // --- report rendering (kotlinx.html DSL — type-safe, auto-escaping) -----------------------------

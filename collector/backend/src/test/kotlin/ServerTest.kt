@@ -6,6 +6,7 @@ import at.asitplus.testballoon.matrix.*
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.SupremeConfiguration
+import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import io.ktor.client.request.get
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
@@ -75,7 +76,7 @@ val ServerTest by matrixSuite {
         }
     }
 
-    "successful collection updates debug index without restart" {
+    "collection updates the debug index and startup replays the stored typed proof" {
         val outputDir = createTempDirectory("collector-index-test").toFile()
         try {
             val configuration = AndroidAttestationConfiguration(
@@ -83,7 +84,7 @@ val ServerTest by matrixSuite {
                 revocation = emptyList(),
             )
             val statement = Makoto(androidAttestationConfiguration = configuration)
-                .collectDebugInfo(emptyList<ByteArray>(), byteArrayOf(1))
+                .collectDebugInfo(AndroidKeystoreAttestation(emptyList()), byteArrayOf(1))
             CollectorStore(outputDir).use { store ->
                 store.debugStatements().none() shouldBe true
                 val id = store.collect(1500, null, "test", false, statement.serializeCompact(), byteArrayOf(1))
@@ -92,6 +93,10 @@ val ServerTest by matrixSuite {
                 store.debugStatements().single().readText() shouldBe statement.serialize()
                 shouldThrowAny { store.collect(1700, null, "test", false, "invalid", byteArrayOf(1)) }
                 store.debugStatements().count() shouldBe 1
+            }
+            CollectorStore(outputDir).use { store ->
+                store.list().single { it.second.hasStatement }.second.result shouldBe
+                    "TRUST: Android attestation proof is empty"
             }
         } finally {
             outputDir.deleteRecursively()

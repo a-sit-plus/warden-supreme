@@ -5,6 +5,7 @@ import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.pki.Certificate as SignumCertificate
 import at.asitplus.signum.indispensable.pki.Name
+import at.asitplus.signum.indispensable.pki.TrustAnchor as SignumTrustAnchor
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import io.ktor.util.*
 import kotlinx.serialization.*
@@ -38,6 +39,9 @@ import kotlin.io.encoding.Base64
 sealed interface TrustedRoot {
     val value: WithSourceRepresentation
 
+    /** The Signum anchor. An unnamed public-key pin has a null principal. */
+    val anchor: SignumTrustAnchor
+
     /** Android-only policy attached to a trust root. */
     sealed interface AndroidSpecific : TrustedRoot {
         val enforceFactoryProvisionedChainValidity: Boolean
@@ -45,38 +49,66 @@ sealed interface TrustedRoot {
 
     /**
      * Creates a TrustedRoot from a public key.
-     * @param publicKey the public key
-     * @param caName the common name of the certificate authority issuing the certificate, if known.
-     * Leave blank if you do not care for Subject/Issuer name checks inside the Android Cert Path Validator (which makes sense for raw public keys)
+     * @param value the public key
+     * @param name the optional distinguished name of the certificate authority. For an unnamed key,
+     * Android validation takes the anchor name from the presented root certificate.
      */
     @Serializable(with = TrustedRootSerializer::class)
     open class PublicKey @JvmOverloads constructor(
-        override val value: SignumPublicKey,
-        val name: Name? = null,
+        value: SignumPublicKey,
+        name: Name? = null,
     ) : TrustedRoot {
+        @Deprecated(
+            "Use the constructor that takes a Signum public key and name.",
+            ReplaceWith(
+                "TrustedRoot.PublicKey(publicKey.toPublicKey(), caName?.let { Name.fromAsn1(it.encoded) })",
+                "at.asitplus.attestation.android.TrustedRoot",
+                "at.asitplus.signum.indispensable.toPublicKey",
+                "at.asitplus.signum.indispensable.fromAsn1",
+                "at.asitplus.signum.indispensable.pki.Name",
+            ),
+        )
         @JvmOverloads
         constructor(publicKey: java.security.PublicKey, caName: X500Principal? = null) :
             this(publicKey.toPublicKey(), caName?.let { Name.fromAsn1(it.encoded) })
 
         constructor(encoded: ByteArray) : this(SignumPublicKey.fromAsn1(encoded))
 
+        final override val anchor = SignumTrustAnchor.PublicKey(value, name)
+        override val value: SignumPublicKey get() = anchor.publicKey
+        val name: Name? get() = anchor.principal
         override val cryptoPublicKey: SignumPublicKey get() = value
 
-        /** Java compatibility accessors; the stored key and name are Signum models. */
-        override val publicKey: java.security.PublicKey get() = value.toJcaPublicKey()
-        val caName: X500Principal? get() = name?.let { X500Principal(it.asn1.toDer()) }
-        override val trustAnchor: TrustAnchor get() = TrustAnchor(
-            caName ?: X500Principal("CN=" + MessageDigest.getInstance("SHA-256").digest(derEncoded)), publicKey, null,
+        @Deprecated(
+            "Use cryptoPublicKey for Signum operations.",
+            ReplaceWith("cryptoPublicKey.toJcaPublicKey()", "at.asitplus.signum.indispensable.toJcaPublicKey"),
         )
+        override val publicKey: java.security.PublicKey get() = value.toJcaPublicKey()
+
+        @Deprecated(
+            "Use name for the Signum distinguished name.",
+            ReplaceWith(
+                "name?.let { X500Principal(it.asn1.toDer()) }",
+                "at.asitplus.signum.indispensable.asn1",
+                "javax.security.auth.x500.X500Principal",
+            ),
+        )
+        val caName: X500Principal? get() = name?.toX500Principal()
+
+        @Deprecated(
+            "Use anchor for Signum validation or convert it explicitly for JCA interoperability.",
+            ReplaceWith("anchor.toJcaTrustAnchor()", "at.asitplus.attestation.android.toJcaTrustAnchor"),
+        )
+        override val trustAnchor: TrustAnchor get() = anchor.toJcaTrustAnchor()
 
         override fun toString(): String = derEncoded.encodeBase64()
 
         override fun equals(other: Any?): Boolean = this === other || other is PublicKey &&
-            derEncoded.contentEquals(other.derEncoded) && caName == other.caName &&
+            derEncoded.contentEquals(other.derEncoded) && name?.toX500Principal() == other.name?.toX500Principal() &&
             androidValidityPolicy() == other.androidValidityPolicy()
 
         override fun hashCode(): Int =
-            31 * (31 * derEncoded.contentHashCode() + (caName?.hashCode() ?: 0)) +
+            31 * (31 * derEncoded.contentHashCode() + (name?.toX500Principal()?.hashCode() ?: 0)) +
                 (androidValidityPolicy()?.hashCode() ?: 0)
 
         class AndroidSpecific @JvmOverloads constructor(
@@ -84,6 +116,17 @@ sealed interface TrustedRoot {
             name: Name? = null,
             override val enforceFactoryProvisionedChainValidity: Boolean,
         ) : PublicKey(value, name), TrustedRoot.AndroidSpecific {
+            @Deprecated(
+                "Use the constructor that takes a Signum public key and name.",
+                ReplaceWith(
+                    "TrustedRoot.PublicKey.AndroidSpecific(publicKey.toPublicKey(), " +
+                        "caName?.let { Name.fromAsn1(it.encoded) }, enforceFactoryProvisionedChainValidity)",
+                    "at.asitplus.attestation.android.TrustedRoot",
+                    "at.asitplus.signum.indispensable.toPublicKey",
+                    "at.asitplus.signum.indispensable.fromAsn1",
+                    "at.asitplus.signum.indispensable.pki.Name",
+                ),
+            )
             @JvmOverloads
             constructor(publicKey: java.security.PublicKey, caName: X500Principal? = null,
                 enforceFactoryProvisionedChainValidity: Boolean) :
@@ -98,23 +141,57 @@ sealed interface TrustedRoot {
                 enforceFactoryProvisionedChainValidity: Boolean): PublicKey =
                 AndroidSpecific(value, name, enforceFactoryProvisionedChainValidity)
 
+            @Deprecated(
+                "Use the factory that takes a Signum public key and name.",
+                ReplaceWith(
+                    "TrustedRoot.PublicKey(publicKey.toPublicKey(), " +
+                        "caName?.let { Name.fromAsn1(it.encoded) }, enforceFactoryProvisionedChainValidity)",
+                    "at.asitplus.attestation.android.TrustedRoot",
+                    "at.asitplus.signum.indispensable.toPublicKey",
+                    "at.asitplus.signum.indispensable.fromAsn1",
+                    "at.asitplus.signum.indispensable.pki.Name",
+                ),
+            )
             operator fun invoke(publicKey: java.security.PublicKey, caName: X500Principal? = null,
                 enforceFactoryProvisionedChainValidity: Boolean): PublicKey =
-                AndroidSpecific(publicKey, caName, enforceFactoryProvisionedChainValidity)
+                AndroidSpecific(publicKey.toPublicKey(), caName?.let { Name.fromAsn1(it.encoded) }, enforceFactoryProvisionedChainValidity)
         }
     }
 
     @Serializable(with = TrustedRootSerializer::class)
-    open class Certificate(override val value: SignumCertificate) : TrustedRoot {
+    open class Certificate(value: SignumCertificate) : TrustedRoot {
+        @Deprecated(
+            "Use the constructor that takes a Signum certificate.",
+            ReplaceWith(
+                "TrustedRoot.Certificate(certificate.toKmpCertificate())",
+                "at.asitplus.attestation.android.TrustedRoot",
+                "at.asitplus.signum.indispensable.toKmpCertificate",
+            ),
+        )
         constructor(certificate: java.security.cert.X509Certificate) : this(certificate.toKmpCertificate())
         constructor(encoded: ByteArray) : this(SignumCertificate.fromAsn1(encoded))
 
+        final override val anchor = SignumTrustAnchor.Certificate(value)
+        override val value: SignumCertificate get() = anchor.cert
         override val cryptoPublicKey: SignumPublicKey get() = value.publicKey
 
-        /** Java compatibility accessors; certificate data is stored only in Signum form. */
+        @Deprecated(
+            "Use value for the Signum certificate.",
+            ReplaceWith("value.toJcaCertificateBlocking()", "at.asitplus.signum.indispensable.toJcaCertificateBlocking"),
+        )
         val certificate: java.security.cert.X509Certificate get() = value.toJcaCertificateBlocking()
+
+        @Deprecated(
+            "Use cryptoPublicKey for Signum operations.",
+            ReplaceWith("cryptoPublicKey.toJcaPublicKey()", "at.asitplus.signum.indispensable.toJcaPublicKey"),
+        )
         override val publicKey: java.security.PublicKey get() = cryptoPublicKey.toJcaPublicKey()
-        override val trustAnchor: TrustAnchor get() = TrustAnchor(certificate, null)
+
+        @Deprecated(
+            "Use anchor for Signum validation or convert it explicitly for JCA interoperability.",
+            ReplaceWith("anchor.toJcaTrustAnchor()", "at.asitplus.attestation.android.toJcaTrustAnchor"),
+        )
+        override val trustAnchor: TrustAnchor get() = anchor.toJcaTrustAnchor()
 
         override fun toString(): String = Base64.encode(derEncoded)
 
@@ -127,6 +204,14 @@ sealed interface TrustedRoot {
             value: SignumCertificate,
             override val enforceFactoryProvisionedChainValidity: Boolean,
         ) : Certificate(value), TrustedRoot.AndroidSpecific {
+            @Deprecated(
+                "Use the constructor that takes a Signum certificate.",
+                ReplaceWith(
+                    "TrustedRoot.Certificate.AndroidSpecific(certificate.toKmpCertificate(), enforceFactoryProvisionedChainValidity)",
+                    "at.asitplus.attestation.android.TrustedRoot",
+                    "at.asitplus.signum.indispensable.toKmpCertificate",
+                ),
+            )
             constructor(certificate: java.security.cert.X509Certificate, enforceFactoryProvisionedChainValidity: Boolean) :
                 this(certificate.toKmpCertificate(), enforceFactoryProvisionedChainValidity)
 
@@ -138,13 +223,26 @@ sealed interface TrustedRoot {
             operator fun invoke(value: SignumCertificate, enforceFactoryProvisionedChainValidity: Boolean): Certificate =
                 AndroidSpecific(value, enforceFactoryProvisionedChainValidity)
 
+            @Deprecated(
+                "Use the factory that takes a Signum certificate.",
+                ReplaceWith(
+                    "TrustedRoot.Certificate(certificate.toKmpCertificate(), enforceFactoryProvisionedChainValidity)",
+                    "at.asitplus.attestation.android.TrustedRoot",
+                    "at.asitplus.signum.indispensable.toKmpCertificate",
+                ),
+            )
             operator fun invoke(certificate: java.security.cert.X509Certificate,
                 enforceFactoryProvisionedChainValidity: Boolean): Certificate =
-                AndroidSpecific(certificate, enforceFactoryProvisionedChainValidity)
+                AndroidSpecific(certificate.toKmpCertificate(), enforceFactoryProvisionedChainValidity)
         }
     }
 
     val cryptoPublicKey: SignumPublicKey
+
+    @Deprecated(
+        "Use cryptoPublicKey for Signum operations.",
+        ReplaceWith("cryptoPublicKey.toJcaPublicKey()", "at.asitplus.signum.indispensable.toJcaPublicKey"),
+    )
     val publicKey: java.security.PublicKey
 
     val derEncoded: ByteArray
@@ -153,6 +251,10 @@ sealed interface TrustedRoot {
             is Certificate -> value.asn1.toDer()
         }
 
+    @Deprecated(
+        "Use anchor for Signum validation or convert it explicitly for JCA interoperability.",
+        ReplaceWith("anchor.toJcaTrustAnchor()", "at.asitplus.attestation.android.toJcaTrustAnchor"),
+    )
     val trustAnchor: TrustAnchor
 
     companion object {
@@ -162,14 +264,50 @@ sealed interface TrustedRoot {
             catchingUnwrapped { TrustedRoot.Certificate(encoded) }.getOrElse { throw Asn1Exception("Input is neither public key nor certificate") }
         }
 
+        @Deprecated(
+            "Use the factory that takes a Signum public key and name.",
+            ReplaceWith(
+                "TrustedRoot(publicKey.toPublicKey(), caName?.let { Name.fromAsn1(it.encoded) })",
+                "at.asitplus.attestation.android.TrustedRoot",
+                "at.asitplus.signum.indispensable.toPublicKey",
+                "at.asitplus.signum.indispensable.fromAsn1",
+                "at.asitplus.signum.indispensable.pki.Name",
+            ),
+        )
         operator fun invoke(publicKey: java.security.PublicKey, caName: X500Principal? = null) =
-            TrustedRoot.PublicKey(publicKey, caName)
+            TrustedRoot.PublicKey(publicKey.toPublicKey(), caName?.let { Name.fromAsn1(it.encoded) })
 
-        operator fun invoke(cert: java.security.cert.X509Certificate) = TrustedRoot.Certificate(cert)
+        @Deprecated(
+            "Use the factory that takes a Signum certificate.",
+            ReplaceWith(
+                "TrustedRoot(cert.toKmpCertificate())",
+                "at.asitplus.attestation.android.TrustedRoot",
+                "at.asitplus.signum.indispensable.toKmpCertificate",
+            ),
+        )
+        operator fun invoke(cert: java.security.cert.X509Certificate) = TrustedRoot.Certificate(cert.toKmpCertificate())
         operator fun invoke(cert: SignumCertificate) = TrustedRoot.Certificate(cert)
         operator fun invoke(publicKey: SignumPublicKey, name: Name? = null) = TrustedRoot.PublicKey(publicKey, name)
     }
 
+}
+
+// Preserve the JDK's canonical DN equality and hashing, including whitespace and Unicode normalization,
+// and its RFC 2253 rendering for the serialized caName.
+private fun Name.toX500Principal(): X500Principal = X500Principal(asn1.toDer())
+
+/** Converts to Warden's legacy JCA anchor representation, using a synthetic CA name for an unnamed key. */
+fun SignumTrustAnchor.toJcaTrustAnchor(): TrustAnchor = toJcaTrustAnchor(issuerForUnnamedKey = null)
+
+internal fun SignumTrustAnchor.toJcaTrustAnchor(issuerForUnnamedKey: X500Principal?): TrustAnchor = when (this) {
+    // Keep JCA's certificate-form anchor and Android's existing handling of anchor constraints.
+    is SignumTrustAnchor.Certificate -> TrustAnchor(cert.toJcaCertificateBlocking(), null)
+    is SignumTrustAnchor.PublicKey -> TrustAnchor(
+        principal?.toX500Principal() ?: issuerForUnnamedKey
+            ?: X500Principal("CN=" + MessageDigest.getInstance("SHA-256").digest(publicKey.asn1.toDer())),
+        publicKey.toJcaPublicKey(),
+        null,
+    )
 }
 
 private fun TrustedRoot.androidValidityPolicy(): Boolean? =
@@ -207,7 +345,7 @@ object TrustedRootSerializer : KSerializer<TrustedRoot> {
             is TrustedRoot.Certificate -> value.value.asn1.toPem()
             is TrustedRoot.PublicKey -> value.value.asn1.toPem()
         }
-        val caName = (value as? TrustedRoot.PublicKey)?.caName?.name
+        val caName = (value as? TrustedRoot.PublicKey)?.name?.toX500Principal()?.name
         val policy = value.androidValidityPolicy()
         if (caName == null && policy == null) {
             encoder.encodeString(pem)

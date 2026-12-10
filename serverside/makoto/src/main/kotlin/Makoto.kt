@@ -11,11 +11,16 @@ import at.asitplus.attestation.android.Roboto
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException
 import at.asitplus.attestation.android.exceptions.RevocationException
+import at.asitplus.attestation.android.toJcaTrustAnchor
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.IosHomebrewAttestation
-import at.asitplus.signum.indispensable.toJcaPublicKey
+import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.pki.Certificate
+import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.toKmpCertificate
+import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import ch.veehait.devicecheck.appattest.AppleAppAttest
 import ch.veehait.devicecheck.appattest.assertion.Assertion
 import ch.veehait.devicecheck.appattest.assertion.AssertionChallengeValidator
@@ -359,14 +364,21 @@ class Makoto
     }
 
     override val android = object : Android {
+        override suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray) =
+            this@Makoto.verifyAttestedKey(AndroidKeystoreAttestation(certificates), expectedChallenge)
+
+        @Suppress("OVERRIDE_DEPRECATION")
         override suspend fun verifyKeyAttestation(
             attestationCerts: List<X509Certificate>,
             expectedChallenge: ByteArray
-        ) = @Suppress("DEPRECATION") verifyKeyAttestation<PublicKey>(
-            attestationCerts.map { it.encoded },
-            expectedChallenge,
-            attestationCerts.first().publicKey
-        )
+        ): KeyAttestation<PublicKey> {
+            val leafKey = attestationCerts.first().publicKey
+            val certificates = catchingUnwrapped { attestationCerts.map { it.toKmpCertificate() } }.getOrElse {
+                return KeyAttestation(null, it.toAttestationResultError())
+            }
+            val result = verifyAttestedKey(certificates, expectedChallenge)
+            return KeyAttestation(leafKey.takeIf { result.isSuccess }, result.details)
+        }
     }
 
     /**
@@ -485,10 +497,12 @@ class Makoto
         log.debug("attestation proof length: ${attestationProof.size}")
         return if (attestationProof.isEmpty())
             IllegalArgumentException().encapsulateToUnknown("Attestation proof is empty")
-        else if (attestationProof.size > 2) verifyAttestationAndroid(attestationProof, challenge).let {
+        else if (attestationProof.size > 2) verifyAttestationAndroid(challenge, attestationProof.size) {
+            attestationProof.mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }
+        }.let {
             if (it is AttestationResult.Android) clientData?.let { encodedKey ->
                 val attestedLeafKey = it.requireLeafAttestationCertificateForKeyBinding().fold(
-                    onSuccess = { leaf -> leaf.publicKey.encoded },
+                    onSuccess = { leaf -> leaf.publicKey.asn1.toDer() },
                     onFailure = { return it.toAttestationResultError() }
                 )
                 if (!attestedLeafKey.contentEquals(encodedKey)) {
@@ -533,7 +547,9 @@ class Makoto
     override suspend fun doVerifyKeyAttestation(
         attestationProof: Attestation,
         challenge: ByteArray
-    ): KeyAttestation<PublicKey> =
+    ): KeyAttestation<PublicKey> = doVerifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()
+
+    override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestedKeyResult =
         when (attestationProof) {
             is IosHomebrewAttestation -> {
                 if (IosHomebrewAttestation.ClientData(
@@ -541,7 +557,7 @@ class Makoto
                         challenge
                     ) != attestationProof.parsedClientData
                 )
-                    KeyAttestation(
+                    AttestedKeyResult(
                         null, AttestationResult.Error(
                             "Challenge mismatch",
                             AttestationException.Content.iOS(cause = IosAttestationException(reason = IosAttestationException.Reason.CHALLENGE))
@@ -555,12 +571,12 @@ class Makoto
                         counter = 0L
                     ).let {
                         when (it) {
-                            is AttestationResult.IOS -> KeyAttestation(
-                                attestationProof.parsedClientData.publicKey.toJcaPublicKey(), it
+                            is AttestationResult.IOS -> AttestedKeyResult(
+                                attestationProof.parsedClientData.publicKey, it
                             )
 
-                            is AttestationResult.Error -> KeyAttestation(null, it)
-                            is AttestationResult.Android -> KeyAttestation(
+                            is AttestationResult.Error -> AttestedKeyResult(null, it)
+                            is AttestationResult.Android -> AttestedKeyResult(
                                 null,
                                 AttestationResult.Error(
                                     "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
@@ -575,17 +591,16 @@ class Makoto
             }
 
             is AndroidKeystoreAttestation -> verifyAttestationAndroid(
-                attestationProof.certificateChain.map { it.asn1.toDer() },
-                challenge
-            ).let {
+                challenge, attestationProof.certificateChain.size,
+            ) { attestationProof.certificateChain }.let {
                 when (it) {
                     is AttestationResult.Android -> it.requireLeafAttestationCertificateForKeyBinding().fold(
-                        onSuccess = { leaf -> KeyAttestation(leaf.publicKey, it) },
-                        onFailure = { error -> KeyAttestation(null, error.toAttestationResultError()) }
+                        onSuccess = { leaf -> AttestedKeyResult(leaf.publicKey, it) },
+                        onFailure = { error -> AttestedKeyResult(null, error.toAttestationResultError()) }
                     )
 
-                    is AttestationResult.Error -> KeyAttestation(null, it)
-                    is AttestationResult.IOS -> KeyAttestation(
+                    is AttestationResult.Error -> AttestedKeyResult(null, it)
+                    is AttestationResult.IOS -> AttestedKeyResult(
                         null,
                         AttestationResult.Error(
                             "Implementation Error. File a bug: https://github.com/a-sit-plus/warden-supreme/issues/new/choose",
@@ -599,7 +614,7 @@ class Makoto
             }
 
             //Signum will remove IosLegacyHomebrewAttestation in new version
-            else -> KeyAttestation(
+            else -> AttestedKeyResult(
                 null,
                 AttestationResult.Error(
                     "${attestationProof::class.simpleName} is unsupported",
@@ -623,78 +638,82 @@ class Makoto
      * attacks remain prohibited. Hence, key binding only works when the leaf certificate is itself the attestation
      * certificate.
      *
-     * @param attestationCerts certificate chain from the attestation certificate up to a Google Hardware Attestation Root certificate
+     * The supplied chain runs from the attestation certificate up to a Google Hardware Attestation Root certificate.
      * @param expectedChallenge the challenge to be verified against
      *
      * @return [AttestationResult.Android] on success [AttestationResult.Error] in case attestation failed
      */
     private suspend fun verifyAttestationAndroid(
-        attestationCerts: List<ByteArray>,
-        expectedChallenge: ByteArray
-    ): AttestationResult = catchingUnwrapped {
-        if (androidAttestationVerifier == null) throw AttestationException.Configuration(
-            Platform.ANDROID,
-            message = "Android Attestation is not configured",
-            IllegalArgumentException()
-        )
-        log.debug("Verifying Android attestation")
-        if (attestationCerts.isEmpty()) return AttestationResult.Error(
-            "Android attestation proof is empty",
-            AttestationException.Content.Unknown(
-                "Android attestation proof is empty",
+        expectedChallenge: ByteArray,
+        certificateCount: Int,
+        readCertificates: () -> CertificateChain,
+    ): AttestationResult {
+        var certificates: CertificateChain = emptyList()
+        return catchingUnwrapped {
+            if (androidAttestationVerifier == null) throw AttestationException.Configuration(
+                Platform.ANDROID,
+                message = "Android Attestation is not configured",
                 IllegalArgumentException()
             )
-        )
-        val certificates = attestationCerts.mapNotNull { it.parseToCertificate() }
-        if (certificates.size != attestationCerts.size)
-            return AttestationResult.Error(
-                "Could not parse Android attestation certificate chain",
-                AttestationException.Content.Android(
-                    "Could not parse Android attestation certificate chain",
-                    cause = AttestationValueException(
-                        "At least one certificate failed to parse",
-                        reason = AttestationValueException.Reason.APP_UNEXPECTED,
-                        expectedValue = attestationCerts.size,
-                        actualValue = certificates.size
-                    )
+            log.debug("Verifying Android attestation")
+            if (certificateCount == 0) return AttestationResult.Error(
+                "Android attestation proof is empty",
+                AttestationException.Content.Unknown(
+                    "Android attestation proof is empty",
+                    IllegalArgumentException()
                 )
             )
-
-        //throws exception on fail, so if we get past it -> all green
-        androidAttestationVerifier.verify(certificates, clock.now(), expectedChallenge).getOrThrow()
-
-        AttestationResult.Android.Verified(certificates)
-    }.getOrElse {
-        AttestationResult.Error(
-            "Android Attestation Error: " + (it.message ?: it::class.simpleName),
-            it as? AttestationException.Configuration
-                ?: if ((it is CertificateInvalidException) && (it.reason == CertificateInvalidException.Reason.TIME)) AttestationException.Certificate.Time.Android(
-                    cause = it
-                )
-                else if (it is RevocationException) AttestationException.Certificate.Trust.Android(it.message, it)
-                else if (it is CertificateInvalidException) AttestationException.Certificate.Trust.Android(cause = it)
-                else if (it is CertificateException) AttestationException.Certificate.Trust.Android(
-                    cause = CertificateInvalidException(
-                        message = it.message ?: "",
-                        cause = it,
-                        reason = CertificateInvalidException.Reason.TRUST,
-                        certificateChain = attestationCerts.mapNotNull { it.parseToCertificate() },
-                        invalidCertificate = null
-                    )
-                ) else if (it is AttestationValueException) AttestationException.Content.Android(
-                    cause = it,
-                    message = it.message
-                )
-                else AttestationException.Content.Android(
-                    cause = AttestationValueException(
-                        message = it.message,
-                        cause = it,
-                        reason = AttestationValueException.Reason.APP_UNEXPECTED,
-                        expectedValue = "",
-                        actualValue = null
+            certificates = readCertificates()
+            if (certificates.size != certificateCount)
+                return AttestationResult.Error(
+                    "Could not parse Android attestation certificate chain",
+                    AttestationException.Content.Android(
+                        "Could not parse Android attestation certificate chain",
+                        cause = AttestationValueException(
+                            "At least one certificate failed to parse",
+                            reason = AttestationValueException.Reason.APP_UNEXPECTED,
+                            expectedValue = certificateCount,
+                            actualValue = certificates.size
+                        )
                     )
                 )
-        )
+
+            //throws exception on fail, so if we get past it -> all green
+            androidAttestationVerifier.verify(certificates, clock.now(), expectedChallenge).getOrThrow()
+
+            AttestationResult.Android.Verified.fromCertificateChain(certificates)
+        }.getOrElse {
+            AttestationResult.Error(
+                "Android Attestation Error: " + (it.message ?: it::class.simpleName),
+                it as? AttestationException.Configuration
+                    ?: if ((it is CertificateInvalidException) && (it.reason == CertificateInvalidException.Reason.TIME)) AttestationException.Certificate.Time.Android(
+                        cause = it
+                    )
+                    else if (it is RevocationException) AttestationException.Certificate.Trust.Android(it.message, it)
+                    else if (it is CertificateInvalidException) AttestationException.Certificate.Trust.Android(cause = it)
+                    else if (it is CertificateException) AttestationException.Certificate.Trust.Android(
+                        cause = CertificateInvalidException(
+                            message = it.message ?: "",
+                            cause = it,
+                            reason = CertificateInvalidException.Reason.TRUST,
+                            certificateChain = certificates,
+                            invalidCertificate = null
+                        )
+                    ) else if (it is AttestationValueException) AttestationException.Content.Android(
+                        cause = it,
+                        message = it.message
+                    )
+                    else AttestationException.Content.Android(
+                        cause = AttestationValueException(
+                            message = it.message,
+                            cause = it,
+                            reason = AttestationValueException.Reason.APP_UNEXPECTED,
+                            expectedValue = "",
+                            actualValue = null
+                        )
+                    )
+            )
+        }
     }
 
     /**
@@ -974,6 +993,11 @@ class Makoto
     ): R = if (isSuccess) onSuccess(attestedPublicKey!!, details as AttestationResult.Verified)
     else onError(details as AttestationResult.Error)
 
+    inline fun <R> AttestedKeyResult.foldTyped(
+        onError: (AttestationResult.Error) -> R,
+        onSuccess: (SignumPublicKey, AttestationResult.Verified) -> R,
+    ): R = fold(onError) { key, details -> onSuccess(key, checkNotNull(details)) }
+
     companion object {
         /**
          * Sane default to account for clock drifts seen in practice
@@ -1053,9 +1077,9 @@ class Makoto
                         receiptValidator = app.createReceiptValidator(
                             clock = appAttestClock,
                             maxAge = iosAttestationConfiguration.attestationStatementValiditySeconds.seconds.toJavaDuration(),
-                            trustAnchor = trustAnchor.receiptRoot.trustAnchor
+                            trustAnchor = trustAnchor.receiptRoot.anchor.toJcaTrustAnchor()
                         ),
-                        trustAnchor = trustAnchor.attestationRoot.trustAnchor,
+                        trustAnchor = trustAnchor.attestationRoot.anchor.toJcaTrustAnchor(),
                     )
                 }
             }.toMap()
@@ -1064,7 +1088,7 @@ class Makoto
 
 }
 
-internal fun AttestationResult.Android.requireLeafAttestationCertificateForKeyBinding(): Result<X509Certificate> =
+internal fun AttestationResult.Android.requireLeafAttestationCertificateForKeyBinding(): Result<Certificate> =
     catchingUnwrapped {
         if (!isLeafAttestationCertificate) {
             val msg = "Android key binding requires the leaf certificate to carry the attestation extension"
@@ -1078,7 +1102,7 @@ internal fun AttestationResult.Android.requireLeafAttestationCertificateForKeyBi
                 )
             )
         }
-        leafCertificate
+        leaf
     }
 
 private fun Throwable.toAttestationResultError(): AttestationResult.Error = when (this) {

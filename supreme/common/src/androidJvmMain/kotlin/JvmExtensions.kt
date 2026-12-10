@@ -15,7 +15,10 @@ val java.security.cert.X509Certificate.androidAttestationExtension: AttestationK
         null
     }
 
-@Deprecated("To be Removed in Warden Supreme 1.2; Unsafe behaviour", replaceWith = ReplaceWith("closestToRoot { it.hasAndroidKeyAttestationExtensionOid }.androidAttestationExtension"), DeprecationLevel.ERROR)
+@Deprecated(
+    "Use androidAttestationExtension on a Signum CertificateChain.",
+    level = DeprecationLevel.ERROR,
+)
 val List<java.security.cert.X509Certificate>.androidAttestationExtension: AttestationKeyDescription?
     get() = catchingUnwrapped {
         map { it.toKmpCertificate() }.let {
