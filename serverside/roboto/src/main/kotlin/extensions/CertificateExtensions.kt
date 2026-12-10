@@ -17,7 +17,7 @@ import at.asitplus.awesn1.encoding.decodeToString
 import co.nstant.`in`.cbor.model.UnsignedInteger
 import com.android.keyattestation.verifier.asInteger
 
-@JvmName("getSignumRkpData")
+@JvmName("getRkpDataFromChain")
 fun CertificateChain.getRkpData(): co.nstant.`in`.cbor.model.Map? = catchingUnwrapped {
     require(isRemoteKeyProvisioned())
     get(1).tbsCertificate.extensions.firstOrNull { it.oid == ObjectIdentifier(OID_RKP) }?.let {
@@ -25,12 +25,12 @@ fun CertificateChain.getRkpData(): co.nstant.`in`.cbor.model.Map? = catchingUnwr
     }
 }.getOrNull()
 
-@JvmName("getSignumNumberOfRemotelyProvisionedCertificates")
+@JvmName("getRemotelyProvisionedCertificateCount")
 fun CertificateChain.getNumberOfRemotelyProvisionedCertificates(): Int? = catchingUnwrapped {
     requireNotNull(getRkpData()?.get(UnsignedInteger(1L))).asInteger()
 }.getOrNull()
 
-@JvmName("isSignumRemoteKeyProvisioned")
+@JvmName("isRemotelyProvisioned")
 fun CertificateChain.isRemoteKeyProvisioned(): Boolean {
     if (size < 2) return false
     val attributes = get(size - 2).tbsCertificate.subjectName.relativeDistinguishedNames

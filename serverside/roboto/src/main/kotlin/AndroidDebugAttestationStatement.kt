@@ -77,6 +77,7 @@ class AndroidDebugAttestationStatement(
     //Reader<D, R : DebugStatement<R>>
     companion object : DebugStatement.Reader<KmmResult<CertificateChain>, AndroidDebugAttestationStatement> {
 
+        @JvmName("fromCertificateChain")
         suspend operator fun invoke(
             verifier: Roboto,
             configuration: AndroidAttestationConfiguration,
@@ -92,7 +93,15 @@ class AndroidDebugAttestationStatement(
             verifier.revocationListsForChallenge(challenge)
         )
 
-        @JvmName("fromJavaCertificates")
+        @Deprecated(
+            "Use the overload that takes a CertificateChain.",
+            ReplaceWith(
+                "AndroidDebugAttestationStatement(verifier, configuration, verificationTime, challenge, " +
+                    "attestationStatement.map { it.toKmpCertificate() })",
+                "at.asitplus.attestation.android.AndroidDebugAttestationStatement",
+                "at.asitplus.signum.indispensable.toKmpCertificate",
+            ),
+        )
         suspend operator fun invoke(
             verifier: Roboto, configuration: AndroidAttestationConfiguration, verificationTime: Instant,
             challenge: ByteArray, attestationStatement: List<java.security.cert.X509Certificate>,

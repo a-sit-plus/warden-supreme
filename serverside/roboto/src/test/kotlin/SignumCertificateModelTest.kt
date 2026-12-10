@@ -69,6 +69,11 @@ val SignumCertificateModelTest by matrixSuite {
                 val native = verifier.collectDebugInfo(chain, challenge, issuedAt + 10.seconds)
                 val java = verifier.collectDebugInfo(javaChain, challenge, issuedAt + 10.seconds)
                 native.serialize() shouldBe java.serialize()
+                @Suppress("DEPRECATION")
+                val legacy = AndroidDebugAttestationStatement(
+                    verifier, native.configuration, native.verificationTime, challenge, javaChain,
+                )
+                legacy.serialize() shouldBe native.serialize()
                 val replayed = AndroidDebugAttestationStatement.deserializeCompact(native.serializeCompact()).replay().getOrThrow()
                 replayed.map { it.asn1.toDer().toHexString() } shouldBe javaChain.map { it.encoded.toHexString() }
             }

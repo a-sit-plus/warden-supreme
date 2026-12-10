@@ -139,15 +139,12 @@ constructor(
         certificates: List<X509Certificate>,
         expectedChallenge: ByteArray,
         verificationDate: Instant = Clock.System.now(),
-    ) = AndroidDebugAttestationStatement(
-        this,
-        attestationConfiguration,
-        verificationDate,
+    ) = collectDebugInfo(
+        certificates.map { it.toKmpCertificate() },
         expectedChallenge,
-        certificates
+        verificationDate,
     )
 
-    @JvmName("collectDebugInfoSignumCertificates")
     suspend fun collectDebugInfo(
         certificates: CertificateChain,
         expectedChallenge: ByteArray,
@@ -179,7 +176,7 @@ constructor(
         certificates
     }
 
-    @JvmName("verifySignumCertificates")
+    @JvmName("verifyAttestation")
     suspend fun verify(
         certificates: CertificateChain,
         verificationDate: Instant = Clock.System.now(),
@@ -246,7 +243,7 @@ fun Roboto.verifyBlocking(
     expectedChallenge: ByteArray
 ): KmmResult<List<X509Certificate>> = runBlocking { verify(certificates, verificationDate, expectedChallenge) }
 
-@JvmName("verifySignumCertificatesBlocking")
+@JvmName("verifyAttestationBlocking")
 fun Roboto.verifyBlocking(
     certificates: CertificateChain,
     verificationDate: Instant = Clock.System.now(),
@@ -262,7 +259,7 @@ fun Roboto.collectDebugInfoBlocking(
     verificationDate: Instant = Clock.System.now(),
 ) = runBlocking { collectDebugInfo(certificates, expectedChallenge, verificationDate) }
 
-@JvmName("collectSignumDebugInfoBlocking")
+@JvmName("collectAttestationDebugInfoBlocking")
 fun Roboto.collectDebugInfoBlocking(
     certificates: CertificateChain,
     expectedChallenge: ByteArray,
