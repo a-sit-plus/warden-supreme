@@ -19,7 +19,6 @@ import at.asitplus.signum.indispensable.pki.CertificateExpiredException
 import at.asitplus.signum.indispensable.pki.CertificateNotYetValidException
 import at.asitplus.signum.indispensable.pki.CertificateTimeValidityException
 import at.asitplus.signum.indispensable.pki.Name
-import at.asitplus.signum.indispensable.pki.TrustAnchor
 import at.asitplus.signum.indispensable.pki.validate.AnchoredCertificateChain
 import at.asitplus.signum.indispensable.pki.validate.CertificateChainValidator
 import at.asitplus.signum.indispensable.pki.validate.CertificateValidationContext
@@ -60,11 +59,7 @@ class SupremeCertChainValidator(private val attestationConfiguration: AndroidAtt
                 )
             }
 
-            // Exact certificate/key pin selection precedes the key/name anchor used for Android path checks.
-            val anchor = TrustAnchor.PublicKey(trustedRoot.cryptoPublicKey, when (trustedRoot) {
-                is TrustedRoot.Certificate -> trustedRoot.value.tbsCertificate.subjectName
-                is TrustedRoot.PublicKey -> trustedRoot.name ?: root.tbsCertificate.issuerName
-            })
+            val anchor = trustedRoot.anchor
             AndroidPathValidator(this, verifyValidity) { revocationLists = it }.validate(
                 AnchoredCertificateChain(dropLast(1), anchor),
                 CertificateValidationContext(date = date, trustAnchors = setOf(anchor)),
@@ -85,9 +80,9 @@ class SupremeCertChainValidator(private val attestationConfiguration: AndroidAtt
             ?: roots.filterIsInstance<TrustedRoot.PublicKey>().firstOrNull { rootKey.contentEquals(it.derEncoded) }
             ?: run {
                 val stage = when {
-                    GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS.any { rootKey.contentEquals(it.cryptoPublicKey.asn1.toDer()) } ->
+                    GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS.any { rootKey.contentEquals(it.anchor.publicKey.asn1.toDer()) } ->
                         CertificateInvalidException.OtherMatchingRoot.Stage.HARDWARE
-                    GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.any { rootKey.contentEquals(it.cryptoPublicKey.asn1.toDer()) } ->
+                    GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.any { rootKey.contentEquals(it.anchor.publicKey.asn1.toDer()) } ->
                         CertificateInvalidException.OtherMatchingRoot.Stage.SOFTWARE
                     else -> null
                 }
@@ -98,7 +93,7 @@ class SupremeCertChainValidator(private val attestationConfiguration: AndroidAtt
                     invalidCertificate = root, rootCertStage = stage,
                 )
             }
-        catchingUnwrapped { root.signatureAlgorithm.verifierFor(trusted.cryptoPublicKey).verify(root) }.getOrElse {
+        catchingUnwrapped { root.signatureAlgorithm.verifierFor(trusted.anchor.publicKey).verify(root) }.getOrElse {
             throw CertificateInvalidException.InvalidRoot(
                 root.verificationFailureMessage(date), cause = it, reason = CertificateInvalidException.Reason.TRUST,
                 certificateChain = this, invalidCertificate = root,
@@ -148,7 +143,7 @@ class SupremeCertChainValidator(private val attestationConfiguration: AndroidAtt
                     chain.size == 4 -> 2 // The reference also accepts this legacy factory shape without a serial-number RDN.
                     else -> 1
                 }
-                var issuer = requireNotNull(anchoredChain.trustAnchor.principal)
+                var issuer = anchoredChain.trustAnchor.principal ?: chain.last().tbsCertificate.issuerName
                 path.forEachIndexed { index, certificate ->
                     require(index <= targetIndex) { "Unexpected certificate after the target certificate" }
                     require(certificate.tbsCertificate.issuerName.matches(issuer)) { "Subject/issuer name chaining check failed" }
@@ -207,6 +202,8 @@ class SupremeCertChainValidator(private val attestationConfiguration: AndroidAtt
         else -> null
     }
 
+    // Preserve JDK canonical DN equality for issuer and trust-anchor matching,
+    // including whitespace and Unicode normalization.
     private fun Name.matches(other: Name): Boolean = X500Principal(asn1.toDer()) == X500Principal(other.asn1.toDer())
 
     // Date is used only for legacy diagnostic formatting; validity checks use Instant.

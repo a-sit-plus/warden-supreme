@@ -141,6 +141,26 @@ val GeneratedAttestationTests by matrixSuite {
             .shouldBeInstanceOf<AttestationResult.Android.Verified>().attestationCertificateClosestToRoot shouldBe attestationProof.first()
     }
 
+    "typed verification retains the supplied Signum chain and supports the JCA result" {
+        val proof = attestationProof.toAndroidKeystoreAttestation()
+        val result = attestationService.verifyAttestedKey(proof, challenge)
+        result.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
+        val verified = result.details.shouldBeInstanceOf<AttestationResult.Android.Verified>()
+        (verified.certificateChain === proof.certificateChain) shouldBe true
+
+        @Suppress("DEPRECATION")
+        val legacy = attestationService.verifyKeyAttestation(proof, challenge)
+        legacy.attestedPublicKey shouldBe attestationProof.first().publicKey
+        @Suppress("DEPRECATION")
+        val legacyChain = legacy.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().attestationCertificateChain
+        legacyChain shouldBe attestationProof
+
+        val statement = WardenDebugAttestationStatement.deserialize(attestationService.collectDebugInfo(proof, challenge).serialize())
+        val replay = statement.replayAttestedKey()
+        replay.attestedPublicKey shouldBe result.attestedPublicKey
+        replay.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().certificateChain shouldBe proof.certificateChain
+    }
+
     "Android result surfaces attestation certificate closest to root" {
         val forgedChain = prependForgedAttestationLeaf(attestationProof)
         val result = AttestationResult.Android.Verified(forgedChain)
@@ -155,7 +175,7 @@ val GeneratedAttestationTests by matrixSuite {
     "Android key binding requires attestation on the leaf certificate" {
         val normal = AttestationResult.Android.Verified(attestationProof)
         normal.isLeafAttestationCertificate shouldBe true
-        normal.requireLeafAttestationCertificateForKeyBinding().getOrThrow() shouldBe attestationProof.first()
+        normal.requireLeafAttestationCertificateForKeyBinding().getOrThrow() shouldBe normal.certificateChain.first()
 
         val forged = AttestationResult.Android.Verified(prependForgedAttestationLeaf(attestationProof))
         forged.requireLeafAttestationCertificateForKeyBinding()

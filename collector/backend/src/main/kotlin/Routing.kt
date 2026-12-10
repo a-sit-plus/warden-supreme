@@ -1,6 +1,5 @@
 package at.asitplus.warden
 
-import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.awesn1.toBigInteger
@@ -24,7 +23,6 @@ import at.asitplus.awesn1.Asn1String
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName
 import at.asitplus.signum.indispensable.pki.TbsCertificate
-import at.asitplus.signum.indispensable.pki.Certificate as SignumX509Certificate
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.warden.collector.shared.CollectorPolicy
@@ -271,10 +269,8 @@ fun Application.configureRouting() {
                         catchingUnwrapped {
                             val verified = this as AttestationResult.Android.Verified
                             val nonce = verified.androidAttestationExtension.attestationChallenge
-                            val chain = verified.attestationCertificateChain
-                                .map { SignumX509Certificate.fromAsn1(it.encoded) }
                             statement = verifier.makoto
-                                .collectDebugInfo(AndroidKeystoreAttestation(chain), nonce)
+                                .collectDebugInfo(AndroidKeystoreAttestation(verified.certificateChain), nonce)
                                 .serializeCompact()
                         }
                     },

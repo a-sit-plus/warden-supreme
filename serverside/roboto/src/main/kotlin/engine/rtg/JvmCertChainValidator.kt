@@ -9,6 +9,7 @@ import at.asitplus.catching
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.toJcaCertificateBlocking
+import at.asitplus.signum.indispensable.toJcaPublicKey
 import at.asitplus.signum.indispensable.toKmpCertificate
 import com.android.keyattestation.verifier.SecurityLevel as JvmSecurityLevel
 import com.android.keyattestation.verifier.provider.KeyAttestationCertPath
@@ -55,6 +56,7 @@ class JvmCertChainValidator(private val attestationConfiguration: AndroidAttesta
     }
 
     /** Java certificate compatibility boundary; validation itself remains in the existing JVM backend. */
+    @Deprecated("Use verify with a Signum certificate chain.")
     suspend fun List<X509Certificate>.verifyCertificateChain(
         verificationDate: Date,
         actualTrustAnchors: Collection<TrustedRoot>,
@@ -132,7 +134,7 @@ class JvmCertChainValidator(private val attestationConfiguration: AndroidAttesta
         catchingUnwrapped {
             newPkixCertPathValidator.validate(
                 KeyAttestationCertPath(certificateChainForPkix),
-                PKIXParameters(setOf(trustedRoot.trustAnchor)).apply {
+                PKIXParameters(setOf(trustedRoot.anchor.toJcaTrustAnchor(last().issuerX500Principal))).apply {
                     date = verificationDate
                     isRevocationEnabled =
                         false //we check manually as per the official documentation, and we've done that already
@@ -231,16 +233,18 @@ class JvmCertChainValidator(private val attestationConfiguration: AndroidAttesta
             ?: actualTrustAnchors.filter { it is TrustedRoot.PublicKey }
                 .firstOrNull { root.publicKey.encoded.contentEquals(it.derEncoded) }
             ?: run {
-                throw if (GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS.map { it.publicKey.encoded }
-                        .firstOrNull { it.contentEquals(root.publicKey.encoded) } != null)
+                throw if (GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS.any {
+                        it.anchor.publicKey.toJcaPublicKey().encoded.contentEquals(root.publicKey.encoded)
+                    })
                     CertificateInvalidException.OtherMatchingRoot(
                         message = "No matching root certificate. Found a default HARDWARE Root",
                         invalidCertificate = root,
                         certificateChain = this,
                         rootCertStage = CertificateInvalidException.OtherMatchingRoot.Stage.HARDWARE
                     )
-                else if (GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.map { it.publicKey.encoded }
-                        .firstOrNull { it.contentEquals(root.publicKey.encoded) } != null)
+                else if (GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.any {
+                        it.anchor.publicKey.toJcaPublicKey().encoded.contentEquals(root.publicKey.encoded)
+                    })
                     CertificateInvalidException.OtherMatchingRoot(
                         message = "No matching root certificate. Found a default SOFTWARE (pre-Android-13) Root",
                         invalidCertificate = root,
@@ -253,14 +257,8 @@ class JvmCertChainValidator(private val attestationConfiguration: AndroidAttesta
                     certificateChain = this
                 )
             }
-        root.verify(matchingTrustAnchor.publicKey)
-        return matchingTrustAnchor.let {
-            if (it is TrustedRoot.PublicKey && it.caName == null) {
-                val androidPolicy = (it as? TrustedRoot.AndroidSpecific)?.enforceFactoryProvisionedChainValidity
-                if (androidPolicy == null) TrustedRoot.PublicKey(it.publicKey, root.issuerX500Principal)
-                else TrustedRoot.PublicKey(it.publicKey, root.issuerX500Principal, androidPolicy)
-            } else it
-        }
+        root.verify(matchingTrustAnchor.anchor.publicKey.toJcaPublicKey())
+        return matchingTrustAnchor
     }
 }
 

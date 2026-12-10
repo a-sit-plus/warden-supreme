@@ -30,7 +30,6 @@ import org.bouncycastle.asn1.ASN1InputStream
 import org.bouncycastle.asn1.cms.ContentInfo
 import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.util.encoders.Base64
-import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -46,8 +45,6 @@ import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 
 
-private val ecKeyFactory = KeyFactory.getInstance("EC")
-private val rsaKeyFactory = KeyFactory.getInstance("RSA")
 
 //copied from AppAttest Library
 private val certificateFactory = CertificateFactory.getInstance("X.509")
