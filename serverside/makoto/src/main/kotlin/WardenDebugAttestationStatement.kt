@@ -123,8 +123,8 @@ internal constructor(
     suspend fun replayGenericAttestation() =
         createWarden().verifyAttestation(genericAttestationProof!!, challenge!!, clientData)
 
-    /** Replays a recorded [Attestation] and returns its attested Signum public key on success. */
-    suspend fun replayAttestedKey(): AttestedKeyResult {
+    /** Replays a recorded [Attestation] and includes the attested Signum public key on success. */
+    suspend fun replayAttestedKey(): AttestationResult {
         val proof = requireNotNull(keyAttestation) { "Debug statement does not contain a typed attestation proof" }
         val expectedChallenge = requireNotNull(challenge) { "Debug statement does not contain a challenge" }
         return createWarden().verifyAttestedKey(proof, expectedChallenge)

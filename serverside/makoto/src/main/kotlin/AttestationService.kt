@@ -36,15 +36,16 @@ abstract class AttestationService {
         clientData: ByteArray? = null
     ): AttestationResult
 
-    fun verifyAttestedKeyBlocking(attestationProof: Attestation, challenge: ByteArray): AttestedKeyResult =
+    fun verifyAttestedKeyBlocking(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         runBlocking { verifyAttestedKey(attestationProof, challenge) }
 
-    suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestedKeyResult =
+    /** Verifies the proof and sets [AttestationResult.attestedPublicKey] on success. */
+    suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         doVerifyAttestedKey(attestationProof, challenge)
 
-    protected open suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestedKeyResult =
+    protected open suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         doVerifyKeyAttestation(attestationProof, challenge).let {
-            AttestedKeyResult(it.attestedPublicKey?.toPublicKey(), it.details)
+            it.details.withAttestedPublicKey(it.attestedPublicKey?.toPublicKey())
         }
 
     @Deprecated(
@@ -336,12 +337,12 @@ abstract class AttestationService {
 
     interface Android {
         @Suppress("DEPRECATION")
-        suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray): AttestedKeyResult =
+        suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult =
             verifyKeyAttestation(certificates.map { it.toJcaCertificateBlocking() }, expectedChallenge).let {
-                AttestedKeyResult(it.attestedPublicKey?.toPublicKey(), it.details)
+                it.details.withAttestedPublicKey(it.attestedPublicKey?.toPublicKey())
             }
 
-        fun verifyAttestedKeyBlocking(certificates: CertificateChain, expectedChallenge: ByteArray): AttestedKeyResult =
+        fun verifyAttestedKeyBlocking(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult =
             runBlocking { verifyAttestedKey(certificates, expectedChallenge) }
 
         /**
@@ -418,26 +419,23 @@ object NoopAttestationService : AttestationService() {
     ): KeyAttestation<PublicKey> = doVerifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()
 
     @DisabledAttestation
-    override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestedKeyResult =
+    override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         when (attestationProof) {
-            is IosHomebrewAttestation -> AttestedKeyResult(
-                attestationProof.parsedClientData.publicKey,
-                AttestationResult.IOS.NOOP(attestationProof.parsedClientData.publicKey.asn1.toDer())
+            is IosHomebrewAttestation -> attestationProof.parsedClientData.publicKey.let { key ->
+                AttestationResult.IOS.NOOP(key.asn1.toDer(), key)
+            }
+
+            is AndroidKeystoreAttestation -> AttestationResult.Android.NOOP(
+                attestationProof.certificateChain,
+                javaCertificates = null,
+                attestedPublicKey = attestationProof.certificateChain.first().publicKey,
             )
 
-            is AndroidKeystoreAttestation -> AttestedKeyResult(
-                attestationProof.certificateChain.first().publicKey,
-                AttestationResult.Android.NOOP(attestationProof.certificateChain, null)
-            )
-
-            else -> AttestedKeyResult(
-                attestedPublicKey = null,
-                details = AttestationResult.Error(
-                    explanation = "Unsupported attestation proof type",
-                    cause = AttException.Content.Unknown(
-                        message = null,
-                        cause = IllegalArgumentException()
-                    )
+            else -> AttestationResult.Error(
+                explanation = "Unsupported attestation proof type",
+                cause = AttException.Content.Unknown(
+                    message = null,
+                    cause = IllegalArgumentException()
                 )
             )
         }
