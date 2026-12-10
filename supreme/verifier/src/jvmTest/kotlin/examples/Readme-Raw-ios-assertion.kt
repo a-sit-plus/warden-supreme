@@ -42,11 +42,12 @@ object RawIosAssertionExample {
         val validatedAttestationFromJson: ValidatedAttestation =
             json.decodeFromString(ValidatedAttestationSerializer, storedJson)
 
-        val assertionResultFromJson = /*(4)!*/makoto.ios.verifyAssertion(
+        val assertionResultFromJson = /*(4)!*/makoto.ios.validateAssertionOverChallenge(
             validatedAttestation = validatedAttestationFromJson,
             assertion = assertionFromDevice,
             expectedChallenge = expectedChallenge,
-            validCounters = /*(5)!*/(previousCounter - 1)..previousCounter
+            lastSeenCounter = /*(5)!*/previousCounter,
+            maxCounterAdvance = 1L
         )
 
         // ASN.1/DER persistence using CanonicalIosAttestation is also possible
@@ -54,11 +55,12 @@ object RawIosAssertionExample {
         val validatedAttestationFromDer =
             CanonicalIosAttestation.decodeFromDer(storedDer).toValidatedAttestation()
 
-        val assertionResultFromDer = makoto.ios.verifyAssertion(
+        val assertionResultFromDer = makoto.ios.validateAssertionOverChallenge(
             validatedAttestation = validatedAttestationFromDer,
             assertion = assertionFromDevice,
             expectedChallenge = expectedChallenge,
-            validCounters = (previousCounter - 1)..previousCounter
+            lastSeenCounter = previousCounter,
+            maxCounterAdvance = 1L
         )
         // --8<-- [end:ios-assertion-verification]
 

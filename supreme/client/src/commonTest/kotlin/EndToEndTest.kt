@@ -50,7 +50,7 @@ val EndToEndTest by matrixSuite {
             PlatformSigningProvider.deleteSigningKey(ALIAS)
             val client = AttestationClient(HttpClient(), FixedTimeClock(2025u,1u,10u))
 
-            val result = client.performAttestationFlow(ALIAS,Url(ENDPOINT_CHALLENGE))
+            val result = client.performAttestationFlow(ALIAS, Url(ENDPOINT_CHALLENGE)) { emptyList() }
             val clue =
                 if (result is AttestationResponse.Failure)
                     result.kind.name + ": " + (result.explanation ?: "FAIL")

@@ -3,6 +3,7 @@ package examples.docs.service.callbacks
 import at.asitplus.attestation.AttestationException
 import at.asitplus.attestation.IosAttestationException
 import at.asitplus.attestation.android.exceptions.AttestationValueException
+import at.asitplus.attestation.supreme.AttestationProof
 import at.asitplus.signum.indispensable.pki.CertificationRequest
 import examples.docs.config.minimal.verifier
 import java.util.logging.Level
@@ -16,7 +17,7 @@ private suspend fun foo() {
 
     // --8<-- [start:attestation-error-handling]
     val result = verifier.verifyAttestation(
-        csr = csr,
+        attestationProof = AttestationProof.Signed(csr),
         onAttestationError = { debugStatement ->
          /*(1)!*/logger.log(Level.WARNING, debugStatement.serializeCompact(), cause)
             when (cause) {

@@ -58,14 +58,14 @@ private suspend fun hashBindingFixture(
         signatureDigest = fakeAndroidSignerDigest,
     )
     val verifier = AttestationVerifier(
-        makoto = fixedMakoto(
+        configuration = fixedAndroidConfiguration(
             androidConfigForFake(
                 packageName = fakeAndroidPackage,
                 signatureDigest = fakeAndroidSignerDigest,
                 trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
-            )
+            ),
+            genericDeviceNameOID = genericDeviceNameOid,
         ),
-        genericDeviceNameOID = genericDeviceNameOid,
         nonceGenerator = suspend { nonce },
     )
     val challenge = verifier.issueChallenge(

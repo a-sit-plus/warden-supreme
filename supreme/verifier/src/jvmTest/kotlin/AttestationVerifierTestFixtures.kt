@@ -9,7 +9,6 @@ import at.asitplus.awesn1.serialization.encodeToTlv
 
 import at.asitplus.attestation.FixedTimeClock
 import at.asitplus.attestation.IosAttestationConfiguration
-import at.asitplus.attestation.Makoto
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.TrustedRoot
 import at.asitplus.attestation.data.FakeAttestations
@@ -21,6 +20,7 @@ import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.awesn1.Asn1String
+import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.jsonEncoded
 import at.asitplus.signum.indispensable.pki.CertificationRequest
@@ -110,37 +110,28 @@ internal val iosConfig = IosAttestationConfiguration(
     )
 )
 
-internal val makoto = Makoto(
-    androidAttestationConfiguration = androidConfig,
-    iosAttestationConfiguration = iosConfig,
-    clock = fixedClock,
+internal val verifierConfiguration = SupremeConfiguration(
+    android = androidConfig,
+    ios = iosConfig,
+    clock = SupremeConfiguration.Clock.from(fixedClock),
     verificationTimeOffset = verificationOffset,
 )
 
-internal fun verifierForNonce(nonce: ByteArray, challengeValidator: ChallengeValidator = InMemoryChallengeCache(
-    fixedClock,
-    -verificationOffset
-)): AttestationVerifier = AttestationVerifier(
-    makoto = makoto,
-    nonceGenerator = suspend { nonce },
-    challengeValidator = challengeValidator,
-)
+internal fun verifierForNonce(nonce: ByteArray): AttestationVerifier =
+    verifierForNonce(verifierConfiguration, nonce)
 
-internal fun verifierForNonce(
-    makoto: Makoto,
-    nonce: ByteArray,
-    challengeValidator: ChallengeValidator = InMemoryChallengeCache(
-        makoto.clock,
-        -makoto.verificationTimeOffset
-    ),
-): AttestationVerifier = AttestationVerifier(
-    makoto = makoto,
-    nonceGenerator = suspend { nonce },
-    challengeValidator = challengeValidator,
-)
+internal fun verifierForNonce(configuration: SupremeConfiguration, nonce: ByteArray): AttestationVerifier =
+    AttestationVerifier(configuration, nonceGenerator = { nonce })
 
-internal fun fixedMakoto(androidConfig: AndroidAttestationConfiguration): Makoto =
-    Makoto(androidConfig, clock = fixedClock, verificationTimeOffset = 0.seconds)
+internal fun fixedAndroidConfiguration(
+    android: AndroidAttestationConfiguration,
+    genericDeviceNameOID: ObjectIdentifier? = WardenDefaults.OIDs.DEVICE_NAME,
+): SupremeConfiguration = SupremeConfiguration(
+    android,
+    clock = SupremeConfiguration.Clock.from(fixedClock),
+    verificationTimeOffset = 0.seconds,
+    genericDeviceNameOID = genericDeviceNameOID,
+)
 
 internal fun loadResourceText(name: String): String =
     requireNotNull(Thread.currentThread().contextClassLoader.getResourceAsStream(name)) {
@@ -305,7 +296,7 @@ internal data class AndroidFixture(
     val fake: FakeAndroidAttestation,
 ) {
     fun verifier(config: AndroidAttestationConfiguration): AttestationVerifier =
-        verifierForNonce(fixedMakoto(config), nonce)
+        verifierForNonce(fixedAndroidConfiguration(config), nonce)
 
     suspend fun issueCsr(
         verifier: AttestationVerifier,

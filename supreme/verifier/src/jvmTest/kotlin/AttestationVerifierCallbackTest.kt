@@ -19,7 +19,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
         val csr: suspend AndroidFixture.(AttestationVerifier) -> CertificationRequest,
         val expected: AttestationResponse.Failure.Type,
         val expectedClass: Class<out PreAttestationError>,
-        val issuer: CertificateIssuer = { emptyList() },
+        val issuer: ProofToChain = { emptyList() },
         val extraAssert: (PreAttestationError) -> Unit = {},
     )
 
@@ -64,7 +64,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
             name = "reports attestation statement extraction failures via onPreAttestationError",
             csr = { verifier -> issueCsrWithoutAttestationProof(verifier) },
             expected = AttestationResponse.Failure.Type.CONTENT,
-            expectedClass = PreAttestationError.AttestationStatementExtraction::class.java,
+            expectedClass = PreAttestationError.AugmentedAttestationStatementExtraction::class.java,
         ),
         PreErrorCase(
             name = "reports operational errors via onPreAttestationError",
@@ -82,7 +82,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
 
         val preErrors = mutableListOf<PreAttestationError>()
         val response = verifier.verifyAttestation(
-            csr,
+            AttestationProof.Signed(csr),
             onPreAttestationError = {
                 preErrors += this
                 "pre"
@@ -108,7 +108,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
             val attErrors = mutableListOf<AttestationResult.Error>()
             val debugInfos = mutableListOf<WardenDebugAttestationStatement>()
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 onPreAttestationError = {
                     preErrors += this
                     "pre"
@@ -147,7 +147,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
         val attErrors = mutableListOf<AttestationResult.Error>()
         val debugInfos = mutableListOf<WardenDebugAttestationStatement>()
         val response = verifier.verifyAttestation(
-            csr,
+            AttestationProof.Signed(csr),
             onAttestationError = { debugInfo ->
                 attErrors += this
                 debugInfos += debugInfo

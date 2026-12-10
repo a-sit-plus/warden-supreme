@@ -25,7 +25,6 @@ val result = verifier.verifyAttestation(
     },
  /*(3)!*/onPreAttestationError = {
         when (this) {
-            is PreAttestationError.AttestationStatementExtraction -> TODO()
             is PreAttestationError.AugmentedAttestationStatementExtraction -> TODO()
             is PreAttestationError.ChallengeExtraction -> TODO()
             is PreAttestationError.ChallengeVerification -> TODO()

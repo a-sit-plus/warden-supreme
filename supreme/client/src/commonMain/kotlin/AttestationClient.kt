@@ -108,11 +108,6 @@ open class AttestationClient(
             )
         }.boundedPayload(maxAttestationPayloadBytes))
 
-
-    @Deprecated("To be removed in Warden Supreme 1.3. Use the overload taking AttestationProof", replaceWith = ReplaceWith("attest(AttestationProof.Signed(csr), destination)"))
-    @Throws(Throwable::class)
-    suspend fun attest(csr: CertificationRequest, destination: Url) =
-        attest(AttestationProof.Signed(csr), destination)
 }
 
 private suspend fun HttpResponse.boundedPayload(maxAttestationPayloadBytes: Int): String {
@@ -179,35 +174,6 @@ suspend fun AttestationClient.performAttestationFlow(
         toBeAttestedAttributes
     ).getOrThrow()
     return attest(proof, challenge.attestationEndpointUrl)
-}
-
-@Deprecated("To be removed in Warden Supreme 1.3. Use the overload accepting toBeAttestedAttributes")
-@Throws(Throwable::class)
-suspend fun AttestationClient.performAttestationFlow(
-    alias: String,
-    fetchChallengeEndpoint: Url,
-    authPromptMessage: String? = null,
-    authPromptCancelText: String? = null,
-    additionalCsrExtensions: List<CertificateExtension> = listOf(),
-    additionalCsrAttributes: List<CsrAttribute> = listOf(),
-): AttestationResponse {
-    val challenge = getChallenge(fetchChallengeEndpoint).getOrThrow()
-    require(challenge.toBeAttestedAttributes == null) {
-        "The deprecated CSR-only overload cannot attest additional attributes"
-    }
-    require(challenge.dataAuth == DataAuthentication.Signature) {
-        "The deprecated CSR-only overload requires signature data authentication"
-    }
-    return attest(
-        challenge.createAttestationProof(
-            alias,
-            authPromptMessage,
-            authPromptCancelText,
-            additionalCsrExtensions,
-            additionalCsrAttributes,
-        ) { emptyList() }.getOrThrow(),
-        challenge.attestationEndpointUrl,
-    )
 }
 
 /**
@@ -338,29 +304,6 @@ suspend fun AttestationChallenge.createAttestationProof(
             is DataAuthentication.Hash -> AttestationProof.Hashed(tbsCsr)
         }
     }
-}
-
-@Deprecated("To be removed in Warden Supreme 1.3. Use the overload accepting attestAttributes")
-suspend fun AttestationChallenge.createAttestationProof(
-    alias: String,
-    authPromptMessage: String? = null,
-    authPromptCancelText: String? = null,
-    additionalCsrExtensions: List<CertificateExtension> = listOf(),
-    additionalCsrAttributes: List<CsrAttribute> = listOf(),
-): KmmResult<CertificationRequest> = catching {
-    require(toBeAttestedAttributes == null) {
-        "The deprecated CSR-only overload cannot attest additional attributes"
-    }
-    require(dataAuth == DataAuthentication.Signature) {
-        "The deprecated CSR-only overload requires signature data authentication"
-    }
-    (createAttestationProof(
-        alias,
-        authPromptMessage,
-        authPromptCancelText,
-        additionalCsrExtensions,
-        additionalCsrAttributes,
-    ) { emptyList() }.getOrThrow() as AttestationProof.Signed).data
 }
 
 /**
