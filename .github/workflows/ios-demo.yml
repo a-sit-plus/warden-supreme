@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           submodules: recursive
+      - uses: ./.github/actions/checkout-signum
 
       - uses: actions/setup-java@v4
         with:
