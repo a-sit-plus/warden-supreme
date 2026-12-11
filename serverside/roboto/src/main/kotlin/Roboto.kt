@@ -5,13 +5,13 @@ import at.asitplus.KmmResult
 import at.asitplus.attestation.android.engine.AndroidAttestationEngine
 import at.asitplus.attestation.android.engine.RtgAttestationEngine
 import at.asitplus.attestation.android.engine.SupremeAttestationEngine
+import at.asitplus.attestation.android.engine.revocationCheckers
 import at.asitplus.attestation.android.exceptions.*
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.wardenVersion
 import at.asitplus.catching
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.toKmpCertificate
-import com.google.android.attestation.ParsedAttestationRecord
 import kotlinx.coroutines.runBlocking
 import java.security.cert.X509Certificate
 import java.util.*
@@ -71,17 +71,20 @@ constructor(
     }
 
 
+    // Shared by all engines, so that revocation list caches and HTTP clients exist only once.
+    private val revocationCheckers = attestationConfiguration.revocationCheckers()
+
     private val engines =
         mutableListOf<AndroidAttestationEngine<*, *>>().apply {
             if (!attestationConfiguration.disableHardwareAttestation) add(
                 if (attestationConfiguration.supremeParser)
-                    SupremeAttestationEngine.Hardware(attestationConfiguration, verifyChallenge)
-                else RtgAttestationEngine.Hardware(attestationConfiguration, verifyChallenge)
+                    SupremeAttestationEngine.Hardware(attestationConfiguration, verifyChallenge, revocationCheckers)
+                else RtgAttestationEngine.Hardware(attestationConfiguration, verifyChallenge, revocationCheckers)
             )
             if (attestationConfiguration.enableSoftwareAttestation) add(
                 if (attestationConfiguration.supremeParser)
-                    SupremeAttestationEngine.Software(attestationConfiguration, verifyChallenge)
-                else RtgAttestationEngine.Software(attestationConfiguration, verifyChallenge)
+                    SupremeAttestationEngine.Software(attestationConfiguration, verifyChallenge, revocationCheckers)
+                else RtgAttestationEngine.Software(attestationConfiguration, verifyChallenge, revocationCheckers)
             )
         }
 
@@ -102,6 +105,7 @@ constructor(
      *
      * into a serializable data structure for easy debugging
      */
+    @Suppress("DEPRECATION")
     @JvmName("collectDebugInfo")
     internal fun collectDebugInfoJ(
         certificates: List<X509Certificate>,
@@ -119,6 +123,7 @@ constructor(
      *
      * into a serializable data structure for easy debugging
      */
+    @Suppress("DEPRECATION")
     @JvmName("collectDebugInfo")
     internal fun collectDebugInfoJ(
         certificates: List<X509Certificate>,
@@ -134,6 +139,10 @@ constructor(
      *
      * into a serializable data structure for easy debugging
      */
+    @Deprecated(
+        "Use the overload taking a Signum CertificateChain.",
+        ReplaceWith("collectDebugInfo(certificates.map { it.toKmpCertificate() }, expectedChallenge, verificationDate)", "at.asitplus.signum.indispensable.toKmpCertificate"),
+    )
     @JvmName("collectDebugInfoSuspending")
     suspend fun collectDebugInfo(
         certificates: List<X509Certificate>,
@@ -166,6 +175,10 @@ constructor(
      * * CertificateInvalidException if certificates fail to verify
      *
      */
+    @Deprecated(
+        "Use the overload taking a Signum CertificateChain.",
+        ReplaceWith("verify(certificates.map { it.toKmpCertificate() }, verificationDate, expectedChallenge)", "at.asitplus.signum.indispensable.toKmpCertificate"),
+    )
     @Throws(AttestationValueException::class, CertificateInvalidException::class, RevocationException::class)
     suspend fun verify(
         certificates: List<X509Certificate>,
@@ -211,6 +224,7 @@ constructor(
     /**
      * Java-friendly version of [verify]
      */
+    @Suppress("DEPRECATION")
     @JvmName("verifyBlocking")
     @JvmOverloads
     @Throws(AttestationValueException::class, CertificateInvalidException::class, RevocationException::class)
@@ -224,6 +238,7 @@ constructor(
     /**
      * Java-friendly version of [collectDebugInfo]
      */
+    @Suppress("DEPRECATION")
     @JvmName("collectDebugInfoBlocking")
     @JvmOverloads
     internal fun collectDebugInfoBlocking(
@@ -236,6 +251,11 @@ constructor(
 /**
  * Blocking version of [Roboto.verifyAttestation]
  */
+@Deprecated(
+    "Use the overload taking a Signum CertificateChain.",
+    ReplaceWith("verifyBlocking(certificates.map { it.toKmpCertificate() }, verificationDate, expectedChallenge)", "at.asitplus.signum.indispensable.toKmpCertificate"),
+)
+@Suppress("DEPRECATION")
 @Throws(AttestationValueException::class, CertificateInvalidException::class, RevocationException::class)
 fun Roboto.verifyBlocking(
     certificates: List<X509Certificate>,
@@ -253,6 +273,11 @@ fun Roboto.verifyBlocking(
 /**
  * Blocking version of [Roboto.collectDebugInfo]
  */
+@Deprecated(
+    "Use the overload taking a Signum CertificateChain.",
+    ReplaceWith("collectDebugInfoBlocking(certificates.map { it.toKmpCertificate() }, expectedChallenge, verificationDate)", "at.asitplus.signum.indispensable.toKmpCertificate"),
+)
+@Suppress("DEPRECATION")
 fun Roboto.collectDebugInfoBlocking(
     certificates: List<X509Certificate>,
     expectedChallenge: ByteArray,
@@ -265,15 +290,3 @@ fun Roboto.collectDebugInfoBlocking(
     expectedChallenge: ByteArray,
     verificationDate: Instant = Clock.System.now(),
 ) = runBlocking { collectDebugInfo(certificates, expectedChallenge, verificationDate) }
-
-/**
- * Convenience helper to get a legacy [ParsedAttestationRecord] from a certificate chain.
- * Returns `null` if no record is present or parsing is impossible
- */
-@Deprecated("Use androidAttestationExtension on a Signum CertificateChain.")
-val List<X509Certificate>.parsedAttestationRecord: ParsedAttestationRecord?
-    get() = catching {
-        ParsedAttestationRecord.createParsedAttestationRecord(
-            this
-        )
-    }.getOrNull()

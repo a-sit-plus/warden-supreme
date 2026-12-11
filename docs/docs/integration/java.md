@@ -82,14 +82,17 @@ requires both policies, while the platform-specific constructors configure only 
 
 The most useful synchronous Java methods are:
 
-* `verifyKeyAttestation(Attestation, byte[])` for the unified key-attestation representation
-* `getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])` for a raw Android certificate chain
+* `verifyAttestedKeyBlocking(Attestation, byte[])` for the unified key-attestation representation
+* `getAndroid().verifyAttestedKeyBlocking(List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
 * `getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
 * `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
 
-The first method is named `verifyKeyAttestationBlocking` in Kotlin source, but Java sees
-`verifyKeyAttestation(...)` through `@JvmName`. Overloads accepting the legacy `List<byte[]>` proof format are deprecated
+Both return an `AttestationResult`; on success, `getAttestedPublicKey()` holds the bound Signum public key.
+`toJcaKeyAttestation()` converts a result into the legacy `KeyAttestation<java.security.PublicKey>`.
+The previous JCA-based methods (`verifyKeyAttestation(Attestation, byte[])` and
+`getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`) still work, but are deprecated and forward to
+the methods above. Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.
 
 ### _Warden roboto_

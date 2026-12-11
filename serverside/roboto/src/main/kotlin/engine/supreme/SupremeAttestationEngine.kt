@@ -15,18 +15,14 @@ import kotlin.time.Instant
  */
 sealed class SupremeAttestationEngine(
     attestationConfiguration: AndroidAttestationConfiguration,
-    verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean
-) : AndroidAttestationEngine<AttestationKeyDescription, AuthorizationList>(
-    attestationConfiguration,
-    verifyChallenge
-) {
-    override val certChainValidator = SupremeCertChainValidator(attestationConfiguration)
+    verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+    hardware: Boolean,
+    revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+) : AndroidAttestationEngine<AttestationKeyDescription, AuthorizationList>(attestationConfiguration, verifyChallenge, hardware) {
+    override val certChainValidator = SupremeCertChainValidator(attestationConfiguration, revocationCheckers)
 
     override val CertificateChain.attestationRecord: AttestationKeyDescription?
         get() = lastOrNull { it.hasAndroidKeyAttestationExtensionOid }?.androidAttestationExtension
-
-    override fun CertificateChain.selectAttestedApplication() =
-        selectAttestedApplication(attestationConfiguration.applications)
 
     override val AttestationKeyDescription.attestationSecLevel: SecurityLevel
         get() = attestationSecurityLevel
@@ -74,19 +70,25 @@ sealed class SupremeAttestationEngine(
         get() = attestationApplicationId?.getOrThrow()?.signatureDigests
 
 
-    class Hardware(
+    class Hardware internal constructor(
         attestationConfiguration: AndroidAttestationConfiguration,
         verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
-    ) : SupremeAttestationEngine(attestationConfiguration, verifyChallenge) {
-        override val type by lazy { HardwareEngine() }
-
+        revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+    ) : SupremeAttestationEngine(attestationConfiguration, verifyChallenge, hardware = true, revocationCheckers) {
+        constructor(
+            attestationConfiguration: AndroidAttestationConfiguration,
+            verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+        ) : this(attestationConfiguration, verifyChallenge, attestationConfiguration.revocationCheckers())
     }
 
-    class Software(
+    class Software internal constructor(
         attestationConfiguration: AndroidAttestationConfiguration,
-        verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean
-    ) : SupremeAttestationEngine(attestationConfiguration, verifyChallenge) {
-        override val type by lazy { SoftwareEngine() }
+        verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+        revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+    ) : SupremeAttestationEngine(attestationConfiguration, verifyChallenge, hardware = false, revocationCheckers) {
+        constructor(
+            attestationConfiguration: AndroidAttestationConfiguration,
+            verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+        ) : this(attestationConfiguration, verifyChallenge, attestationConfiguration.revocationCheckers())
     }
-
 }

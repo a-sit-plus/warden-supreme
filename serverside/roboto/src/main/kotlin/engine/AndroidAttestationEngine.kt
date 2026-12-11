@@ -22,16 +22,16 @@ import kotlin.time.Instant
 
 sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>, AuthList : AttestationExtension.AuthList>(
     protected val attestationConfiguration: AndroidAttestationConfiguration,
-    protected val verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean
+    protected val verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+    hardware: Boolean,
 ) {
     abstract val certChainValidator: CertChainValidator
-    val trustAnchors: Collection<TrustedRoot> by lazy { type.trustAnchors }
 
-    protected abstract val type: EngineType<AttRecord, AuthList>
+    protected val type: EngineType<AttRecord, AuthList> by lazy { if (hardware) HardwareEngine() else SoftwareEngine() }
+
+    val trustAnchors: Collection<TrustedRoot> get() = type.trustAnchors
 
     abstract val CertificateChain.attestationRecord: AttRecord?
-
-    protected abstract fun CertificateChain.selectAttestedApplication(): AndroidAttestationConfiguration.AppData?
 
     protected abstract val AttRecord.attestationSecLevel: SecurityLevel
     protected abstract val AttRecord.challenge: ByteArray
@@ -87,7 +87,7 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
         //because at this point, the certificate chain has not been validated, but we need the app to match against
         //configured trust anchors
         val attestedApp = try {
-            certificates.selectAttestedApplication()
+            certificates.selectAttestedApplication(attestationConfiguration.applications)
                 ?: throw IllegalArgumentException("No matching attested application")
         } catch (it: AttestationValueException) {
             throw it
@@ -101,12 +101,6 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
             )
         }
 
-        val overrides = attestedApp.trustedRootOverrides
-        @Suppress("DEPRECATION")
-        val thisAppsTrustAnchors = when (type) {
-            is AndroidAttestationEngine.HardwareEngine -> overrides?.hardware
-            is AndroidAttestationEngine.SoftwareEngine -> overrides?.software
-        } ?: attestedApp.deprecatedSecurityLevelUnawareTrustedRootOverrides ?: trustAnchors
         val rkpRequired =
             attestedApp.requireRemoteKeyProvisioningOverride ?: attestationConfiguration.requireRemoteKeyProvisioning
         val chainValidation = with(certChainValidator) {
@@ -140,14 +134,12 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
             expectedValue = expectedChallenge,
             actualValue = receivedChallenge
         )
-        parsedAttestationRecord.verifyAttestationTime(verificationDate)
-        with(certChainValidator) {
-            type.verifySecurityLevel(
-                with(type) { chainSecurityLevel.coerce() },
-                parsedAttestationRecord,
-                attestedApp.requireStrongBoxOverride
-            )
-        }
+        parsedAttestationRecord.verifyAttestationTime(actualVerificationDate)
+        type.verifySecurityLevel(
+            with(type) { chainSecurityLevel.coerce() },
+            parsedAttestationRecord,
+            attestedApp.requireStrongBoxOverride
+        )
 
         type.verifyBootStateAndSystemImage(
             parsedAttestationRecord,
@@ -216,8 +208,8 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
         }
     }
 
-    protected fun AttRecord.verifyAttestationTime(verificationDate: Instant) {
-        val checkTime = verificationDate + (attestationConfiguration.verificationSecondsOffset).seconds
+    /** @param checkTime the verification time, including the configured offset */
+    protected fun AttRecord.verifyAttestationTime(checkTime: Instant) {
         if (attestationConfiguration.attestationStatementValiditySeconds == null) return //no validity, no checks!
         val creationTime = createdAt ?: throw AttestationValueException(
             "Attestation statement creation time missing",
@@ -272,11 +264,8 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
                     expectedValue = it,
                     actualValue = fromRecord
                 )
-            }
 
-            (patchLevel ?: attestationConfiguration.patchLevel)?.let {
                 it.maxFuturePatchLevelMonths?.let { maxFuturePatchLevelMonths ->
-                    val fromRecord = operatingSystemPatchLevel
                     val currentYearMonth =
                         verificationDate.toLocalDateTime(TimeZone.UTC).let { YearMonth(it.year, it.month) }
                     val difference = fromRecord?.let { monthsBetween(currentYearMonth, it) }
