@@ -88,6 +88,14 @@ val SerializationRegressionTests by matrixSuite {
                 caName = "CN=Test Root",
             ),
             TrustedRootFixture(
+                "public key with RFC 1779 CA name",
+                yamlList(PUBLIC_KEY_PEM, "OID.2.5.4.5=1234, CN=Test Root"),
+                "[\"OID.2.5.4.5=1234, CN=Test Root\", $PUBLIC_KEY_JSON]",
+                TrustedRoot.PublicKey::class,
+                PUBLIC_KEY_PEM,
+                caName = "2.5.4.5=#130431323334,CN=Test Root",
+            ),
+            TrustedRootFixture(
                 "Android-specific public key",
                 yamlList(PUBLIC_KEY_PEM, "true"),
                 "[true, $PUBLIC_KEY_JSON]",

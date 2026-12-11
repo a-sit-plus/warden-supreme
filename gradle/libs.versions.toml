@@ -7,6 +7,9 @@ guava = "33.5.0-jre"
 autovalue = "1.11.0"
 signum = "4.0.0-alpha"
 supreme = "1.0.0-alpha"
+# Signum 4 requires KmmResult 2; the conventions plugin would otherwise default to 1.9.3, which breaks the
+# KmmResult export from the WardenSupreme XCFramework (export and link classpath must resolve the same version).
+kmmresult = "2.0.0"
 agp = "9.1.1"
 cbor = "0.9"
 gson = "2.13.2"

@@ -1,4 +1,5 @@
 import at.asitplus.gradle.exportXCFramework
+import at.asitplus.gradle.kmmresult
 import at.asitplus.gradle.ktor
 
 
@@ -26,6 +27,8 @@ kotlin {
 
         iosMain.dependencies {
             implementation(project(":supreme-client"))
+            // KmmResult 2 bundles SKIE Swift (SwiftResult.swift) referring to `KmmResult`, so it must be exported.
+            api(kmmresult())
             implementation(ktor("client-darwin"))
         }
     }
@@ -41,6 +44,6 @@ skie {
     }
 }
 
-exportXCFramework("WardenSupreme", transitiveExports = false, static = true) {
+exportXCFramework("WardenSupreme", transitiveExports = false, static = true, kmmresult()) {
 
 }
