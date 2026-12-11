@@ -184,7 +184,7 @@ object TrustedRootSerializer : KSerializer<TrustedRoot> {
             is TrustedRoot.Certificate -> value.value.asn1.toPem()
             is TrustedRoot.PublicKey -> value.value.asn1.toPem()
         }
-        val caName = (value as? TrustedRoot.PublicKey)?.caName?.toRfc2253String()
+        val caName = (value as? TrustedRoot.PublicKey)?.caName?.toString()
         val policy = value.androidValidityPolicy()
         if (caName == null && policy == null) {
             encoder.encodeString(pem)

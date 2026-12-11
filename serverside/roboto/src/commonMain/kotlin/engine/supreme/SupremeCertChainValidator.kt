@@ -91,7 +91,7 @@ class SupremeCertChainValidator : CertChainValidator {
 
     override fun CertificateChain.securityLevel(): AttestationKeyDescription.SecurityLevel? = when {
         isFactoryProvisioned() -> if (listOf(get(1), get(size - 2)).any {
-                it.tbsCertificate.subjectName.toRfc2253String().contains("strongbox", ignoreCase = true)
+                it.tbsCertificate.subjectName.toString().contains("strongbox", ignoreCase = true)
             }) AttestationKeyDescription.SecurityLevel.STRONGBOX else null
 
         isRemoteKeyProvisioned() -> when (get(1).tbsCertificate.subjectName.relativeDistinguishedNames
