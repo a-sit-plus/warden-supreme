@@ -3,6 +3,16 @@
 ## NEXT
 * Port to Signum 4 **THIS IS A BREAKING CHANGE THROUGHOUT THE PUBLIC API**
     * Unify API to only use Signum 4's datatypes, including certificate chain validator
+    * `AttestationService.verifyAttestedKey` and `android.verifyAttestedKey` are the new, Signum-based key attestation entry points.
+      Their `AttestationResult` carries the bound key in `attestedPublicKey`.
+      JCA-based `verifyKeyAttestation` variants are deprecated and forward to them (`AttestationResult.toJcaKeyAttestation()`)
+    * `CertChainValidator` is now an abstract class fixing the order of checks; `JvmCertChainValidator` and the new
+      `SupremeCertChainValidator` only provide signature, validity, path and security-level checks
+    * Revocation lists are loaded once per chain validation and revocation loaders are shared by all engines of a `Roboto` instance
+    * Deprecate Kotlin-facing JCA overloads in Roboto, the JCA RKP helpers, and the JCA constructors of Roboto's exceptions
+    * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
+      `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
+    * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
 * Add `info: MutableMap<String, Primitive>` to successful and failed `AttestationResponse` values.
     * Accepts ordinary Kotlin primitives, including `null`, numeric types, `Char`, and `ByteArray`.
       Empty maps are omitted from the wire and missing maps default to empty mutable maps.

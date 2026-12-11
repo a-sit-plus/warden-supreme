@@ -1,6 +1,7 @@
 package at.asitplus.attestation.android.engine
 
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
+import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.AttestationKeyDescription.SecurityLevel
 import at.asitplus.attestation.android.AuthorizationList.RootOfTrust.VerifiedBootState
 import at.asitplus.catchingUnwrapped
@@ -21,19 +22,15 @@ import kotlin.time.toKotlinInstant
  */
 sealed class RtgAttestationEngine(
     attestationConfiguration: AndroidAttestationConfiguration,
-    verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean
-) : AndroidAttestationEngine<ParsedAttestationRecord, AuthorizationList>(
-    attestationConfiguration,
-    verifyChallenge
-) {
+    verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+    hardware: Boolean,
+    revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+) : AndroidAttestationEngine<ParsedAttestationRecord, AuthorizationList>(attestationConfiguration, verifyChallenge, hardware) {
 
-    override val certChainValidator = JvmCertChainValidator(attestationConfiguration)
+    override val certChainValidator = JvmCertChainValidator(attestationConfiguration, revocationCheckers)
 
     override val CertificateChain.attestationRecord: ParsedAttestationRecord
         get() = ParsedAttestationRecord.createParsedAttestationRecord(map { it.toJcaCertificateBlocking() })
-
-    override fun CertificateChain.selectAttestedApplication() =
-        selectAttestedApplication(attestationConfiguration.applications)
 
     override val ParsedAttestationRecord.attestationSecLevel: SecurityLevel
         get() = attestationSecurityLevel().toSecurityLevel()
@@ -98,19 +95,25 @@ sealed class RtgAttestationEngine(
         get() = attestationApplicationId().get().signatureDigests().map { it.toByteArray() }.toSet()
 
 
-    class Hardware(
+    class Hardware internal constructor(
         attestationConfiguration: AndroidAttestationConfiguration,
         verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
-    ) : RtgAttestationEngine(attestationConfiguration, verifyChallenge) {
-        override val type by lazy { HardwareEngine() }
-
+        revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+    ) : RtgAttestationEngine(attestationConfiguration, verifyChallenge, hardware = true, revocationCheckers) {
+        constructor(
+            attestationConfiguration: AndroidAttestationConfiguration,
+            verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+        ) : this(attestationConfiguration, verifyChallenge, attestationConfiguration.revocationCheckers())
     }
 
-    class Software(
+    class Software internal constructor(
         attestationConfiguration: AndroidAttestationConfiguration,
-        verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean
-    ) : RtgAttestationEngine(attestationConfiguration, verifyChallenge) {
-
-        override val type by lazy { SoftwareEngine() }
+        verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+        revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+    ) : RtgAttestationEngine(attestationConfiguration, verifyChallenge, hardware = false, revocationCheckers) {
+        constructor(
+            attestationConfiguration: AndroidAttestationConfiguration,
+            verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean,
+        ) : this(attestationConfiguration, verifyChallenge, attestationConfiguration.revocationCheckers())
     }
 }

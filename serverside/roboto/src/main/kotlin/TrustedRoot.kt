@@ -80,12 +80,6 @@ sealed interface TrustedRoot {
         override val cryptoPublicKey: SignumPublicKey get() = value
 
         @Deprecated(
-            "Use cryptoPublicKey for Signum operations.",
-            ReplaceWith("cryptoPublicKey.toJcaPublicKey()", "at.asitplus.signum.indispensable.toJcaPublicKey"),
-        )
-        override val publicKey: java.security.PublicKey get() = value.toJcaPublicKey()
-
-        @Deprecated(
             "Use name for the Signum distinguished name.",
             ReplaceWith(
                 "name?.let { X500Principal(it.asn1.toDer()) }",
@@ -94,12 +88,6 @@ sealed interface TrustedRoot {
             ),
         )
         val caName: X500Principal? get() = name?.toX500Principal()
-
-        @Deprecated(
-            "Use anchor for Signum validation or convert it explicitly for JCA interoperability.",
-            ReplaceWith("anchor.toJcaTrustAnchor()", "at.asitplus.attestation.android.toJcaTrustAnchor"),
-        )
-        override val trustAnchor: TrustAnchor get() = anchor.toJcaTrustAnchor()
 
         override fun toString(): String = derEncoded.encodeBase64()
 
@@ -181,18 +169,6 @@ sealed interface TrustedRoot {
         )
         val certificate: java.security.cert.X509Certificate get() = value.toJcaCertificateBlocking()
 
-        @Deprecated(
-            "Use cryptoPublicKey for Signum operations.",
-            ReplaceWith("cryptoPublicKey.toJcaPublicKey()", "at.asitplus.signum.indispensable.toJcaPublicKey"),
-        )
-        override val publicKey: java.security.PublicKey get() = cryptoPublicKey.toJcaPublicKey()
-
-        @Deprecated(
-            "Use anchor for Signum validation or convert it explicitly for JCA interoperability.",
-            ReplaceWith("anchor.toJcaTrustAnchor()", "at.asitplus.attestation.android.toJcaTrustAnchor"),
-        )
-        override val trustAnchor: TrustAnchor get() = anchor.toJcaTrustAnchor()
-
         override fun toString(): String = Base64.encode(derEncoded)
 
         override fun equals(other: Any?): Boolean = this === other || other is Certificate &&
@@ -243,7 +219,7 @@ sealed interface TrustedRoot {
         "Use cryptoPublicKey for Signum operations.",
         ReplaceWith("cryptoPublicKey.toJcaPublicKey()", "at.asitplus.signum.indispensable.toJcaPublicKey"),
     )
-    val publicKey: java.security.PublicKey
+    val publicKey: java.security.PublicKey get() = cryptoPublicKey.toJcaPublicKey()
 
     val derEncoded: ByteArray
         get() = when (this) {
@@ -255,7 +231,7 @@ sealed interface TrustedRoot {
         "Use anchor for Signum validation or convert it explicitly for JCA interoperability.",
         ReplaceWith("anchor.toJcaTrustAnchor()", "at.asitplus.attestation.android.toJcaTrustAnchor"),
     )
-    val trustAnchor: TrustAnchor
+    val trustAnchor: TrustAnchor get() = anchor.toJcaTrustAnchor()
 
     companion object {
         @JvmStatic
@@ -304,7 +280,7 @@ internal fun SignumTrustAnchor.toJcaTrustAnchor(issuerForUnnamedKey: X500Princip
     is SignumTrustAnchor.Certificate -> TrustAnchor(cert.toJcaCertificateBlocking(), null)
     is SignumTrustAnchor.PublicKey -> TrustAnchor(
         principal?.toX500Principal() ?: issuerForUnnamedKey
-            ?: X500Principal("CN=" + MessageDigest.getInstance("SHA-256").digest(publicKey.asn1.toDer())),
+            ?: X500Principal("CN=" + MessageDigest.getInstance("SHA-256").digest(publicKey.asn1.toDer()).toHexString()),
         publicKey.toJcaPublicKey(),
         null,
     )
@@ -395,33 +371,23 @@ object TrustedRootSerializer : KSerializer<TrustedRoot> {
         }
 
         require(values.isNotEmpty()) { "Trust root list must not be empty" }
-        val policies = values.filter { (value, isBoolean) -> isBoolean || value == "true" || value == "false" }
+        val (policies, strings) = values.partition { (value, isBoolean) -> isBoolean || value == "true" || value == "false" }
+            .let { (policies, strings) -> policies.map { it.first } to strings.map { it.first } }
         require(policies.size <= 1) { "Trust root may contain at most one validity policy" }
-        val policy = policies.singleOrNull()?.first?.toBooleanStrictOrNull()
+        val policy = policies.singleOrNull()?.toBooleanStrictOrNull()
         require(policy != null || policies.isEmpty()) { "Trust root validity policy must be a boolean" }
-        val strings =
-            values.filterNot { (value, isBoolean) -> isBoolean || value == "true" || value == "false" }.map { it.first }
         require(strings.isNotEmpty()) { "Trust root is missing its PEM value" }
 
-        val publicKey = strings.firstNotNullOfOrNull { pem ->
-            catchingUnwrapped {
-                SignumPublicKey.fromAsn1(pem)
-            }.getOrNull()
-        }
-        if (publicKey != null) {
-            val caNames = strings.filter { pem ->
-                catchingUnwrapped { SignumPublicKey.fromAsn1(pem) }.isFailure
-            }
+        val (publicKeys, others) = strings.map { it to catchingUnwrapped { SignumPublicKey.fromAsn1(it) }.getOrNull() }
+            .partition { it.second != null }
+        publicKeys.firstOrNull()?.second?.let { publicKey ->
+            val caNames = others.map { it.first }
             require(caNames.size <= 1) { "Public-key trust root may contain at most one CA name" }
             return if (policy == null) TrustedRoot.PublicKey(publicKey, caNames.singleOrNull()?.let(Name::fromString))
             else TrustedRoot.PublicKey(publicKey, caNames.singleOrNull()?.let(Name::fromString), policy)
         }
 
-        val certificates = strings.mapNotNull { pem ->
-            catchingUnwrapped {
-                SignumCertificate.fromAsn1(pem)
-            }.getOrNull()
-        }
+        val certificates = strings.mapNotNull { pem -> catchingUnwrapped { SignumCertificate.fromAsn1(pem) }.getOrNull() }
         require(certificates.size == 1 && strings.size == 1) { "Certificate trust root must contain exactly one PEM certificate" }
         return if (policy == null) TrustedRoot.Certificate(certificates.single())
         else TrustedRoot.Certificate(certificates.single(), policy)

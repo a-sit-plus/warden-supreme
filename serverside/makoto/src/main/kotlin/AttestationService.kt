@@ -2,12 +2,6 @@
 
 package at.asitplus.attestation
 
-import at.asitplus.signum.Signum
-import kotlinx.serialization.encodeToByteArray
-
-import at.asitplus.signum.indispensable.sign.*
-
-import at.asitplus.attestation.AttestationException
 import at.asitplus.attestation.Makoto.Companion.assertionReader
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
@@ -15,8 +9,7 @@ import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.pki.CertificateChain
-import at.asitplus.signum.indispensable.toJcaCertificateBlocking
-import at.asitplus.signum.indispensable.toPublicKey
+import at.asitplus.signum.indispensable.toKmpCertificate
 import ch.veehait.devicecheck.appattest.assertion.Assertion
 import ch.veehait.devicecheck.appattest.assertion.AssertionChallengeValidator
 import ch.veehait.devicecheck.appattest.attestation.ValidatedAttestation
@@ -40,13 +33,7 @@ abstract class AttestationService {
         runBlocking { verifyAttestedKey(attestationProof, challenge) }
 
     /** Verifies the proof and sets [AttestationResult.attestedPublicKey] on success. */
-    suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
-        doVerifyAttestedKey(attestationProof, challenge)
-
-    protected open suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
-        doVerifyKeyAttestation(attestationProof, challenge).let {
-            it.details.withAttestedPublicKey(it.attestedPublicKey?.toPublicKey())
-        }
+    abstract suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult
 
     @Deprecated(
         "Use verifyAttestedKeyBlocking for a Signum public key.",
@@ -54,7 +41,7 @@ abstract class AttestationService {
     )
     @JvmName("verifyKeyAttestation")
     fun verifyKeyAttestationBlocking(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<PublicKey> =
-        runBlocking { doVerifyKeyAttestation(attestationProof, challenge) }
+        verifyAttestedKeyBlocking(attestationProof, challenge).toJcaKeyAttestation()
 
     @Deprecated(
         "Use verifyAttestedKey for a Signum public key.",
@@ -62,12 +49,7 @@ abstract class AttestationService {
     )
     @JvmName("verifyKeyAttestationSuspending")
     suspend fun verifyKeyAttestation(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<PublicKey> =
-        doVerifyKeyAttestation(attestationProof, challenge)
-
-    protected abstract suspend fun doVerifyKeyAttestation(
-        attestationProof: Attestation,
-        challenge: ByteArray
-    ): KeyAttestation<PublicKey>
+        verifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()
 
     /**
      * Verifies key attestation for both Android and Apple devices.
@@ -180,11 +162,6 @@ abstract class AttestationService {
         //can never be reached
         throw logicalError(keyToBeAttested, attestationProof, expectedChallenge)
     }
-
-    private fun <T : PublicKey> T.toLogString(): String? = encoded.encodeBase64()
-
-    private fun <T : PublicKey> AttestationException.Content.toAttestationError(it: String): KeyAttestation<T> =
-        KeyAttestation(null, AttestationResult.Error(it, this))
 
 
     /** Same as [verifyKeyAttestation], but taking an encoded (either ANSI X9.63 or DER) publix key as a byte array
@@ -336,11 +313,8 @@ abstract class AttestationService {
     abstract val android: Android
 
     interface Android {
-        @Suppress("DEPRECATION")
-        suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult =
-            verifyKeyAttestation(certificates.map { it.toJcaCertificateBlocking() }, expectedChallenge).let {
-                it.details.withAttestedPublicKey(it.attestedPublicKey?.toPublicKey())
-            }
+        /** Verifies the attestation certificate chain and sets [AttestationResult.attestedPublicKey] to the leaf's key on success. */
+        suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult
 
         fun verifyAttestedKeyBlocking(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult =
             runBlocking { verifyAttestedKey(certificates, expectedChallenge) }
@@ -354,7 +328,16 @@ abstract class AttestationService {
         suspend fun verifyKeyAttestation(
             attestationCerts: List<X509Certificate>,
             expectedChallenge: ByteArray
-        ): KeyAttestation<PublicKey>
+        ): KeyAttestation<PublicKey> =
+            catchingUnwrapped { attestationCerts.map { it.toKmpCertificate() } }.fold(
+                onSuccess = {
+                    // hand back the caller's own leaf key object, as before
+                    verifyAttestedKey(it, expectedChallenge).toJcaKeyAttestation().let { result ->
+                        if (result.isSuccess) KeyAttestation(attestationCerts.first().publicKey, result.details) else result
+                    }
+                },
+                onFailure = { KeyAttestation(null, it.toAttestationResultError()) },
+            )
 
         /**
          * convenience method for [verifyKeyAttestation] specific to Android. Attests the public key contained in the leaf
@@ -413,22 +396,16 @@ object NoopAttestationService : AttestationService() {
     else onError(details as AttestationResult.Error)
 
     @DisabledAttestation
-    override suspend fun doVerifyKeyAttestation(
-        attestationProof: Attestation,
-        challenge: ByteArray
-    ): KeyAttestation<PublicKey> = doVerifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()
-
-    @DisabledAttestation
-    override suspend fun doVerifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
+    override suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         when (attestationProof) {
             is IosHomebrewAttestation -> attestationProof.parsedClientData.publicKey.let { key ->
-                AttestationResult.IOS.NOOP(key.asn1.toDer()).withAttestedPublicKey(key)
+                AttestationResult.IOS.NOOP(key.asn1.toDer(), key)
             }
 
             is AndroidKeystoreAttestation -> AttestationResult.Android.NOOP(
                 attestationProof.certificateChain,
-                javaCertificates = null,
-            ).withAttestedPublicKey(attestationProof.certificateChain.first().publicKey)
+                attestationProof.certificateChain.first().publicKey,
+            )
 
             else -> AttestationResult.Error(
                 explanation = "Unsupported attestation proof type",
@@ -512,19 +489,7 @@ object NoopAttestationService : AttestationService() {
         get() = object : Android {
             @DisabledAttestation
             override suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray) =
-                doVerifyAttestedKey(AndroidKeystoreAttestation(certificates), expectedChallenge)
-
-            @DisabledAttestation
-            @Suppress("OVERRIDE_DEPRECATION")
-            override suspend fun verifyKeyAttestation(
-                attestationCerts: List<X509Certificate>,
-                expectedChallenge: ByteArray
-            ): KeyAttestation<PublicKey> = KeyAttestation(
-                attestationCerts.first().publicKey, verifyAttestation(
-                    attestationCerts.map { it.encoded },
-                    expectedChallenge,
-                )
-            )
+                this@NoopAttestationService.verifyAttestedKey(AndroidKeystoreAttestation(certificates), expectedChallenge)
         }
 
 }

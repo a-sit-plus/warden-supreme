@@ -15,19 +15,6 @@ val java.security.cert.X509Certificate.androidAttestationExtension: AttestationK
         null
     }
 
-@Deprecated(
-    "Use androidAttestationExtension on a Signum CertificateChain.",
-    level = DeprecationLevel.ERROR,
-)
-val List<java.security.cert.X509Certificate>.androidAttestationExtension: AttestationKeyDescription?
-    get() = catchingUnwrapped {
-        map { it.toKmpCertificate() }.let {
-            if (it.size != this.size) null else it.androidAttestationExtension
-        }
-    }.getOrElse {
-        null
-    }
-
 val java.security.cert.X509Certificate.hasAndroidKeyAttestationExtensionOid: Boolean
     get() = nonCriticalExtensionOIDs?.contains(AttestationKeyDescription.oid.toString()) == true
 
