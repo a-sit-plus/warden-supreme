@@ -1,5 +1,6 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.catchingUnwrapped
 import co.nstant.`in`.cbor.CborDecoder
@@ -28,9 +29,11 @@ fun CertificateChain.getNumberOfRemotelyProvisionedCertificates(): Int? = catchi
 }.getOrNull()
 
 @JvmName("isRemotelyProvisioned")
-fun CertificateChain.isRemoteKeyProvisioned(): Boolean {
-    if (size < 2) return false
-    val attributes = get(size - 2).tbsCertificate.subjectName.relativeDistinguishedNames
+fun CertificateChain.isRemoteKeyProvisioned(): Boolean = size >= 2 && get(size - 2).isRkpIntermediate()
+
+/** Whether this is the RKP intermediate (`CN=Droid CA2, O=Google LLC`) that sits directly below the root of RKP chains. */
+internal fun Certificate.isRkpIntermediate(): Boolean {
+    val attributes = tbsCertificate.subjectName.relativeDistinguishedNames
         .flatMap { it.attrsAndValues }
         .filter { it.oid == AttributeTypeAndValue.OID.commonName || it.oid == AttributeTypeAndValue.OID.organizationName }
         .associate { it.oid to it.asn1.toRepresentation().value.asPrimitive().decodeToString() }

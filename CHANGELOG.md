@@ -4,8 +4,9 @@
 * Port to Signum 4 **THIS IS A BREAKING CHANGE THROUGHOUT THE PUBLIC API**
     * Unify API to only use Signum 4's datatypes, including certificate chain validator
     * `AttestationService.verifyAttestedKey` and `android.verifyAttestedKey` are the new, Signum-based key attestation entry points.
-      Non-error results (`AttestationResult.Kind`, i.e. `Android` and `IOS`) carry the bound key in `attestedPublicKey`; `Error` has none.
-      JCA-based `verifyKeyAttestation` variants are deprecated and forward to them (`AttestationResult.toJcaKeyAttestation()`)
+      They return `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`; `KeyAttestation`'s type parameter is no longer bound to
+      `java.security.PublicKey` (binary-incompatible). `AttestationResult` carries no key.
+      JCA-based `verifyKeyAttestation` variants are deprecated and forward to them (`KeyAttestation.toJcaKeyAttestation()`)
     * `CertChainValidator` is now an abstract class fixing the order of checks; `JvmCertChainValidator` and the new
       `SupremeCertChainValidator` only provide signature, validity, path and security-level checks
     * Revocation lists are loaded once per chain validation and revocation loaders are shared by all engines of a `Roboto` instance

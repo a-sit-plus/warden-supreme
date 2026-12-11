@@ -136,7 +136,6 @@ val GeneratedAttestationTests by matrixSuite {
         val result = attestationService.verifyAttestation(attestationProof = attestationProof.map { it.encoded }, challenge)
             .shouldBeInstanceOf<AttestationResult.Android.Verified>()
         result.attestationCertificateClosestToRoot shouldBe attestationProof.first()
-        result.attestedPublicKey shouldBe null
 
         val dbg = attestationService.collectDebugInfo(attestationProof.map { it.encoded }, challenge).serialize()
 
@@ -147,8 +146,8 @@ val GeneratedAttestationTests by matrixSuite {
     "typed verification retains the supplied Signum chain and supports the JCA result" {
         val proof = attestationProof.toAndroidKeystoreAttestation()
         val result = attestationService.verifyAttestedKey(proof, challenge)
-        val verified = result.shouldBeInstanceOf<AttestationResult.Android.Verified>()
-        verified.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
+        result.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
+        val verified = result.details.shouldBeInstanceOf<AttestationResult.Android.Verified>()
         (verified.certificateChain === proof.certificateChain) shouldBe true
 
         @Suppress("DEPRECATION")
@@ -160,10 +159,8 @@ val GeneratedAttestationTests by matrixSuite {
 
         val statement = WardenDebugAttestationStatement.deserialize(attestationService.collectDebugInfo(proof, challenge).serialize())
         val replay = statement.replayAttestedKey()
-        replay.shouldBeInstanceOf<AttestationResult.Android.Verified>().apply {
-            attestedPublicKey shouldBe verified.attestedPublicKey
-            certificateChain shouldBe proof.certificateChain
-        }
+        replay shouldBe result
+        replay.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().certificateChain shouldBe proof.certificateChain
     }
 
     "legacy JCA Android entry point forwards to the Signum one" {
@@ -173,7 +170,6 @@ val GeneratedAttestationTests by matrixSuite {
         legacy.details shouldBe AttestationResult.Android.Verified.fromCertificateChain(
             attestationProof.toAndroidKeystoreAttestation().certificateChain
         )
-        legacy.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().attestedPublicKey shouldBe attestationProof.toAndroidKeystoreAttestation().certificateChain.first().publicKey
     }
 
     "Android result surfaces attestation certificate closest to root" {
@@ -210,7 +206,8 @@ val GeneratedAttestationTests by matrixSuite {
             challenge
         )
 
-        result.shouldBeInstanceOf<AttestationResult.Error>()
+        result.attestedPublicKey shouldBe null
+        result.details.shouldBeInstanceOf<AttestationResult.Error>()
         result.toJcaKeyAttestation().isSuccess shouldBe false
     }
 

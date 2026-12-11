@@ -88,8 +88,11 @@ The most useful synchronous Java methods are:
 * `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
 
-Both return an `AttestationResult`; on success it is an `AttestationResult.Kind` (`Android` or `IOS`), whose `getAttestedPublicKey()` holds the bound Signum public key. `AttestationResult.Error` carries no key.
-`toJcaKeyAttestation()` converts a result into the legacy `KeyAttestation<java.security.PublicKey>`.
+The two `verifyAttestedKeyBlocking` methods return a `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`:
+on success, `getAttestedPublicKey()` holds the attested Signum public key, and `getDetails()` holds the `AttestationResult`.
+On failure, the key is `null` and `getDetails()` is an `AttestationResult.Error`. The iOS methods return an `AttestationResult`.
+`AttestationResultKt.toJcaKeyAttestation(keyAttestation)` converts a Signum key attestation into the legacy
+`KeyAttestation<java.security.PublicKey>`.
 The previous JCA-based methods (`verifyKeyAttestation(Attestation, byte[])` and
 `getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`) still work, but are deprecated and forward to
 the methods above. Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well

@@ -274,7 +274,7 @@ class CollectorStore(private val dir: File) : AutoCloseable {
                     json.decodeFromString<CollectedRecord>(File(recordDir, "record.json").readText())
                 }.getOrNull()
                 val statement = WardenDebugAttestationStatement.deserialize(statementFile.readText())
-                val replayResult = statement.replayAttestedKey()
+                val replayResult = statement.replayAttestedKey().details
                 val verified = replayResult is AttestationResult.Verified
                 val result = if (verified) "Verified"
                 else "TRUST: ${(replayResult as AttestationResult.Error).explanation}"

@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.ConfigWithList
@@ -124,7 +125,7 @@ internal constructor(
         createWarden().verifyAttestation(genericAttestationProof!!, challenge!!, clientData)
 
     /** Replays a recorded [Attestation] and includes the attested Signum public key on success. */
-    suspend fun replayAttestedKey(): AttestationResult {
+    suspend fun replayAttestedKey(): KeyAttestation<SignumPublicKey> {
         val proof = requireNotNull(keyAttestation) { "Debug statement does not contain a typed attestation proof" }
         val expectedChallenge = requireNotNull(challenge) { "Debug statement does not contain a challenge" }
         return createWarden().verifyAttestedKey(proof, expectedChallenge)
