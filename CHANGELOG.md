@@ -89,6 +89,7 @@
 * Add Collector APIs to query to statements within a timeframe
 * Enforce Android security-level consistency between the certificate chain and both signed fields. TEE claims on StrongBox chains require opt-in.
 * Split Android app `trustedRootOverrides` into `hardware` and `software`. Nonempty legacy lists require a single enabled engine.
+* AGP 9.5.3
 
 ## 1.2.0
 * **Add iOS (Swift) Client**
