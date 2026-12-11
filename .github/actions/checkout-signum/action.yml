@@ -6,7 +6,7 @@ runs:
     - name: Fetch Signum
       shell: bash
       env:
-        SIGNUM_REF: 630ab8e46c85539c05b5711f0dd2dbc45b4d54b8
+        SIGNUM_REF: a99f30fc951a870ef1a992d49c2372e0a2a1d97e
         GIT_TERMINAL_PROMPT: '0'
       run: |
         signum_dir="$GITHUB_WORKSPACE/../signum"
