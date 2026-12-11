@@ -495,10 +495,12 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
                 actualValue = attestationLevel,
             )
 
-            val overclaims = attestationLevel.intValue > securityLevelFromChain.intValue
-            val underclaims = attestationLevel.intValue < securityLevelFromChain.intValue &&
-                attestationLevel == SecurityLevel.TRUSTED_ENVIRONMENT &&
-                !attestationConfiguration.allowTeeSecurityLevelForStrongbox
+            //@formatter:off
+            val overclaims  = attestationLevel.intValue >  securityLevelFromChain.intValue
+            val underclaims = attestationLevel.intValue <  securityLevelFromChain.intValue && /*↓↓ set underclaims to false, if this property is true ↓↓*/
+   /* never go below TEE → */ attestationLevel == SecurityLevel.TRUSTED_ENVIRONMENT        && !attestationConfiguration.allowTeeSecurityLevelForStrongbox
+            //@formatter:on
+
             if (overclaims || underclaims) throw AttestationValueException(
                 message = "Attestation security level $attestationLevel does not match security level $securityLevelFromChain inferred from certificate chain",
                 reason = AttestationValueException.Reason.SEC_LEVEL,

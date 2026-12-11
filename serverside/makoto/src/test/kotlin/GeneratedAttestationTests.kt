@@ -147,8 +147,8 @@ val GeneratedAttestationTests by matrixSuite {
     "typed verification retains the supplied Signum chain and supports the JCA result" {
         val proof = attestationProof.toAndroidKeystoreAttestation()
         val result = attestationService.verifyAttestedKey(proof, challenge)
-        result.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
         val verified = result.shouldBeInstanceOf<AttestationResult.Android.Verified>()
+        verified.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
         (verified.certificateChain === proof.certificateChain) shouldBe true
 
         @Suppress("DEPRECATION")
@@ -160,8 +160,10 @@ val GeneratedAttestationTests by matrixSuite {
 
         val statement = WardenDebugAttestationStatement.deserialize(attestationService.collectDebugInfo(proof, challenge).serialize())
         val replay = statement.replayAttestedKey()
-        replay.attestedPublicKey shouldBe result.attestedPublicKey
-        replay.shouldBeInstanceOf<AttestationResult.Android.Verified>().certificateChain shouldBe proof.certificateChain
+        replay.shouldBeInstanceOf<AttestationResult.Android.Verified>().apply {
+            attestedPublicKey shouldBe verified.attestedPublicKey
+            certificateChain shouldBe proof.certificateChain
+        }
     }
 
     "legacy JCA Android entry point forwards to the Signum one" {
@@ -171,7 +173,7 @@ val GeneratedAttestationTests by matrixSuite {
         legacy.details shouldBe AttestationResult.Android.Verified.fromCertificateChain(
             attestationProof.toAndroidKeystoreAttestation().certificateChain
         )
-        legacy.details.attestedPublicKey shouldBe attestationProof.toAndroidKeystoreAttestation().certificateChain.first().publicKey
+        legacy.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().attestedPublicKey shouldBe attestationProof.toAndroidKeystoreAttestation().certificateChain.first().publicKey
     }
 
     "Android result surfaces attestation certificate closest to root" {
@@ -208,7 +210,6 @@ val GeneratedAttestationTests by matrixSuite {
             challenge
         )
 
-        result.attestedPublicKey shouldBe null
         result.shouldBeInstanceOf<AttestationResult.Error>()
         result.toJcaKeyAttestation().isSuccess shouldBe false
     }

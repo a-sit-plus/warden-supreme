@@ -32,7 +32,7 @@ abstract class AttestationService {
     fun verifyAttestedKeyBlocking(attestationProof: Attestation, challenge: ByteArray): AttestationResult =
         runBlocking { verifyAttestedKey(attestationProof, challenge) }
 
-    /** Verifies the proof and sets [AttestationResult.attestedPublicKey] on success. */
+    /** Verifies the proof and sets [AttestationResult.Kind.attestedPublicKey] on success. */
     abstract suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): AttestationResult
 
     @Deprecated(
@@ -313,7 +313,7 @@ abstract class AttestationService {
     abstract val android: Android
 
     interface Android {
-        /** Verifies the attestation certificate chain and sets [AttestationResult.attestedPublicKey] to the leaf's key on success. */
+        /** Verifies the attestation certificate chain and sets [AttestationResult.Kind.attestedPublicKey] to the leaf's key on success. */
         suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult
 
         fun verifyAttestedKeyBlocking(certificates: CertificateChain, expectedChallenge: ByteArray): AttestationResult =

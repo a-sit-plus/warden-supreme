@@ -7,6 +7,7 @@ import at.asitplus.catching
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.validate.AnchoredCertificateChain
 import at.asitplus.signum.indispensable.toJcaCertificateBlocking
 import at.asitplus.signum.indispensable.toJcaPublicKey
 import at.asitplus.signum.indispensable.toKmpCertificate
@@ -57,8 +58,9 @@ class JvmCertChainValidator : CertChainValidator {
         toJcaCertificateBlocking().verify(issuerKey.toJcaPublicKey())
 
     /** Double-checks against Google's validator to rule out manipulations of the certificate chain. */
-    override fun CertificateChain.validatePath(trustedRoot: TrustedRoot, date: Instant, enforceValidity: Boolean) {
-        val chain = map { it.toJcaCertificateBlocking() }
+    override fun AnchoredCertificateChain.validatePath(date: Instant, enforceValidity: Boolean) {
+        // Google's validator expects the leaf-first chain including the root.
+        val chain = validationPath.toList().asReversed().map { it.toJcaCertificateBlocking() }
         // The KeyAttestation validator always checks validity. Hand it certificates without validity periods wherever
         // the resolved policy disabled validity checks.
         val pkixChain = chain.mapIndexed { i, certificate ->
@@ -67,7 +69,7 @@ class JvmCertChainValidator : CertChainValidator {
         }
         keyAttestationCertPathValidator.validate(
             KeyAttestationCertPath(pkixChain),
-            PKIXParameters(setOf(trustedRoot.anchor.toJcaTrustAnchor(chain.last().issuerX500Principal))).apply {
+            PKIXParameters(setOf(trustAnchor.toJcaTrustAnchor(chain.last().issuerX500Principal))).apply {
                 this.date = Date(date.toEpochMilliseconds())
                 // revocation is checked against Google's revocation list as per the official documentation
                 isRevocationEnabled = false
