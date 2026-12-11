@@ -4,7 +4,7 @@ import at.asitplus.attestation.android.engine.CertChainValidator
 import at.asitplus.signum.indispensable.toKmpCertificate
 import kotlin.time.toKotlinInstant
 import at.asitplus.attestation.android.AttestationKeyDescription.SecurityLevel as AttestationSecurityLevel
-import at.asitplus.attestation.android.engine.JvmCertChainValidator
+import at.asitplus.attestation.android.engine.JcaCertChainValidator
 import at.asitplus.attestation.android.engine.SupremeCertChainValidator
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException
@@ -84,7 +84,7 @@ val CertChainValidatorContractTest by matrixSuite {
                     certificateIndex = chain.lastIndex), roots = emptySet(), date = date))
         }
         add(ChainCase("reject default software root when not trusted",
-            listOf(root.reissue(factory.rootKey, publicKey = GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.first().publicKey)),
+            listOf(root.reissue(factory.rootKey, publicKey = GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.first().jcaPublicKey)),
             ChainOutcome(failure = CertificateInvalidException.OtherMatchingRoot::class, reason = "TRUST", certificateIndex = 0),
             roots = emptySet()))
 
@@ -245,7 +245,7 @@ val CertChainValidatorContractTest by matrixSuite {
     data("chain validation contract", cases, nameFn = { it.name }) test { case ->
         val configuration = case.configuration()
         assertChainValidatorContract(case,
-            JvmCertChainValidator(configuration),
+            JcaCertChainValidator(configuration),
             SupremeCertChainValidator(configuration),
         )
     }

@@ -27,7 +27,7 @@ sealed class RtgAttestationEngine(
     revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
 ) : AndroidAttestationEngine<ParsedAttestationRecord, AuthorizationList>(attestationConfiguration, verifyChallenge, hardware) {
 
-    override val certChainValidator = JvmCertChainValidator(attestationConfiguration, revocationCheckers)
+    override val certChainValidator = JcaCertChainValidator(attestationConfiguration, revocationCheckers)
 
     override val CertificateChain.attestationRecord: ParsedAttestationRecord
         get() = ParsedAttestationRecord.createParsedAttestationRecord(map { it.toJcaCertificateBlocking() })

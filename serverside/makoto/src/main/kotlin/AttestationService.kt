@@ -32,27 +32,44 @@ abstract class AttestationService {
         clientData: ByteArray? = null
     ): AttestationResult
 
-    fun verifyAttestedKeyBlocking(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<SignumPublicKey> =
-        runBlocking { verifyAttestedKey(attestationProof, challenge) }
+    /**
+     * Blocking variant of [verifyKeyAttestation].
+     *
+     * JCA types are second-class: the deprecated variant returning a JCA public key takes the challenge first,
+     * i.e. `verifyKeyAttestationBlocking(challenge, proof)`.
+     */
+    @JvmName("verifyKeyAttestation")
+    fun verifyKeyAttestationBlocking(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<SignumPublicKey> =
+        runBlocking { verifyKeyAttestation(attestationProof, challenge) }
 
-    /** Verifies the proof; on success, [KeyAttestation.attestedPublicKey] holds the attested Signum public key. */
-    abstract suspend fun verifyAttestedKey(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<SignumPublicKey>
+    /**
+     * Verifies key attestation of a typed [attestationProof] against [challenge].
+     * On success, [KeyAttestation.attestedPublicKey] holds the attested Signum public key;
+     * on failure, it is null and [KeyAttestation.details] is an [AttestationResult.Error].
+     * Use [toJcaKeyAttestation] to convert the result to a JCA public key.
+     *
+     * JCA types are second-class: the deprecated variant returning a JCA public key takes the challenge first,
+     * i.e. `verifyKeyAttestation(challenge, proof)`.
+     */
+    abstract suspend fun verifyKeyAttestation(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<SignumPublicKey>
 
+    /** JCA variant of [verifyKeyAttestationBlocking]. JCA types are second-class, so this takes the challenge first. */
     @Deprecated(
-        "Use verifyAttestedKeyBlocking for a Signum public key.",
-        ReplaceWith("verifyAttestedKeyBlocking(attestationProof, challenge).toJcaKeyAttestation()"),
+        "JCA types are second-class. Use verifyKeyAttestationBlocking(proof, challenge) for a Signum public key.",
+        ReplaceWith("verifyKeyAttestationBlocking(proof, challenge).toJcaKeyAttestation()", "at.asitplus.attestation.toJcaKeyAttestation"),
     )
     @JvmName("verifyKeyAttestation")
-    fun verifyKeyAttestationBlocking(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<PublicKey> =
-        verifyAttestedKeyBlocking(attestationProof, challenge).toJcaKeyAttestation()
+    fun verifyKeyAttestationBlocking(challenge: ByteArray, proof: Attestation): KeyAttestation<PublicKey> =
+        verifyKeyAttestationBlocking(proof, challenge).toJcaKeyAttestation()
 
+    /** JCA variant of [verifyKeyAttestation]. JCA types are second-class, so this takes the challenge first. */
     @Deprecated(
-        "Use verifyAttestedKey for a Signum public key.",
-        ReplaceWith("verifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()"),
+        "JCA types are second-class. Use verifyKeyAttestation(proof, challenge) for a Signum public key.",
+        ReplaceWith("verifyKeyAttestation(proof, challenge).toJcaKeyAttestation()", "at.asitplus.attestation.toJcaKeyAttestation"),
     )
     @JvmName("verifyKeyAttestationSuspending")
-    suspend fun verifyKeyAttestation(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<PublicKey> =
-        verifyAttestedKey(attestationProof, challenge).toJcaKeyAttestation()
+    suspend fun verifyKeyAttestation(challenge: ByteArray, proof: Attestation): KeyAttestation<PublicKey> =
+        verifyKeyAttestation(proof, challenge).toJcaKeyAttestation()
 
     /**
      * Verifies key attestation for both Android and Apple devices.
@@ -83,7 +100,7 @@ abstract class AttestationService {
     @Deprecated(
         "This uses the legacy attestation format, which is not future-proof, makes too few guarantees wrt. encoding, " +
                 "guesses the platform based on the number of elements in the attestation proof, etc. " +
-                "Construct a typed attestation proof and call verifyAttestedKeyBlocking."
+                "Construct a typed attestation proof and call verifyKeyAttestationBlocking(proof, challenge)."
     )
     @JvmName("verifyKeyAttestation")
     fun <T : PublicKey> verifyKeyAttestationBlocking(
@@ -127,7 +144,7 @@ abstract class AttestationService {
     @Deprecated(
         "This uses the legacy attestation format, which is not future-proof, makes too few guarantees wrt. encoding, " +
                 "guesses the platform based on the number of elements in the attestation proof, etc. " +
-                "Construct a typed attestation proof and call verifyAttestedKey."
+                "Construct a typed attestation proof and call verifyKeyAttestation(proof, challenge)."
     )
     @JvmName("verifyKeyAttestationSuspending")
     suspend fun <T : PublicKey> verifyKeyAttestation(
@@ -174,7 +191,7 @@ abstract class AttestationService {
     @Deprecated(
         "This uses the legacy attestation format, which is not future-proof, makes too few guarantees wrt. encoding, " +
                 "guesses the platform based on the number of elements in the attestation proof, etc. " +
-                "Construct a typed attestation proof and call verifyAttestedKey."
+                "Construct a typed attestation proof and call verifyKeyAttestation(proof, challenge)."
     )
     @JvmName("verifyKeyAttestation")
     suspend fun verifyKeyAttestationBlocking(
@@ -189,7 +206,7 @@ abstract class AttestationService {
     @Deprecated(
         "This uses the legacy attestation format, which is not future-proof, makes too few guarantees wrt. encoding, " +
                 "guesses the platform based on the number of elements in the attestation proof, etc. " +
-                "Construct a typed attestation proof and call verifyAttestedKey."
+                "Construct a typed attestation proof and call verifyKeyAttestation(proof, challenge)."
     )
     @JvmName("verifyKeyAttestationSuspending")
     suspend fun verifyKeyAttestation(
@@ -316,45 +333,88 @@ abstract class AttestationService {
     abstract val android: Android
 
     interface Android {
-        /** Verifies the attestation certificate chain; on success, [KeyAttestation.attestedPublicKey] holds the leaf's key. */
-        suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray): KeyAttestation<SignumPublicKey>
-
-        fun verifyAttestedKeyBlocking(certificates: CertificateChain, expectedChallenge: ByteArray): KeyAttestation<SignumPublicKey> =
-            runBlocking { verifyAttestedKey(certificates, expectedChallenge) }
+        /**
+         * Verifies the Android attestation certificate chain [certificates] (leaf first) against [expectedChallenge].
+         * On success, [KeyAttestation.attestedPublicKey] holds the leaf's Signum public key.
+         *
+         * JCA types are second-class: the deprecated variant taking JCA certificates takes the challenge first,
+         * i.e. `verifyKeyAttestation(expectedChallenge, attestationCerts)`.
+         */
+        suspend fun verifyKeyAttestation(certificates: CertificateChain, expectedChallenge: ByteArray): KeyAttestation<SignumPublicKey>
 
         /**
-         * convenience method for [verifyKeyAttestation] specific to Android. Attests the public key contained in the leaf
-         * @param attestationCerts attestation certificate chain
-         * @param expectedChallenge attestation challenge
+         * Blocking variant of [verifyKeyAttestation].
+         *
+         * JCA types are second-class: the deprecated variant taking JCA certificates takes the challenge first,
+         * i.e. `verifyKeyAttestationBlocking(expectedChallenge, attestationCerts)`.
          */
-        @Deprecated("Use verifyAttestedKey with a CertificateChain.")
+        fun verifyKeyAttestationBlocking(certificates: CertificateChain, expectedChallenge: ByteArray): KeyAttestation<SignumPublicKey> =
+            runBlocking { verifyKeyAttestation(certificates, expectedChallenge) }
+
+        /**
+         * JCA variant of [verifyKeyAttestation]. JCA types are second-class, so this takes the challenge first.
+         * Attests the public key contained in the leaf and returns the caller's own JCA leaf key on success.
+         * @param expectedChallenge attestation challenge
+         * @param attestationCerts attestation certificate chain
+         */
+        @Deprecated(
+            "JCA types are second-class. Use verifyKeyAttestation(certificates, expectedChallenge) with a Signum CertificateChain.",
+        )
         suspend fun verifyKeyAttestation(
+            expectedChallenge: ByteArray,
             attestationCerts: List<X509Certificate>,
-            expectedChallenge: ByteArray
         ): KeyAttestation<PublicKey> =
             catchingUnwrapped { attestationCerts.map { it.toKmpCertificate() } }.fold(
                 onSuccess = {
                     // hand back the caller's own leaf key object, as before
-                    verifyAttestedKey(it, expectedChallenge).let { result ->
+                    verifyKeyAttestation(it, expectedChallenge).let { result ->
                         KeyAttestation(if (result.isSuccess) attestationCerts.first().publicKey else null, result.details)
                     }
                 },
                 onFailure = { KeyAttestation(null, it.toAttestationResultError()) },
             )
 
-        /**
-         * convenience method for [verifyKeyAttestation] specific to Android. Attests the public key contained in the leaf
-         * @param attestationCerts attestation certificate chain
-         * @param expectedChallenge attestation challenge
-         */
+        /** JCA variant of [verifyKeyAttestationBlocking]. JCA types are second-class, so this takes the challenge first. */
         @Suppress("DEPRECATION")
-        @Deprecated("Use verifyAttestedKeyBlocking with a CertificateChain.")
+        @Deprecated(
+            "JCA types are second-class. Use verifyKeyAttestationBlocking(certificates, expectedChallenge) with a Signum CertificateChain.",
+        )
         fun verifyKeyAttestationBlocking(
+            expectedChallenge: ByteArray,
             attestationCerts: List<X509Certificate>,
-            expectedChallenge: ByteArray
-        ): KeyAttestation<PublicKey> = runBlocking { verifyKeyAttestation(attestationCerts, expectedChallenge) }
+        ): KeyAttestation<PublicKey> = runBlocking { verifyKeyAttestation(expectedChallenge, attestationCerts) }
     }
 }
+
+/**
+ * Keeps the pre-Signum argument order `android.verifyKeyAttestation(attestationCerts, expectedChallenge)` compiling in Kotlin.
+ * JCA types are second-class; the JCA member variant takes the challenge first.
+ */
+@Suppress("DEPRECATION")
+@Deprecated(
+    "JCA types are second-class. Use verifyKeyAttestation(certificates, expectedChallenge) with a Signum CertificateChain.",
+    ReplaceWith("verifyKeyAttestation(expectedChallenge, attestationCerts)"),
+)
+@JvmSynthetic
+suspend fun AttestationService.Android.verifyKeyAttestation(
+    attestationCerts: List<X509Certificate>,
+    expectedChallenge: ByteArray,
+): KeyAttestation<PublicKey> = verifyKeyAttestation(expectedChallenge, attestationCerts)
+
+/**
+ * Keeps the pre-Signum argument order `android.verifyKeyAttestationBlocking(attestationCerts, expectedChallenge)` compiling
+ * in Kotlin. JCA types are second-class; the JCA member variant takes the challenge first.
+ */
+@Suppress("DEPRECATION")
+@Deprecated(
+    "JCA types are second-class. Use verifyKeyAttestationBlocking(certificates, expectedChallenge) with a Signum CertificateChain.",
+    ReplaceWith("verifyKeyAttestationBlocking(expectedChallenge, attestationCerts)"),
+)
+@JvmSynthetic
+fun AttestationService.Android.verifyKeyAttestationBlocking(
+    attestationCerts: List<X509Certificate>,
+    expectedChallenge: ByteArray,
+): KeyAttestation<PublicKey> = verifyKeyAttestationBlocking(expectedChallenge, attestationCerts)
 
 /**
  * Pairs an Apple [AppAttest](https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server#3576644)
@@ -401,7 +461,7 @@ object NoopAttestationService : AttestationService() {
     else onError(details as AttestationResult.Error)
 
     @DisabledAttestation
-    override suspend fun verifyAttestedKey(
+    override suspend fun verifyKeyAttestation(
         attestationProof: Attestation,
         challenge: ByteArray
     ): KeyAttestation<SignumPublicKey> = when (attestationProof) {
@@ -496,8 +556,8 @@ object NoopAttestationService : AttestationService() {
     override val android: Android
         get() = object : Android {
             @DisabledAttestation
-            override suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray) =
-                this@NoopAttestationService.verifyAttestedKey(AndroidKeystoreAttestation(certificates), expectedChallenge)
+            override suspend fun verifyKeyAttestation(certificates: CertificateChain, expectedChallenge: ByteArray) =
+                this@NoopAttestationService.verifyKeyAttestation(AndroidKeystoreAttestation(certificates), expectedChallenge)
         }
 
 }

@@ -82,20 +82,26 @@ requires both policies, while the platform-specific constructors configure only 
 
 The most useful synchronous Java methods are:
 
-* `verifyAttestedKeyBlocking(Attestation, byte[])` for the unified key-attestation representation
-* `getAndroid().verifyAttestedKeyBlocking(List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
+* `verifyKeyAttestation(Attestation, byte[])` for the unified key-attestation representation
+* `getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
 * `getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
 * `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
 
-The two `verifyAttestedKeyBlocking` methods return a `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`:
+The two key-attestation methods return a `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`:
 on success, `getAttestedPublicKey()` holds the attested Signum public key, and `getDetails()` holds the `AttestationResult`.
 On failure, the key is `null` and `getDetails()` is an `AttestationResult.Error`. The iOS methods return an `AttestationResult`.
 `AttestationResultKt.toJcaKeyAttestation(keyAttestation)` converts a Signum key attestation into the legacy
 `KeyAttestation<java.security.PublicKey>`.
-The previous JCA-based methods (`verifyKeyAttestation(Attestation, byte[])` and
-`getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`) still work, but are deprecated and forward to
-the methods above. Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
+
+Signum types are first-class, JCA types are second-class. The deprecated JCA variants therefore take the challenge
+**first**: `verifyKeyAttestation(byte[], Attestation)` and
+`getAndroid().verifyKeyAttestationBlocking(byte[], List<X509Certificate>)` return a JCA public key.
+Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
+`AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
+`AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
+`TrustedRoot#getJcaPublicKey()` / `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
+Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.
 
 ### _Warden roboto_
