@@ -262,6 +262,14 @@ sealed interface TrustedRoot {
 // and its RFC 2253 rendering for the serialized caName.
 private fun Name.toX500Principal(): X500Principal = X500Principal(asn1.toDer())
 
+/**
+ * Parses a configured CA name through JCA instead of Signum's [Name.fromString].
+ * Signum's string parser only accepts RFC 2253/4514 syntax. It rejects RFC 1779 forms that [X500Principal]
+ * accepts and that configs written before the Signum 4 port may contain, such as `OID.2.5.4.5=1234, CN=Root`.
+ * Going through JCA keeps every CA name that loaded before loading identically.
+ */
+private fun parseCaName(name: String): Name = Name.fromAsn1(X500Principal(name).encoded)
+
 /** Converts to Warden's legacy JCA anchor representation, using a synthetic CA name for an unnamed key. */
 fun SignumTrustAnchor.toJcaTrustAnchor(): TrustAnchor = toJcaTrustAnchor(issuerForUnnamedKey = null)
 
@@ -373,8 +381,9 @@ object TrustedRootSerializer : KSerializer<TrustedRoot> {
         publicKeys.firstOrNull()?.second?.let { publicKey ->
             val caNames = others.map { it.first }
             require(caNames.size <= 1) { "Public-key trust root may contain at most one CA name" }
-            return if (policy == null) TrustedRoot.PublicKey(publicKey, caNames.singleOrNull()?.let(Name::fromString))
-            else TrustedRoot.PublicKey(publicKey, caNames.singleOrNull()?.let(Name::fromString), policy)
+            val caName = caNames.singleOrNull()?.let(::parseCaName)
+            return if (policy == null) TrustedRoot.PublicKey(publicKey, caName)
+            else TrustedRoot.PublicKey(publicKey, caName, policy)
         }
 
         val certificates = strings.mapNotNull { pem -> catchingUnwrapped { SignumCertificate.fromAsn1(pem) }.getOrNull() }
