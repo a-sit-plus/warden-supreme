@@ -9,6 +9,7 @@ import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AttestationKeyDescription
 import at.asitplus.attestation.android.PatchLevel
 import at.asitplus.attestation.data.attestationCertChain
+import at.asitplus.attestation.data.publicKey
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeIn

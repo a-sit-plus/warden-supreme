@@ -158,9 +158,8 @@ Warden Supreme's own _Supreme parser_ handles repeated tags without silently cho
 
 This behaviour prevents conflicting security-relevant values from overriding one another, as described in
 [GHSA-rxrw-2p38-wfmr](https://github.com/a-sit-plus/warden-supreme/security/advisories/GHSA-rxrw-2p38-wfmr), and
-was fixed in Warden Supreme 1.0.3. The Supreme parser is planned to become the default in a future release and can
-already be enabled by setting `supremeParser = true` in the Android attestation configuration. Enabling it is generally
-recommended; it remains disabled by default for compatibility.
+was fixed in Warden Supreme 1.0.3. The Supreme parser is the default; configurations that set `supremeParser = false`
+use Google's parser instead (JVM only).
 
 #### Patch Level Misencoding
 Date encoding should be unremarkable. Production certificates prove otherwise.
