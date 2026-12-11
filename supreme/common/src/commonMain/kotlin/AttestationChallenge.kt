@@ -15,6 +15,7 @@ import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.serializers.TimeZoneSerializer
 import kotlinx.serialization.*
+import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmExposeBoxed
 import kotlin.jvm.JvmStatic
 import kotlin.time.Duration
@@ -618,3 +619,14 @@ fun CertificationRequest.deviceNameForOid(oid: ObjectIdentifier): String? = tbsC
  */
 fun CertificationRequest.deviceNameForChallenge(challenge: AttestationChallenge): String? =
     tbsCsr.deviceNameForChallenge(challenge)
+
+
+
+/**
+ * [Json] instance for Warden Supreme's wire types ([AttestationChallenge], [AttestationResponse]) exchanged between
+ * client and verifier.
+ *
+ * It ignores unknown keys, so that fields added to these types later do not break clients (or servers) built before
+ * they were introduced. Strict decoding is what made `AttestationResponse.info` a breaking change for older clients.
+ */
+val wardenWireJson: Json = Json { ignoreUnknownKeys = true }
