@@ -88,7 +88,7 @@ The most useful synchronous Java methods are:
 * `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
 
-Both return an `AttestationResult`; on success, `getAttestedPublicKey()` holds the bound Signum public key.
+Both return an `AttestationResult`; on success it is an `AttestationResult.Kind` (`Android` or `IOS`), whose `getAttestedPublicKey()` holds the bound Signum public key. `AttestationResult.Error` carries no key.
 `toJcaKeyAttestation()` converts a result into the legacy `KeyAttestation<java.security.PublicKey>`.
 The previous JCA-based methods (`verifyKeyAttestation(Attestation, byte[])` and
 `getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`) still work, but are deprecated and forward to

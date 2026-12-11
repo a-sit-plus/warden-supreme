@@ -22,15 +22,10 @@ import at.asitplus.attestation.AttestationException as AttException
 
 
 /**
- * The outcome of attestation verification, including any public key bound by the verification.
+ * The outcome of attestation verification. Every outcome except [Error] is a [Kind], which carries any public key
+ * bound by the verification.
  */
-sealed class AttestationResult(
-    /**
-     * The Signum public key bound by key attestation, or null when the result carries no key.
-     * Not part of [equals], as it is fully determined by the attested data.
-     */
-    val attestedPublicKey: SignumPublicKey?,
-) {
+sealed class AttestationResult {
     override fun toString() = "AttestationResult::$details"
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -49,7 +44,14 @@ sealed class AttestationResult(
 
     protected abstract val details: String
 
-    sealed interface Kind
+    /** A non-error outcome: [Android] or [IOS]. */
+    sealed interface Kind {
+        /**
+         * The Signum public key bound by key attestation, or null when only the attestation was verified without binding a key.
+         * Not part of [equals], as it is fully determined by the attested data.
+         */
+        val attestedPublicKey: SignumPublicKey?
+    }
     sealed interface Verified : Kind
 
     @DisabledAttestation
@@ -60,11 +62,14 @@ sealed class AttestationResult(
      * For Android, the key is taken from the JCA leaf certificate, so it is the same JCA key type legacy integrations received.
      */
     @Suppress("DEPRECATION")
-    fun toJcaKeyAttestation(): KeyAttestation<PublicKey> {
-        check(attestedPublicKey != null || this is Error) { "This result does not carry an attested public key" }
-        val key = attestedPublicKey?.let { if (this is Android) leafCertificate.publicKey else it.toJcaPublicKey() }
-        return KeyAttestation(key, this)
+    fun toJcaKeyAttestation(): KeyAttestation<PublicKey> = when (this) {
+        is Error -> KeyAttestation(null, this)
+        is Android -> KeyAttestation(requireAttestedKey().let { leafCertificate.publicKey }, this)
+        is IOS -> KeyAttestation(requireAttestedKey().toJcaPublicKey(), this)
     }
+
+    private fun Kind.requireAttestedKey() =
+        checkNotNull(attestedPublicKey) { "This result does not carry an attested public key" }
 
     /**
      * Successful Android Key Attestation result. [certificateChain] contains the attested certificate.
@@ -74,8 +79,8 @@ sealed class AttestationResult(
     @Suppress("MemberVisibilityCanBePrivate")
     abstract class Android protected constructor(
         val certificateChain: CertificateChain,
-        attestedPublicKey: SignumPublicKey?,
-    ) : AttestationResult(attestedPublicKey) {
+        override val attestedPublicKey: SignumPublicKey?,
+    ) : AttestationResult(), Kind {
         @Deprecated("Pass a CertificateChain to the Signum constructor.")
         constructor(attestationCertificateChain: List<X509Certificate>) :
             this(attestationCertificateChain.map { it.toKmpCertificate() }, null)
@@ -223,8 +228,10 @@ sealed class AttestationResult(
      * and all attestation checks for unit testing, when used with dependency injection, for example).
      */
     @Suppress("MemberVisibilityCanBePrivate")
-    abstract class IOS internal constructor(val clientData: ByteArray?, attestedPublicKey: SignumPublicKey?) :
-        AttestationResult(attestedPublicKey) {
+    abstract class IOS internal constructor(
+        val clientData: ByteArray?,
+        override val attestedPublicKey: SignumPublicKey?,
+    ) : AttestationResult(), Kind {
         constructor(clientData: ByteArray?) : this(clientData, null)
 
         abstract val iosDetails: String
@@ -281,7 +288,7 @@ sealed class AttestationResult(
     /**
      * Represents an attestation verification failure. Always contains an  [explanation] about what went wrong.
      */
-    class Error(val explanation: String, val cause: AttException) : AttestationResult(null) {
+    class Error(val explanation: String, val cause: AttException) : AttestationResult() {
         override val details = "Error($explanation, Cause: ${cause::class.qualifiedName})"
         override fun equals(other: Any?): Boolean {
             if (this === other) return true

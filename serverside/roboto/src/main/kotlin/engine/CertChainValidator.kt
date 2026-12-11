@@ -19,6 +19,7 @@ import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.CertificateTimeValidityException
+import at.asitplus.signum.indispensable.pki.validate.AnchoredCertificateChain
 import java.security.cert.CertPathValidatorException
 import java.util.Date
 import kotlin.time.Instant
@@ -64,10 +65,12 @@ abstract class CertChainValidator internal constructor(
 
     /**
      * Validates this whole chain, after the individual certificates have been checked.
+     * [AnchoredCertificateChain.validationPath] runs from the root (included) to the leaf, and
+     * [AnchoredCertificateChain.trustAnchor] is the anchor the root was resolved against.
      * Any failure is reported as [CertificateInvalidException] by the caller.
      */
     @Throws(Throwable::class)
-    protected abstract fun CertificateChain.validatePath(trustedRoot: TrustedRoot, date: Instant, enforceValidity: Boolean)
+    protected abstract fun AnchoredCertificateChain.validatePath(date: Instant, enforceValidity: Boolean)
 
     protected abstract fun CertificateChain.securityLevel(): SecurityLevel?
 
@@ -117,7 +120,9 @@ abstract class CertChainValidator internal constructor(
                     revocation ?: loadRevocationLists(date).also { revocation = it; revocationLists = it })
             }
 
-            catchingUnwrapped { validatePath(trustedRoot, date, enforceValidity) }.getOrElse {
+            catchingUnwrapped {
+                AnchoredCertificateChain(this, trustedRoot.anchor).validatePath(date, enforceValidity)
+            }.getOrElse {
                 throw CertificateInvalidException(
                     "PKIX cert path validation failed", cause = it, reason = it.reason(),
                     certificateChain = this, invalidCertificate = null,
