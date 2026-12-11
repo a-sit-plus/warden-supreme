@@ -48,10 +48,9 @@ class SupremeCertChainValidator : CertChainValidator {
      * impose generic PKIX CA/KU or critical-extension policies.
      */
     override fun AnchoredCertificateChain.validatePath(date: Instant, enforceValidity: Boolean) {
-        val rootFirst = validationPath.toList()
-        val chain: CertificateChain = rootFirst.asReversed() // leaf first, for provisioning detection
-        require(chain.size >= 3) { "At least 3 certificates are required" }
-        val root = rootFirst.first()
+        val path = validationPath.toList() // root first, leaf last
+        require(path.size >= 3) { "At least 3 certificates are required" }
+        val (root, belowRoot) = path
         require(root.tbsCertificate.issuerName.matches(root.tbsCertificate.subjectName)) {
             "Root certificate is not self-issued"
         }
@@ -59,25 +58,25 @@ class SupremeCertChainValidator : CertChainValidator {
         // The target certificate is the one carrying the Android attestation extension, i.e. the leaf holding the
         // attested key. Every certificate between the root and the target has a fixed role, which depends on how the
         // device was provisioned. That is decided solely by the certificate directly below the root, as in Google's
-        // KeyAttestationCertPath. targetIndex is the target's position in `path` (below the root, issuer first):
+        // KeyAttestationCertPath. targetIndex is the target's position in `path` (root at index 0):
         //
-        //   RKP:      Droid CA2 intermediate → RKP server → attestation → target   targetIndex 3 (5 certs incl. root)
-        //   factory:  factory intermediate → attestation → target                  targetIndex 2 (4 certs incl. root)
-        //   other:    attestation → target                                         targetIndex 1 (3 certs incl. root)
+        //   RKP:      root → Droid CA2 intermediate → RKP server → attestation → target   targetIndex 4
+        //   factory:  root → factory intermediate → attestation → target                  targetIndex 3
+        //   other:    root → attestation → target                                         targetIndex 2
         //
         // "other" covers software chains: both the fixed Google software root and the rotating
         // "Droid Unregistered Device CA" of newer emulators sign the attestation certificate directly.
-        val path = rootFirst.drop(1)
         val targetIndex = when {
-            chain.isFactoryProvisioned() -> 2 // serialNumber RDN below the root
-            chain.isRemoteKeyProvisioned() -> 3 // CN=Droid CA2, O=Google LLC below the root
+            belowRoot.hasSerialNumberRdn() -> 3
+            belowRoot.isRkpIntermediate() -> 4
             // Google accepts any other 4-certificate chain as factory-shaped. Its own TODO says this only exists
             // because of badly formed test data; kept for identical results.
-            chain.size == 4 -> 2
-            else -> 1
+            path.size == 4 -> 3
+            else -> 2
         }
         var issuer = trustAnchor.principal ?: root.tbsCertificate.issuerName
-        path.forEachIndexed { index, certificate ->
+        for (index in 1..path.lastIndex) {
+            val certificate = path[index]
             // Nothing may follow the target: this rejects chains extended below the attested key, where an attacker
             // uses the attested key as a CA for a key of their own (Google: CHAIN_EXTENDED_FOR_KEY).
             require(index <= targetIndex) { "Unexpected certificate after the target certificate" }
@@ -107,8 +106,11 @@ class SupremeCertChainValidator : CertChainValidator {
         else -> null
     }
 
-    private fun CertificateChain.isFactoryProvisioned(): Boolean = get(size - 2).tbsCertificate.subjectName
-        .relativeDistinguishedNames.any { rdn -> rdn.attrsAndValues.any { it.oid == AttributeTypeAndValue.OID.serialNumber } }
+    private fun CertificateChain.isFactoryProvisioned(): Boolean = get(size - 2).hasSerialNumberRdn()
+
+    /** Factory-provisioned chains carry a `serialNumber` RDN in the certificate directly below the root. */
+    private fun Certificate.hasSerialNumberRdn(): Boolean = tbsCertificate.subjectName.relativeDistinguishedNames
+        .any { rdn -> rdn.attrsAndValues.any { it.oid == AttributeTypeAndValue.OID.serialNumber } }
 
     // Preserve JDK canonical DN equality for issuer and trust-anchor matching,
     // including whitespace and Unicode normalization.
