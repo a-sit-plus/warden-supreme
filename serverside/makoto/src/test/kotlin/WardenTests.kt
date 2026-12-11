@@ -1304,7 +1304,7 @@ val WardenTest by matrixSuite {
                 withClue("$dbg should pass") {
                     val proof = it.second
                     if (proof is IosHomebrewAttestation) {
-                        verifyAttestedKey(proof, it.first).apply {
+                        verifyKeyAttestation(proof, it.first).apply {
                             attestedPublicKey shouldBe proof.parsedClientData.publicKey
                             details.shouldBeInstanceOf<AttestationResult.IOS.Verified>()
                         }

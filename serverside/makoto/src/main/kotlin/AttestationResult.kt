@@ -50,20 +50,19 @@ sealed class AttestationResult {
     sealed interface NOOP : Kind
 
     /**
-     * Successful Android Key Attestation result. [certificateChain] contains the attested certificate.
+     * Successful Android Key Attestation result. [attestationCertificateChain] contains the attested certificate.
      *
      * All attested information in [androidAttestationExtension] is available for further processing, should this be desired.
      */
     @Suppress("MemberVisibilityCanBePrivate")
     abstract class Android internal constructor(
-        val certificateChain: CertificateChain,
-        /** The attestation extension closest to the root and the index of its certificate; null if there is none. */
-        private val attestation: IndexedValue<AttestationKeyDescription>?,
+        /** The attestation certificate chain, leaf first. */
+        val attestationCertificateChain: CertificateChain,
     ) : AttestationResult(), Kind {
 
-        @Deprecated("Use certificateChain for Signum certificates.")
-        val attestationCertificateChain: List<X509Certificate> by lazy {
-            certificateChain.map { it.toJcaCertificateBlocking() }
+        /** [attestationCertificateChain] as JCA certificates. JCA types are second-class: prefer [attestationCertificateChain]. */
+        val jcaAttestationCertificateChain: List<X509Certificate> by lazy {
+            attestationCertificateChain.map { it.toJcaCertificateBlocking() }
         }
 
         override val platform get() = Platform.ANDROID
@@ -78,13 +77,14 @@ sealed class AttestationResult {
         )
         @Suppress("DEPRECATION")
         open val attestationRecord: ParsedAttestationRecord by lazy {
-            catchingUnwrapped { ParsedAttestationRecord.createParsedAttestationRecord(attestationCertificateChain) }
+            catchingUnwrapped { ParsedAttestationRecord.createParsedAttestationRecord(jcaAttestationCertificateChain) }
                 .getOrNull()!!
         }
 
-        private val attested
-            get() = attestation
+        private val attested by lazy {
+            attestationCertificateChain.attestationClosestToRoot()
                 ?: throw IllegalStateException("No Android attestation extension present in certificate chain")
+        }
 
         /**
          * The attestation extension present in the certificate that actually carries the attestation
@@ -94,55 +94,51 @@ sealed class AttestationResult {
         val androidAttestationExtension: AttestationKeyDescription get() = attested.value
 
         /**
-         * The certificate from [certificateChain] whose attestation extension was used for
+         * The certificate from [attestationCertificateChain] whose attestation extension was used for
          * verification. This is the certificate closest to the root that still carries the Android
          * attestation extension.
          */
-        val attestedCertificate: Certificate get() = certificateChain[attested.index]
+        val attestationCertificateClosestToRoot: Certificate get() = attestationCertificateChain[attested.index]
 
-        val leaf: Certificate
-            get() = certificateChain.firstOrNull()
+        val leafCertificate: Certificate
+            get() = attestationCertificateChain.firstOrNull()
                 ?: throw IllegalStateException("Android attestation certificate chain is empty")
 
-        @Suppress("DEPRECATION")
-        @Deprecated("Use attestedCertificate for the Signum certificate.")
-        val attestationCertificateClosestToRoot: X509Certificate
-            get() = attestationCertificateChain[attested.index]
+        /** [attestationCertificateClosestToRoot] as JCA certificate. JCA types are second-class: prefer [attestationCertificateClosestToRoot]. */
+        val jcaAttestationCertificateClosestToRoot: X509Certificate
+            get() = jcaAttestationCertificateChain[attested.index]
 
-        @Suppress("DEPRECATION")
-        @Deprecated("Use leaf for the Signum certificate.")
-        val leafCertificate: X509Certificate
-            get() = attestationCertificateChain.firstOrNull()
+        /** [leafCertificate] as JCA certificate. JCA types are second-class: prefer [leafCertificate]. */
+        val jcaLeafCertificate: X509Certificate
+            get() = jcaAttestationCertificateChain.firstOrNull()
                 ?: throw IllegalStateException("Android attestation certificate chain is empty")
 
         val isLeafAttestationCertificate: Boolean get() = attested.index == 0
 
         @DisabledAttestation
-        class NOOP internal constructor(certificateChain: CertificateChain) :
-            Android(certificateChain, certificateChain.attestationClosestToRoot()), AttestationResult.NOOP {
+        class NOOP internal constructor(attestationCertificateChain: CertificateChain) :
+            Android(attestationCertificateChain), AttestationResult.NOOP {
 
             override val androidDetails = "NOOP"
         }
 
-        // The attestation parameter keeps this constructor's JVM signature apart from the deprecated JCA one.
-        class Verified private constructor(
-            certificateChain: CertificateChain,
-            attestation: IndexedValue<AttestationKeyDescription>? = certificateChain.attestationClosestToRoot(),
-        ) : Android(certificateChain, attestation), AttestationResult.Verified {
-
-            @Deprecated(
-                "Use fromCertificateChain with Signum certificates.",
-                ReplaceWith(
-                    "AttestationResult.Android.Verified.fromCertificateChain(attestationCertificateChain.map { it.toKmpCertificate() })",
-                    "at.asitplus.attestation.AttestationResult", "at.asitplus.signum.indispensable.toKmpCertificate",
-                ),
-            )
-            constructor(attestationCertificateChain: List<X509Certificate>) :
-                this(attestationCertificateChain.map { it.toKmpCertificate() })
+        class Verified(attestationCertificateChain: CertificateChain) :
+            Android(attestationCertificateChain), AttestationResult.Verified {
 
             companion object {
+                /** Creates a result from JCA certificates. JCA types are second-class: prefer the constructor taking a Signum [CertificateChain]. */
                 @JvmStatic
-                fun fromCertificateChain(certificateChain: CertificateChain): Verified = Verified(certificateChain)
+                fun fromJcaCertificateChain(attestationCertificateChain: List<X509Certificate>): Verified =
+                    Verified(attestationCertificateChain.map { it.toKmpCertificate() })
+
+                /** Keeps `Verified(List<X509Certificate>)` compiling in Kotlin; the constructor now takes a Signum chain. */
+                @Deprecated(
+                    "JCA types are second-class. Use the constructor taking Signum certificates or fromJcaCertificateChain.",
+                    ReplaceWith("AttestationResult.Android.Verified.fromJcaCertificateChain(attestationCertificateChain)"),
+                )
+                @JvmSynthetic
+                operator fun invoke(attestationCertificateChain: List<X509Certificate>): Verified =
+                    fromJcaCertificateChain(attestationCertificateChain)
             }
 
             override val androidDetails =
@@ -152,7 +148,7 @@ sealed class AttestationResult {
                     append(", attestation security level: ")
                     append(androidAttestationExtension.attestationSecurityLevel.name)
                     append(", ")
-                    val key = attestedCertificate.publicKey
+                    val key = attestationCertificateClosestToRoot.publicKey
                     append(when (key) {
                         is EcdsaPublicKey -> "EC"
                         is RsaPublicKey -> "RSA"
@@ -180,8 +176,8 @@ sealed class AttestationResult {
             if (this === other) return true
             if (other !is Android) return false
 
-            if (certificateChain.size != other.certificateChain.size || certificateChain.indices.any {
-                    !certificateChain[it].asn1.toDer().contentEquals(other.certificateChain[it].asn1.toDer())
+            if (attestationCertificateChain.size != other.attestationCertificateChain.size || attestationCertificateChain.indices.any {
+                    !attestationCertificateChain[it].asn1.toDer().contentEquals(other.attestationCertificateChain[it].asn1.toDer())
                 }) return false
             if (androidDetails != other.androidDetails) return false
 
@@ -189,7 +185,7 @@ sealed class AttestationResult {
         }
 
         override fun hashCode(): Int {
-            var result = certificateChain.map { it.asn1.toDer().contentHashCode() }.hashCode()
+            var result = attestationCertificateChain.map { it.asn1.toDer().contentHashCode() }.hashCode()
             result = 31 * result + androidDetails.hashCode()
             return result
         }
@@ -275,8 +271,8 @@ sealed class AttestationResult {
 }
 
 /**
- * Result type returned by [AttestationService.verifyAttestedKey] (with a Signum public key) and by the deprecated
- * [AttestationService.verifyKeyAttestation] variants (with a JCA [PublicKey]).
+ * Result type of [AttestationService.verifyKeyAttestation]: with a Signum public key for typed proofs, and with a JCA
+ * [PublicKey] for the deprecated JCA variants (JCA types are second-class).
  * [attestedPublicKey] contains an attested public key if attestation was successful (null otherwise)
  * [details] contains the detailed attestation result (see [AttestationResult] for more details)
  *
@@ -321,9 +317,8 @@ data class KeyAttestation<T : Any> internal constructor(
  * Converts a Signum key attestation to the legacy JCA representation.
  * For Android, the key is taken from the JCA leaf certificate, so it is the same JCA key type legacy integrations received.
  */
-@Suppress("DEPRECATION")
 fun KeyAttestation<SignumPublicKey>.toJcaKeyAttestation(): KeyAttestation<PublicKey> = KeyAttestation(
-    attestedPublicKey?.let { key -> (details as? AttestationResult.Android)?.leafCertificate?.publicKey ?: key.toJcaPublicKey() },
+    attestedPublicKey?.let { key -> (details as? AttestationResult.Android)?.jcaLeafCertificate?.publicKey ?: key.toJcaPublicKey() },
     details,
 )
 

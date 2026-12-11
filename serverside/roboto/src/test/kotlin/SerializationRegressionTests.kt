@@ -119,15 +119,15 @@ val SerializationRegressionTests by matrixSuite {
             }
 
             root::class shouldBe fixture.expectedClass
-            (root as? TrustedRoot.PublicKey)?.caName?.name shouldBe fixture.caName
+            (root as? TrustedRoot.PublicKey)?.jcaCaName?.name shouldBe fixture.caName
             (root as? TrustedRoot.AndroidSpecific)?.enforceFactoryProvisionedChainValidity shouldBe
                     fixture.enforceFactoryProvisionedChainValidity
             when (root) {
-                is TrustedRoot.PublicKey -> root.publicKey.encoded.contentEquals(
+                is TrustedRoot.PublicKey -> root.jcaPublicKey.encoded.contentEquals(
                     PublicKey.fromAsn1(fixture.expectedPem).toJcaPublicKey().encoded
                 ) shouldBe true
 
-                is TrustedRoot.Certificate -> root.certificate.encoded.contentEquals(
+                is TrustedRoot.Certificate -> root.jcaCertificate.encoded.contentEquals(
                     Certificate.fromAsn1(fixture.expectedPem).toJcaCertificateBlocking().encoded
                 ) shouldBe true
             }

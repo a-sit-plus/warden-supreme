@@ -6,6 +6,7 @@ import at.asitplus.attestation.android.contentEqualsIfArray
 import at.asitplus.signum.indispensable.contentEqualsIfArray
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.asn1
+import at.asitplus.signum.indispensable.toJcaCertificateBlocking
 import at.asitplus.signum.indispensable.toKmpCertificate
 
 /**
@@ -158,6 +159,14 @@ open class CertificateInvalidException(
         certificateChain: List<java.security.cert.X509Certificate>,
         invalidCertificate: java.security.cert.X509Certificate?, reason: Reason,
     ) : this(message, cause, certificateChain.map { it.toKmpCertificate() }, invalidCertificate?.toKmpCertificate(), reason)
+
+    /** [certificateChain] as JCA certificates. JCA types are second-class: prefer [certificateChain]. */
+    val jcaCertificateChain: List<java.security.cert.X509Certificate> by lazy {
+        certificateChain.map { it.toJcaCertificateBlocking() }
+    }
+
+    /** [invalidCertificate] as JCA certificate. JCA types are second-class: prefer [invalidCertificate]. */
+    val jcaInvalidCertificate: java.security.cert.X509Certificate? by lazy { invalidCertificate?.toJcaCertificateBlocking() }
 
     private val encodedChain by lazy { certificateChain.map { it.asn1.toDer() }.toTypedArray() }
     private val encodedInvalidCertificate by lazy { invalidCertificate?.asn1?.toDer() }
@@ -348,6 +357,13 @@ sealed class RevocationException(message: String?, cause: Throwable? = null, val
             revokedCertificate: java.security.cert.X509Certificate, entry: AndroidRevocationList.Entry,
         ) : this(message, cause, certificateChain.map { it.toKmpCertificate() }, revokedCertificate.toKmpCertificate(), entry)
 
+        /** [certificateChain] as JCA certificates. JCA types are second-class: prefer [certificateChain]. */
+        val jcaCertificateChain: List<java.security.cert.X509Certificate> by lazy {
+            certificateChain.map { it.toJcaCertificateBlocking() }
+        }
+
+        /** [revokedCertificate] as JCA certificate. JCA types are second-class: prefer [revokedCertificate]. */
+        val jcaRevokedCertificate: java.security.cert.X509Certificate by lazy { revokedCertificate.toJcaCertificateBlocking() }
 
         private val encodedChain by lazy { certificateChain.map { it.asn1.toDer() }.toTypedArray() }
         private val encodedCertificate by lazy { revokedCertificate.asn1.toDer() }

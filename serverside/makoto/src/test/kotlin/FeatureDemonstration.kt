@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.sign.*
 
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
@@ -63,7 +64,7 @@ val FeatureDemonstration by matrixSuite {
             service.verifyAttestation(nokiaX10KeyMasterGood.attestationProof, nokiaX10KeyMasterGood.challenge)
                 .apply {
                     shouldBeInstanceOf<AttestationResult.Android>().apply {
-                        attestationCertificateClosestToRoot.encoded shouldBe nokiaX10KeyMasterGood.attestationProof.first()
+                        attestationCertificateClosestToRoot.asn1.toDer() shouldBe nokiaX10KeyMasterGood.attestationProof.first()
                         androidAttestationExtension.attestationChallenge shouldBe nokiaX10KeyMasterGood.challenge
                         androidAttestationExtension.attestationSecurityLevel shouldBeIn listOf(
                             AttestationKeyDescription.SecurityLevel.TRUSTED_ENVIRONMENT,
@@ -86,7 +87,7 @@ val FeatureDemonstration by matrixSuite {
                         isSuccess.shouldBeTrue()
                         attestedPublicKey!!.encoded shouldBe nokiaX10KeyMasterGood.publicKey!!.encoded
                         details.shouldBeInstanceOf<AttestationResult.Android>().apply {
-                            attestationCertificateClosestToRoot.encoded shouldBe nokiaX10KeyMasterGood.attestationProof.first()
+                            attestationCertificateClosestToRoot.asn1.toDer() shouldBe nokiaX10KeyMasterGood.attestationProof.first()
                             androidAttestationExtension.attestationChallenge shouldBe nokiaX10KeyMasterGood.challenge
                             androidAttestationExtension.attestationSecurityLevel shouldBeIn listOf(
                                 AttestationKeyDescription.SecurityLevel.TRUSTED_ENVIRONMENT,
@@ -106,7 +107,7 @@ val FeatureDemonstration by matrixSuite {
                         isSuccess.shouldBeTrue()
                         attestedPublicKey!!.encoded shouldBe nokiaX10KeyMasterGood.publicKey!!.encoded
                         details.shouldBeInstanceOf<AttestationResult.Android>().apply {
-                            attestationCertificateClosestToRoot.encoded shouldBe nokiaX10KeyMasterGood.attestationProof.first()
+                            attestationCertificateClosestToRoot.asn1.toDer() shouldBe nokiaX10KeyMasterGood.attestationProof.first()
                             androidAttestationExtension.attestationChallenge shouldBe nokiaX10KeyMasterGood.challenge
                             androidAttestationExtension.attestationSecurityLevel shouldBeIn listOf(
                                 AttestationKeyDescription.SecurityLevel.TRUSTED_ENVIRONMENT,

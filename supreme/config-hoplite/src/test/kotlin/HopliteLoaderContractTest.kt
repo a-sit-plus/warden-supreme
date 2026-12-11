@@ -378,8 +378,8 @@ private object HopliteFixtures {
 }
 
 private fun trustedRootPem(root: TrustedRoot): String = when (root) {
-    is TrustedRoot.Certificate -> root.certificate.toKmpCertificate().asn1.toPem()
-    is TrustedRoot.PublicKey -> root.publicKey.toPublicKey().asn1.toPem()
+    is TrustedRoot.Certificate -> root.certificate.asn1.toPem()
+    is TrustedRoot.PublicKey -> root.publicKey.asn1.toPem()
 }
 
 private fun JsonElement.recaseKeys(style: PropertyCaseStyle): JsonElement = when (this) {

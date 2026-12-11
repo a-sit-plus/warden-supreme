@@ -363,8 +363,8 @@ class Makoto
     }
 
     override val android = object : Android {
-        override suspend fun verifyAttestedKey(certificates: CertificateChain, expectedChallenge: ByteArray) =
-            this@Makoto.verifyAttestedKey(AndroidKeystoreAttestation(certificates), expectedChallenge)
+        override suspend fun verifyKeyAttestation(certificates: CertificateChain, expectedChallenge: ByteArray) =
+            this@Makoto.verifyKeyAttestation(AndroidKeystoreAttestation(certificates), expectedChallenge)
 
     }
 
@@ -488,7 +488,7 @@ class Makoto
             attestationProof.mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }
         }.let {
             if (it is AttestationResult.Android) clientData?.let { encodedKey ->
-                val attestedLeafKey = it.certificateChain.requireLeafAttestationCertificateForKeyBinding().fold(
+                val attestedLeafKey = it.attestationCertificateChain.requireLeafAttestationCertificateForKeyBinding().fold(
                     onSuccess = { leaf -> leaf.publicKey.asn1.toDer() },
                     onFailure = { return it.toAttestationResultError() }
                 )
@@ -531,7 +531,7 @@ class Makoto
         }
     }
 
-    override suspend fun verifyAttestedKey(
+    override suspend fun verifyKeyAttestation(
         attestationProof: Attestation,
         challenge: ByteArray
     ): KeyAttestation<SignumPublicKey> = when (attestationProof) {
@@ -631,7 +631,7 @@ class Makoto
             //throws exception on fail, so if we get past it -> all green
             androidAttestationVerifier.verify(certificates, clock.now(), expectedChallenge).getOrThrow()
 
-            AttestationResult.Android.Verified.fromCertificateChain(certificates)
+            AttestationResult.Android.Verified(certificates)
         }.getOrElse {
             AttestationResult.Error(
                 "Android Attestation Error: " + (it.message ?: it::class.simpleName),
@@ -1022,9 +1022,9 @@ class Makoto
                         receiptValidator = app.createReceiptValidator(
                             clock = appAttestClock,
                             maxAge = iosAttestationConfiguration.attestationStatementValiditySeconds.seconds.toJavaDuration(),
-                            trustAnchor = trustAnchor.receiptRoot.anchor.toJcaTrustAnchor()
+                            trustAnchor = trustAnchor.receiptRoot.jcaTrustAnchor
                         ),
-                        trustAnchor = trustAnchor.attestationRoot.anchor.toJcaTrustAnchor(),
+                        trustAnchor = trustAnchor.attestationRoot.jcaTrustAnchor,
                     )
                 }
             }.toMap()

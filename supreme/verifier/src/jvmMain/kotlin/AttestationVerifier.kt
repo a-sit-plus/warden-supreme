@@ -345,7 +345,7 @@ private constructor(
         callbacks: VerificationCallbacks,
     ): KeyVerification = with(makoto) {
         //this is just plain key attestation through Makoto
-        verifyAttestedKey(attestationStatement, nonceForMakoto).foldTyped(
+        verifyKeyAttestation(attestationStatement, nonceForMakoto).foldTyped(
             onError = { error ->
                 val explanation = error.extractReason(
                     callbacks.onAttestationError,

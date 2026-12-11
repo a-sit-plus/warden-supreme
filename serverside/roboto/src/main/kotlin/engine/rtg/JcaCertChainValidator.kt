@@ -23,7 +23,7 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 /** Validates Android attestation chains using the JCA and Google's `KeyAttestation` cert path validator. */
-class JvmCertChainValidator : CertChainValidator {
+class JcaCertChainValidator : CertChainValidator {
 
     constructor(attestationConfiguration: AndroidAttestationConfiguration) : super(attestationConfiguration)
 
@@ -86,3 +86,7 @@ private fun JvmSecurityLevel.toSecurityLevel(): SecurityLevel = when (this) {
     JvmSecurityLevel.TRUSTED_ENVIRONMENT -> SecurityLevel.TRUSTED_ENVIRONMENT
     JvmSecurityLevel.STRONG_BOX -> SecurityLevel.STRONGBOX
 }
+
+/** JCA-based types carry the `Jca` prefix. */
+@Deprecated("Renamed: JCA-based types carry the Jca prefix.", ReplaceWith("JcaCertChainValidator"))
+typealias JvmCertChainValidator = JcaCertChainValidator

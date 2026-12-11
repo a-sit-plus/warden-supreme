@@ -270,7 +270,7 @@ fun Application.configureRouting() {
                             val verified = this as AttestationResult.Android.Verified
                             val nonce = verified.androidAttestationExtension.attestationChallenge
                             statement = verifier.makoto
-                                .collectDebugInfo(AndroidKeystoreAttestation(verified.certificateChain), nonce)
+                                .collectDebugInfo(AndroidKeystoreAttestation(verified.attestationCertificateChain), nonce)
                                 .serializeCompact()
                         }
                     },

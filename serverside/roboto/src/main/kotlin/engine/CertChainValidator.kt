@@ -121,7 +121,7 @@ abstract class CertChainValidator internal constructor(
             }
 
             catchingUnwrapped {
-                AnchoredCertificateChain(this, trustedRoot.anchor).validatePath(date, enforceValidity)
+                AnchoredCertificateChain(this, trustedRoot.trustAnchor).validatePath(date, enforceValidity)
             }.getOrElse {
                 throw CertificateInvalidException(
                     "PKIX cert path validation failed", cause = it, reason = it.reason(),
@@ -144,13 +144,13 @@ abstract class CertChainValidator internal constructor(
         val trusted = roots.filterIsInstance<TrustedRoot.Certificate>().firstOrNull { root.asn1.toDer().contentEquals(it.derEncoded) }
             ?: roots.filterIsInstance<TrustedRoot.PublicKey>().firstOrNull { rootKey.contentEquals(it.derEncoded) }
             ?: throw when {
-                GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS.any { rootKey.contentEquals(it.cryptoPublicKey.asn1.toDer()) } ->
+                GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS.any { rootKey.contentEquals(it.publicKey.asn1.toDer()) } ->
                     CertificateInvalidException.OtherMatchingRoot(
                         "No matching root certificate. Found a default HARDWARE Root", certificateChain = this,
                         invalidCertificate = root, rootCertStage = CertificateInvalidException.OtherMatchingRoot.Stage.HARDWARE,
                     )
 
-                GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.any { rootKey.contentEquals(it.cryptoPublicKey.asn1.toDer()) } ->
+                GOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12.any { rootKey.contentEquals(it.publicKey.asn1.toDer()) } ->
                     CertificateInvalidException.OtherMatchingRoot(
                         "No matching root certificate. Found a default SOFTWARE (pre-Android-13) Root", certificateChain = this,
                         invalidCertificate = root, rootCertStage = CertificateInvalidException.OtherMatchingRoot.Stage.SOFTWARE,
@@ -160,7 +160,7 @@ abstract class CertChainValidator internal constructor(
                     "No matching root certificate. Found an unknown Root", certificateChain = this, invalidCertificate = root,
                 )
             }
-        root.checkSignedBy(trusted.cryptoPublicKey)
+        root.checkSignedBy(trusted.publicKey)
         return trusted
     }
 
