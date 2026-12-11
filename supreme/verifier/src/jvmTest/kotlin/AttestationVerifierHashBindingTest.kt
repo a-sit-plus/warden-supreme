@@ -19,6 +19,7 @@ import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 private val bindingExtensionRequestOid = ObjectIdentifier("1.2.840.113549.1.9.14")
 private val bindingAttributeOid = ObjectIdentifier("2.25.206039601192291490934634330976917168161")
@@ -62,7 +63,7 @@ private suspend fun hashBindingFixture(
             androidConfigForFake(
                 packageName = fakeAndroidPackage,
                 signatureDigest = fakeAndroidSignerDigest,
-                trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
             ),
             genericDeviceNameOID = genericDeviceNameOid,
         ),

@@ -17,6 +17,7 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 val AttestationVerifierErrorMappingTest by matrixSuite {
     data class MappingCase(
@@ -118,7 +119,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                         fakeAndroidSignerDigest,
                     ).build()
                     val config = AndroidAttestationConfiguration.Builder(appData)
-                        .hardwareTrustedRoots(setOf(TrustedRoot.Certificate(fixture.fake.rootCertificate)))
+                        .hardwareTrustedRoots(setOf(TrustedRoot.Certificate(fixture.fake.rootCertificate.toKmpCertificate())))
                         .attestationStatementValiditySeconds(300)
                         .revocation(listOf(AndroidRevocationList.InMemoryLoader.Configuration(revocationList)))
                         .build()
@@ -143,7 +144,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                 val config = androidConfigForFake(
                     packageName = fakeAndroidPackage,
                     signatureDigest = fakeAndroidSignerDigest,
-                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
                     attestationStatementValiditySeconds = null,
                     enforceLeafValidity = true,
                 )
@@ -167,7 +168,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                 val config = androidConfigForFake(
                     packageName = fakeAndroidPackage,
                     signatureDigest = fakeAndroidSignerDigest,
-                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
                     attestationStatementValiditySeconds = 1,
                 )
                 val verifier = verifierForNonce(fixedAndroidConfiguration(config), nonce)

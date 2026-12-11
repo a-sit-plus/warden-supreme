@@ -100,7 +100,9 @@ Signum types are first-class, JCA types are second-class. The deprecated JCA var
 Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
 `AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
 `AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
-`TrustedRoot#getJcaPublicKey()` / `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
+`TrustedRootJca.getJcaPublicKey(root)` / `getJcaTrustAnchor(root)`, and `ThrowablesJca.getJcaCertificateChain(exception)`.
+Roboto is a Kotlin Multiplatform module, so its JCA accessors are JVM-only extensions: Java calls them as static methods
+of the `…Jca` classes, passing the receiver first.
 Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.
 
@@ -110,13 +112,14 @@ Construct `Roboto` with an `AndroidAttestationConfiguration`. A second construct
 visible on the JVM, but the one-argument overload provides the intended Java experience and compares challenge bytes by
 content.
 
-Java can then call:
+Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. The blocking and JCA-typed functions are
+JVM-only and live in `RobotoKt` as static methods that take the `Roboto` instance as first argument:
 
-* `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
-* `collectDebugInfo(List<X509Certificate>, byte[], java.time.Instant)`
-* `collectDebugInfo(List<X509Certificate>, byte[], java.util.Date)`
-* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
+* `RobotoKt.verifyBlocking(roboto, List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
+* `RobotoKt.collectDebugInfo(roboto, List<X509Certificate>, byte[], java.time.Instant)`
+* `RobotoKt.collectDebugInfo(roboto, List<X509Certificate>, byte[], java.util.Date)`
+* `RobotoKt.collectDebugInfoBlocking(roboto, List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
 
 The two `collectDebugInfo(...)` overloads are hidden from the public Kotlin API, while being exposed to Java.
-The similarly named top-level Kotlin extension functions are emitted on
-`RobotoKt`, use Kotlin time types, and are not intended as the Java entry point, but for calling from Kotlin.
+`RobotoKt` also holds the Kotlin-facing extension functions of the same names, which use Kotlin time types and are
+not intended as the Java entry point.

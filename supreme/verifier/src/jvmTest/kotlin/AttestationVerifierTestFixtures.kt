@@ -62,6 +62,7 @@ import kotlin.text.HexFormat
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 internal data class E2eCase(
     val name: String,
@@ -321,7 +322,7 @@ internal data class AndroidFixture(
     ): AndroidAttestationConfiguration = androidConfigForFake(
         packageName = packageName,
         signatureDigest = signatureDigest,
-        trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+        trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
         attestationStatementValiditySeconds = attestationStatementValiditySeconds,
         enforceLeafValidity = enforceLeafValidity,
         allowBootloaderUnlock = allowBootloaderUnlock,

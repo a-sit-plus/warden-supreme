@@ -2,14 +2,15 @@ package at.asitplus.attestation
 
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.Signum
+import at.asitplus.signum.indispensable.toKmpCertificate
+import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.TrustedRoot
+import kotlinx.serialization.modules.plus
 import ch.veehait.devicecheck.appattest.attestation.AttestationValidator
 import ch.veehait.devicecheck.appattest.receipt.ReceiptValidator
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.*
-import net.mamoe.yamlkt.Yaml
 import net.swiftzer.semver.SemVer
 import kotlin.time.toKotlinDuration
 
@@ -322,47 +323,18 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
     }
 
 
-    /**
-     * Serialises this config into its canonical form (JSON). Can be loaded using [fromJsonString] afterwards.
-     */
-    override fun toJsonString(): String = jsonDebug.encodeToString(this)
-
-    /**
-     * Serialises this config into its canonical form (YAML). Can be loaded using [fromYamlString] afterwards.
-     */
-    override fun toYamlString(): String = yaml.encodeToString(this)
-
-    /**
-     * Serialises this config into a [JsonObject]. Can be loaded using [fromJsonObject] afterwards.
-     */
-    override fun toJsonElement(): JsonObject = jsonDebug.encodeToJsonElement(this).jsonObject
+    @ConfigurationSerializationApi
+    override val reader: AttestationConfiguration.Reader<IosAttestationConfiguration> get() = Companion
 
     companion object : AttestationConfiguration.Reader<IosAttestationConfiguration> {
 
         init { Signum.installSupreme() }
 
-        private val yaml by lazy {
-            Yaml {
-            }
-        }
+        @ConfigurationSerializationApi
+        override val serializer get() = serializer()
 
-        /**
-         * Loads the config from its canonical form (JSON), as produced by [toJsonString].
-         */
-        override fun fromJsonString(jsonRepresentation: String): IosAttestationConfiguration =
-            jsonDebug.decodeFromString<IosAttestationConfiguration>(jsonRepresentation)
-
-        /**
-         * Loads the config from its canonical form (YAML), as produced by [toYamlString].
-         */
-        override fun fromYamlString(yamlRepresentation: String): IosAttestationConfiguration =
-            yaml.decodeFromString<IosAttestationConfiguration>(yamlRepresentation)
-
-        /**
-         * Loads the config from its canonical form (JSON), as produced by [toJsonElement].
-         */
-        override fun fromJsonObject(jsonRepresentation: JsonElement): IosAttestationConfiguration =
-            jsonDebug.decodeFromJsonElement<IosAttestationConfiguration>(jsonRepresentation)
+        @ConfigurationSerializationApi
+        override val serializersModule get() = AndroidRevocationList.loaderRegistry.modules.reduce { acc, e -> acc + e }
 
         /**[ReceiptValidator.APPLE_RECOMMENDED_MAX_AGE] + [Makoto.DEFAULT_TIME_OFFSET]**/
         val DEFAULT_VALIDITY_SECONDS: Long =
@@ -458,7 +430,7 @@ data class TrustedRootPair(val attestationRoot: TrustedRoot, val receiptRoot: Tr
  */
 val APPLE_DEFAULT_TRUSTED_ROOTS: Set<TrustedRootPair> = linkedSetOf(
     TrustedRootPair(
-        TrustedRoot.Certificate(AttestationValidator.APPLE_APP_ATTEST_ROOT_CA_BUILTIN_TRUST_ANCHOR.trustedCert),
-        TrustedRoot.Certificate(ReceiptValidator.APPLE_PUBLIC_ROOT_CA_G3_BUILTIN_TRUST_ANCHOR.trustedCert)
+        TrustedRoot.Certificate(AttestationValidator.APPLE_APP_ATTEST_ROOT_CA_BUILTIN_TRUST_ANCHOR.trustedCert.toKmpCertificate()),
+        TrustedRoot.Certificate(ReceiptValidator.APPLE_PUBLIC_ROOT_CA_G3_BUILTIN_TRUST_ANCHOR.trustedCert.toKmpCertificate())
     )
 )

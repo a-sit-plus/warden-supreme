@@ -13,6 +13,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encoding.*
 import kotlinx.serialization.json.*
+import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.plus
 import net.mamoe.yamlkt.Yaml
 import net.mamoe.yamlkt.YamlElement
@@ -191,43 +192,31 @@ private constructor(
         require(maxAttestationPayloadBytes > 0) { "maxAttestationPayloadSize must be positive" }
     }
 
-    override fun toJsonString(): String = json.encodeToString(this)
-
-    override fun toYamlString(): String = yaml.encodeToString(this)
-
-    override fun toJsonElement(): JsonObject = json.encodeToJsonElement(this).jsonObject
+    @ConfigurationSerializationApi
+    override val reader: AttestationConfiguration.Reader<SupremeConfiguration> get() = Companion
 
     companion object : AttestationConfiguration.Reader<SupremeConfiguration> {
 
         init { Signum.installSupreme() }
 
-        private val yaml by lazy {
-            Yaml {
-                serializersModule =
-                    AndroidRevocationList.loaderRegistry.modules.reduce { acc, e -> acc + e } + Clock.registry.modules.reduce { acc, e -> acc + e }
-            }
-        }
+        @ConfigurationSerializationApi
+        override val serializer get() = serializer()
 
+        @ConfigurationSerializationApi
+        override val serializersModule: SerializersModule
+            get() = AndroidRevocationList.loaderRegistry.modules.reduce { acc, e -> acc + e } +
+                Clock.registry.modules.reduce { acc, e -> acc + e }
+
+        // Decodes polymorphic clocks found inside YAML and JSON configurations.
         private val json by lazy {
             Json {
                 encodeDefaults = true
                 ignoreUnknownKeys = true
-                prettyPrint = true
-                serializersModule =
-                    AndroidRevocationList.loaderRegistry.modules.reduce { acc, e -> acc + e } + Clock.registry.modules.reduce { acc, e -> acc + e }
+                @OptIn(ConfigurationSerializationApi::class)
+                serializersModule = this@Companion.serializersModule
                 classDiscriminator = "type"
             }
         }
-
-        override fun fromJsonString(jsonRepresentation: String): SupremeConfiguration =
-            json.decodeFromString(jsonRepresentation)
-
-        override fun fromYamlString(yamlRepresentation: String): SupremeConfiguration =
-            yaml.decodeFromString(yamlRepresentation)
-
-        override fun fromJsonObject(jsonRepresentation: JsonElement): SupremeConfiguration =
-            json.decodeFromJsonElement(jsonRepresentation)
-
     }
 
     /**

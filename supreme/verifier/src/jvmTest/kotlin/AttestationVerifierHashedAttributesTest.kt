@@ -19,6 +19,7 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.random.Random
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 private val hashedAttributeRequest = AttestationChallenge.CertificationRequestAttributeAttestationDescriptor(
     ObjectIdentifier("1.3.6.1.4.1.60387.2"),
@@ -69,7 +70,7 @@ private suspend fun hashedProofFixture(
             androidConfigForFake(
                 packageName = fakeAndroidPackage,
                 signatureDigest = fakeAndroidSignerDigest,
-                trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
             ),
             genericDeviceNameOID = null,
         ),

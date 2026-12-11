@@ -45,11 +45,15 @@ path across Android, iOS, and integrated setups.
 Each configuration type exposes:
 
 * **Serialisation (instance methods):**
-    * `toJsonString()`, `toYamlString()`
+    * `toJsonString()`
     * `toJsonElement()`
 * **Deserialisation (companion object as `Reader`):**
-    * `fromJsonString()`, `fromYamlString()`
+    * `fromJsonString()`
     * `fromJsonObject()`
+* **YAML (JVM only, extension functions in `at.asitplus.attestation`):**
+    * `toYamlString()` on a configuration, `fromYamlString(...)` on its companion object
+    * Java: `AttestationConfigurationYaml.toYamlString(config)` and
+      `AttestationConfigurationYaml.fromYamlString(AndroidAttestationConfiguration.Companion, yaml)`
 * **JVM file helpers (extension functions):**
     * `toJsonFile(...)` / `toYamlFile(...)`
     * `fromJsonFile(...)` / `fromYamlFile(...)`

@@ -12,6 +12,8 @@ import kotlin.random.Random
 import kotlin.random.nextUInt
 import kotlin.time.Duration
 import kotlin.time.Instant
+import at.asitplus.attestation.android.loadBlocking
+import at.asitplus.signum.indispensable.toPublicKey
 
 val DebugStatementSerializationRegressionTests by matrixSuite {
 
@@ -31,7 +33,7 @@ val DebugStatementSerializationRegressionTests by matrixSuite {
 
     "WardenDebugAttestationStatement.serializeCompact does not crash (TrustedRootSerializer init)" {
         val keyPair = KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair()
-        val trustedRoot = TrustedRoot.PublicKey(keyPair.public)
+        val trustedRoot = TrustedRoot.PublicKey(keyPair.public.toPublicKey())
 
         val configuration = AndroidAttestationConfiguration(
             applications = listOf(

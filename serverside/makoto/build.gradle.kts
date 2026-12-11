@@ -25,7 +25,8 @@ version = artifactVersion
 sourceSets.test {
     kotlin {
         // Shared fake attestation chains; they are issued by the generator module (see dependencies).
-        srcDir("../roboto/src/test/kotlin/data")
+        srcDir("../roboto/src/commonTest/kotlin/data")
+        srcDir("../roboto/src/jvmTest/kotlin/data")
     }
 }
 

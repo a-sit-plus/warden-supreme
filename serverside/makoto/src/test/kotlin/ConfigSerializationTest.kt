@@ -4,6 +4,8 @@ import at.asitplus.attestation.IosAttestationConfiguration.OsVersions
 import at.asitplus.attestation.android.*
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.shouldBe
+import at.asitplus.attestation.fromYamlString
+import at.asitplus.attestation.toYamlString
 
 val serializationTest by matrixSuite {
     val androidAttestationConfiguration = AndroidAttestationConfiguration(

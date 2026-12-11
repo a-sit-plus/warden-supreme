@@ -23,6 +23,8 @@ import io.kotest.matchers.shouldNotBe
 import java.io.File
 import java.io.FileReader
 import java.io.FileWriter
+import at.asitplus.attestation.fromYamlString
+import at.asitplus.attestation.toYamlString
 
 @OptIn(ExperimentalHoplite::class)
 val ConfigurationExampleGenerator by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {

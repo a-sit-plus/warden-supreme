@@ -65,6 +65,7 @@ import kotlin.io.path.deleteRecursively
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import at.asitplus.attestation.fromYamlString
 
 // JsonElement serialization otherwise converts numeric literals to Long/Double and can lose precision.
 private fun JsonElement.preserveLiterals(): JsonElement = when (this) {

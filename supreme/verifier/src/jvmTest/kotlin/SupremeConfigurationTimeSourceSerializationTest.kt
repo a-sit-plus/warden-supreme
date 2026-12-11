@@ -4,6 +4,8 @@ import at.asitplus.attestation.IosAttestationConfiguration
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import java.time.Instant
+import at.asitplus.attestation.fromYamlString
+import at.asitplus.attestation.toYamlString
 
 private val iosConfiguration = IosAttestationConfiguration(
     IosAttestationConfiguration.AppData(
