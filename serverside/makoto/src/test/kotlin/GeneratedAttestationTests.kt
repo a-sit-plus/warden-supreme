@@ -18,7 +18,6 @@ import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
-import at.asitplus.signum.indispensable.toKmpCertificate
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.pki.Certificate as SignumX509Certificate
 import org.bouncycastle.asn1.ASN1ObjectIdentifier
@@ -40,6 +39,7 @@ import java.util.Date
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 val GeneratedAttestationTests by matrixSuite {
 
@@ -123,7 +123,7 @@ val GeneratedAttestationTests by matrixSuite {
             requireStrongBox = true,
             allowBootloaderUnlock = false,
             ignoreLeafValidity = false,
-            hardwareTrustedRoots = setOf(TrustedRoot( attestationProof.last()))
+            hardwareTrustedRoots = setOf(TrustedRoot.Certificate(attestationProof.last().toKmpCertificate()))
         ),
         iosAttestationConfiguration = IosAttestationConfiguration(
             applications = listOf(

@@ -4,6 +4,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import java.time.Month
 import java.time.YearMonth
+import at.asitplus.attestation.android.asYearMonth
+import at.asitplus.attestation.android.invoke
 
 private data class YmTestData(val year: Int, val month: Int, val javaMonth: Month)
 

@@ -55,7 +55,8 @@ dependencies {
 kotlin {
     sourceSets.test {
         // Share roboto's test-only fake attestation chains (FakeAttestations), as supreme-verifier's jvmTest does.
-        kotlin.srcDir("../../serverside/roboto/src/test/kotlin/data")
+        kotlin.srcDir("../../serverside/roboto/src/commonTest/kotlin/data")
+        kotlin.srcDir("../../serverside/roboto/src/jvmTest/kotlin/data")
     }
 }
 

@@ -1,5 +1,6 @@
 package at.asitplus.warden
 
+import at.asitplus.attestation.fromYamlString
 import at.asitplus.attestation.AttestationResult
 import at.asitplus.attestation.FixedTimeClock
 import at.asitplus.attestation.IosAttestationConfiguration
