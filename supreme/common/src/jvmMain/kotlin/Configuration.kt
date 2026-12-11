@@ -1,46 +1,8 @@
 package at.asitplus.attestation
 
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.io.FileReader
 import java.io.FileWriter
-
-interface AttestationConfiguration {
-
-    /**
-     * Serialises this config into its canonical form (JSON). Can be loaded using [Reader.fromJsonString] afterwards.
-     */
-    fun toJsonString(): String
-
-    /**
-     * Serialises this config into its canonical form (YAML). Can be loaded using [Reader.fromYamlString] afterwards.
-     */
-    fun toYamlString(): String
-
-    /**
-     * Serialises this config into a [JsonObject]. Can be loaded using [Reader.fromJsonObject] afterwards.
-     */
-    fun toJsonElement(): JsonObject
-
-
-    interface Reader<A : AttestationConfiguration> {
-        /**
-         *  Loads the config from its canonical form (JSON), as produced by [toJsonString].
-         */
-        fun fromJsonString(jsonRepresentation: String): A
-
-        /**
-         * Loads the config from its canonical form (YAML), as produced by [toYamlString].
-         */
-        fun fromYamlString(yamlRepresentation: String): A
-
-        /**
-         * Loads the config from its canonical form (JSON), as produced by [toJsonElement].
-         */
-        fun fromJsonObject(jsonRepresentation: JsonElement): A
-    }
-}
 
 /**
  * Writes the JSON representation of this [AttestationConfiguration] to the specified file.

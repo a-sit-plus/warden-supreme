@@ -44,7 +44,8 @@ kotlin {
         jvmTest {
             // Share roboto's test-only fake attestation chains (FakeAttestations) so the fake
             // attestation chains used here stay in lock-step with the ones roboto/makoto verify.
-            kotlin.srcDir("../../serverside/roboto/src/test/kotlin/data")
+            kotlin.srcDir("../../serverside/roboto/src/commonTest/kotlin/data")
+            kotlin.srcDir("../../serverside/roboto/src/jvmTest/kotlin/data")
             dependencies {
                 implementation(project(":generator"))
                 implementation(project(":config-hoplite"))

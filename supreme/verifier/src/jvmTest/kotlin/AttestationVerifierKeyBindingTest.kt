@@ -17,6 +17,7 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.random.Random
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 val AttestationVerifierKeyBindingTest by matrixSuite {
     data(
@@ -49,7 +50,7 @@ val AttestationVerifierKeyBindingTest by matrixSuite {
                 androidConfigForFake(
                     packageName = fakeAndroidPackage,
                     signatureDigest = fakeAndroidSignerDigest,
-                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
                 ),
                 genericDeviceNameOID = null,
             ),

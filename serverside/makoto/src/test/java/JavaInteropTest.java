@@ -161,11 +161,12 @@ public class JavaInteropTest {
 
         Roboto checker = new Roboto(config);
         try {
-            checker.verifyBlocking(certificateChain, new Date().toInstant(), challenge);
+            // Roboto's JVM-only Java API: static methods of RobotoKt, taking the Roboto instance first
+            RobotoKt.verifyBlocking(checker, certificateChain, new Date().toInstant(), challenge);
 
             //chose either
-            checker.collectDebugInfo(new LinkedList<X509Certificate>(), new byte[0], Instant.now());
-            checker.collectDebugInfo(new LinkedList<X509Certificate>(), new byte[0], new Date());
+            RobotoKt.collectDebugInfo(checker, new LinkedList<X509Certificate>(), new byte[0], Instant.now());
+            RobotoKt.collectDebugInfo(checker, new LinkedList<X509Certificate>(), new byte[0], new Date());
             //all good
         } catch (AttestationValueException | CertificateInvalidException | RevocationException e) {
             //untrusted device/app

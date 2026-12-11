@@ -36,6 +36,7 @@ import java.util.Date
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 val GeneratedAttestationTests by matrixSuite {
 
@@ -119,7 +120,7 @@ val GeneratedAttestationTests by matrixSuite {
             requireStrongBox = true,
             allowBootloaderUnlock = false,
             ignoreLeafValidity = false,
-            hardwareTrustedRoots = setOf(TrustedRoot( attestationProof.last()))
+            hardwareTrustedRoots = setOf(TrustedRoot.Certificate(attestationProof.last().toKmpCertificate()))
         ),
         iosAttestationConfiguration = IosAttestationConfiguration(
             applications = listOf(

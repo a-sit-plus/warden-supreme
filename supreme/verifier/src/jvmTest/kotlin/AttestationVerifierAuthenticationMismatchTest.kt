@@ -17,6 +17,7 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.random.Random
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 private val hashAuthentication = DataAuthentication.Hash(Digest.SHA256)
 
@@ -50,7 +51,7 @@ private suspend fun mismatchedAuthenticationProof(
             androidConfigForFake(
                 packageName = fakeAndroidPackage,
                 signatureDigest = fakeAndroidSignerDigest,
-                trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
             ),
             genericDeviceNameOID = null,
         ),

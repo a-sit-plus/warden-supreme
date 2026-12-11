@@ -50,6 +50,7 @@ import kotlin.math.min
 import kotlin.time.*
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import at.asitplus.attestation.android.jcaTrustAnchor
 
 /**
  * Default, functional Android and Apple App and Key Attestation in all its glory.

@@ -19,6 +19,7 @@ devicecheck = "0.9.6"
 jackson = "2.20.0"
 schemakenerator = "2.5.0"
 yamlkt = "0.13.0"
+kotlinxIo = "0.9.3"
 androidx = "1.9.1"
 coroutines = "1.10.2"
 hoplite = "2.9.0"
@@ -51,6 +52,7 @@ guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 autovalue-value = { group = "com.google.auto.value", name = "auto-value", version.ref = "autovalue" }
 autovalue-annotations = { group = "com.google.auto.value", name = "auto-value-annotations", version.ref = "autovalue" }
 cbor = { group = "co.nstant.in", name = "cbor", version.ref = "cbor" }
+kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobuf" }
 errorprone-annotations = { group = "com.google.errorprone", name = "error_prone_annotations", version.ref = "errorprone" }
