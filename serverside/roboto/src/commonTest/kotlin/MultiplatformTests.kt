@@ -78,7 +78,7 @@ val MultiplatformTests by matrixSuite {
         val name = Name.fromString("CN=Test Root,O=Example")
         name shouldBe Name.fromString("cn=test  root,o=EXAMPLE")
         name shouldNotBe Name.fromString("CN=Other Root,O=Example")
-        Name.fromString(name.toRfc2253String()) shouldBe name
+        Name.fromString(name.toString()) shouldBe name
         // RFC 1779 forms that configs written through JCA may contain.
         Name.fromString("OID.2.5.4.5=1234, CN=Test Root") shouldBe Name.fromString("2.5.4.5=1234,CN=Test Root")
     }
