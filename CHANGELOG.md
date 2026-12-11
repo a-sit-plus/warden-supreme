@@ -1,6 +1,49 @@
 # Changelog
 
 ## NEXT
+* Port to Signum 4 **THIS IS A BREAKING CHANGE THROUGHOUT THE PUBLIC API**
+    * Unify API to only use Signum 4's datatypes, including certificate chain validator
+    * **Signum types are first-class, JCA types are second-class:** names of Signum-typed properties and types carry no prefix,
+      names of JCA-typed ones carry the `jca` prefix. Signum-based APIs take the original names; JCA-based methods take their
+      parameters in a different order, and old JCA names are kept as deprecated forwards wherever the Signum API does not reuse them
+    * Key attestation: `verifyKeyAttestation(attestationProof, challenge)`, `verifyKeyAttestationBlocking(attestationProof, challenge)`,
+      `android.verifyKeyAttestation(certificates: CertificateChain, expectedChallenge)` and its blocking variant return
+      `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`. `AttestationResult` carries no key;
+      `KeyAttestation.toJcaKeyAttestation()` converts a result to a JCA public key
+    * Deprecated JCA variants take the challenge first: `verifyKeyAttestation(challenge, proof)`,
+      `verifyKeyAttestationBlocking(challenge, proof)`, `android.verifyKeyAttestation(expectedChallenge, attestationCerts)` and
+      `android.verifyKeyAttestationBlocking(expectedChallenge, attestationCerts)`
+    * `jca`-prefixed accessors for JCA types: `AttestationResult.Android.jcaAttestationCertificateChain`, `jcaAttestationCertificateClosestToRoot`,
+      `jcaLeafCertificate`, `AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
+      `TrustedRoot.jcaPublicKey`, `TrustedRoot.jcaTrustAnchor`, `TrustedRoot.PublicKey.jcaCaName`, `TrustedRoot.Certificate.jcaCertificate`,
+      `CertificateInvalidException.jcaCertificateChain`, `jcaInvalidCertificate`,
+      `RevocationException.Revoked.jcaCertificateChain`, `jcaRevokedCertificate`
+    * `JvmCertChainValidator` is renamed to `JcaCertChainValidator`
+    * Deprecated forwards keeping existing Kotlin code compiling: the `JvmCertChainValidator` typealias,
+      `AttestationResult.Android.Verified(List<X509Certificate>)`, `android.verifyKeyAttestation(attestationCerts, expectedChallenge)`
+      and `android.verifyKeyAttestationBlocking(attestationCerts, expectedChallenge)` (the latter three in Kotlin only)
+    * Breaking changes beyond those forwards:
+        * `verifyKeyAttestation(Attestation, ByteArray)` and `verifyKeyAttestationBlocking(Attestation, ByteArray)` now return a
+          Signum public key. Calls in the old argument order still compile, but use the Signum variant; call
+          `verifyKeyAttestation(challenge, proof)` or `.toJcaKeyAttestation()` for a JCA key
+        * `AttestationResult.Android.attestationCertificateChain`, `attestationCertificateClosestToRoot` and `leafCertificate` now hold
+          Signum certificates; their JCA counterparts are `jca`-prefixed
+        * `TrustedRoot.publicKey`, `trustAnchor`, `TrustedRoot.PublicKey.caName` and `TrustedRoot.Certificate.certificate` now hold
+          Signum types; their JCA counterparts are `jca`-prefixed
+        * `CertificateInvalidException.certificateChain`, `invalidCertificate`, `RevocationException.Revoked.certificateChain` and
+          `revokedCertificate` now hold Signum certificates; their JCA counterparts are `jca`-prefixed
+        * `WardenDebugAttestationStatement.replayKeyAttestation()` returns a Signum public key
+        * `KeyAttestation`'s type parameter is no longer bound to `java.security.PublicKey` (binary-incompatible)
+        * `AttestationResult.Android` can no longer be subclassed outside Warden
+        * Java: `new AttestationResult.Android.Verified(List<X509Certificate>)` becomes `Verified.fromJcaCertificateChain(...)`, and
+          `getAndroid().verifyKeyAttestation[Blocking](List<X509Certificate>, byte[])` becomes `(byte[], List<X509Certificate>)`
+    * `CertChainValidator` is now an abstract class fixing the order of checks; `JcaCertChainValidator` (formerly `JvmCertChainValidator`) and the new
+      `SupremeCertChainValidator` only provide signature, validity, path and security-level checks
+    * Revocation lists are loaded once per chain validation and revocation loaders are shared by all engines of a `Roboto` instance
+    * Deprecate Kotlin-facing JCA overloads in Roboto, the JCA RKP helpers, and the JCA constructors of Roboto's exceptions
+    * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
+      `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
+    * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
 * Add `info: MutableMap<String, Primitive>` to successful and failed `AttestationResponse` values.
     * Accepts ordinary Kotlin primitives, including `null`, numeric types, `Char`, and `ByteArray`.
       Empty maps are omitted from the wire and missing maps default to empty mutable maps.

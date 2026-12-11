@@ -129,14 +129,12 @@ If you run a custom iOS client flow (no integrated Supreme client), the recommen
       key/user binding and current counter state.
 2. `POST /attestation/assert`:
     - Load the previously stored `ValidatedAttestation`.
-    - Verify a fresh assertion against a fresh challenge via `Makoto.ios.verifyAssertion(...)`.
+    - Verify a fresh assertion against a fresh challenge via `Makoto.ios.validateAssertionOverChallenge(...)`.
     - On success, update your stored counter state.
 
-`verifyAssertion(...)` does **not** re-verify attestation freshness. Challenge freshness and replay protection remain
-your responsibility.
-Counter semantics are based on the value **before** creating the assertion:
-- `validCounters.first`: strict lower bound (`counterBefore > first`)
-- `validCounters.last`: inclusive upper bound (`counterBefore <= last`)
+Challenge freshness and replay protection remain the caller's responsibility.
+Pass the counter from the last accepted assertion as `lastSeenCounter` and the largest allowed increase as
+`maxCounterAdvance`.
 
 !!! example "Reference implementation (JSON + ASN.1/DER persistence and assertion validation)"
     ```kotlin
@@ -148,8 +146,7 @@ Counter semantics are based on the value **before** creating the assertion:
        You want proper error handling in your actual production code!
     3. Serializes `ValidatedAttestation` to JSON using `ValidatedAttestationSerializer` for persistence.
     4. Verifies a fresh assertion using the deserialized, previously recorded attestation.
-    5. Counter bounds are checked against the value **before** creating the assertion.  
-       This example asserts a single valid counter value.
+    5. This example requires the assertion counter to be exactly one greater than the last accepted counter.
     6. Shows the canonical ASN.1/DER persistence alternative via `canonicalize().encodeToDer()`.
 
 General tips and requirements:

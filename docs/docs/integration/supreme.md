@@ -346,7 +346,7 @@ The in-memory loader, on the other hand, will only ever serve a single, static p
 
 ### Attestation Verifier Setup
 
-First, an `AttestationVerifier` instance needs to be created based on a `Makoto` instance:
+Create an `AttestationVerifier` from a `SupremeConfiguration`:
 
 ??? info inline end "Important Nonce Info"
     Under the hood, the attestation verifier needs a source to generate attestation challenges, track them, invalidate them, and match them against incoming attestation requests.
@@ -356,8 +356,7 @@ First, an `AttestationVerifier` instance needs to be created based on a `Makoto`
     Map that exception at your HTTP layer to `429 Too Many Requests` and, if useful, a `Retry-After` header.
     The cache deliberately does not implement backoff; caller-aware rate limiting needs IP, account, tenant, or device context and should live outside Warden Supreme.
     For horizontally scaled or high-volume deployments, provide a distributed TTL-backed `AttestationChallengeValidator`
-    instead (Redis, for example). Its `validate(AttestationProof)` method handles both signed and hash-based proofs;
-    the deprecated `ChallengeValidator` supports signed CSRs only.
+    instead (Redis, for example). Its `validate(AttestationProof)` method handles both signed and hash-based proofs.
 
 ```kotlin
 --8<-- "Readme-Verifier-min.kt:minimal-verifier"
@@ -367,13 +366,9 @@ First, an `AttestationVerifier` instance needs to be created based on a `Makoto`
    a hardware-backed P-256 key.
 
 ??? example "Comprehensive list of Verifier options"
-    Warden Supreme 1.1 transitions towards **configuration-based setup** and, as part of this, **deprecates the purely
-    programmatic approach** of instantiating an `AttestationVerifier`. The recommended way is therefore to assemble a
-    `SupremeConfiguration` — which bundles the iOS and Android attestation policies together with object identifiers, key
-    constraints, authentication mode, and requested attributes — and hand it to the verifier. This same configuration can
-    also be externalised entirely (see [Externalising Configuration](config.md)).
-    The deprecated, purely programmatic variant is still listed [further below](#migration-reference-deprecated-programmatic-setup)
-    as a migration reference.
+    `SupremeConfiguration` bundles the iOS and Android attestation policies with object identifiers, key constraints,
+    authentication mode, and requested attributes. You can also load it from YAML or JSON
+    (see [Externalising Configuration](config.md)).
 
     ```kotlin
     --8<-- "Readme-Verifier-config.kt:verifier-config-supreme"
@@ -404,33 +399,7 @@ First, an `AttestationVerifier` instance needs to be created based on a `Makoto`
         roll your own). This is the recommended approach when multiple verifier instances issue challenges. Omit this
         trailing lambda to use the default bounded in-memory challenge validator.
 
-    #### Migration reference: deprecated programmatic setup
-
-    Before configuration-based setup, the verifier was assembled by passing every parameter programmatically to the
-    `AttestationVerifier` constructor. This still works, but is deprecated as of Warden Supreme 1.1 and only shown here to
-    ease migration of existing integrations. Warden Supreme 1.3 will stop supporting it altogether.
-
-    ```kotlin
-    --8<-- "Readme-Verifier.kt:verifier-config"
-    ```
-    
-    1. We want Warden Supreme to convey the attestation statement payload inside the TBS CSR using a custom OID.
-    2. We don't care about device names in this example and don't require it from the client.
-    3. We explicitly specify the key we want to have created on the client.  
-       The values shown here correspond to the defaults, as this is supported by Android and iOS.
-    4. We require user authentication to use the private key:
-        * Protected by biometric auth
-        * Usable for 30 seconds without reauthentication
-        * Enrolling new biometric factors will invalidate the key
-    5. We want extra long nonces (default: 64 bytes; max: 128 bytes).
-    6. Checking and invalidating challenges is handled by a Redis-backed cache (not shown here; roll your own). This is the recommended approach when multiple verifier instances issue challenges.
-    7. Request two application-provided values under one dedicated attribute OID. `accountId` is required; `riskScore`
-       may be omitted as `null`. Order and type are part of the schema.
-    8. Authenticate the TBS CSR data by hashing it with SHA-256 and feeding the digest into platform attestation. Set
-       `DataAuthentication.Signature` (the default) when proof of possession is required.
-
-The minimal config-based counterpart to the [minimal `Makoto`-based verifier](#attestation-verifier-setup) above simply
-hands a `SupremeConfiguration` to the verifier and relies on the defaults for everything else:
+To supply your own nonce generator or challenge validator, pass them alongside the configuration:
 
 ```kotlin
 --8<-- "Readme-Verifier-config-supreme.kt:verifier-from-supreme-config"
@@ -619,8 +588,7 @@ The `AttestationClient` doesn't even come with any configuration options.
     8. Handle errors based on what went wrong
 
     For new integrations, prefer `createAttestationProof`: it implements both authentication modes, canonical hash-input
-    construction, key matching expectations, and requested-attribute encoding. The deprecated CSR-only client functions
-    accept signature challenges without requested attributes only and fail explicitly otherwise.
+    construction, key matching expectations, and requested-attribute encoding.
 
 ## Beyond the Basics
 

@@ -44,14 +44,16 @@ val AttestationVerifierChallengeTest by matrixSuite {
         val secondNonce = Random.Default.nextBytes(16)
         var first = true
         val verifier = AttestationVerifier(
-            makoto = makoto,
+            configuration = verifierConfiguration,
             nonceGenerator = suspend {
                 if (first) {
                     first = false
                     firstNonce
                 } else secondNonce
             },
-            challengeValidator = InMemoryChallengeCache(fixedClock, -verificationOffset, maxChallenges = 1),
+            attestationChallengeValidator = { clock, offset ->
+                InMemoryChallengeCache(clock, offset, maxChallenges = 1)
+            },
         )
 
         verifier.issueChallenge(attestationEndpoint).nonce.contentEquals(firstNonce) shouldBe true
@@ -72,7 +74,7 @@ val AttestationVerifierChallengeTest by matrixSuite {
         val results = (1..20).map {
             async {
                 verifier.verifyAttestation(
-                    csr,
+                    AttestationProof.Signed(csr),
                     certificateIssuer = {
                         issuerCalls.incrementAndGet()
                         emptyList()

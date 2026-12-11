@@ -162,6 +162,10 @@ matched challenge—not the HTTP layer or client transport—selects the expecte
      HTTP handler buffers or decodes a request body.  
      **Never use `Pkcs10CertificationRequest.decodeFromDer(…)` as advertised before Warden Supreme 1.0.3!** 
 
+    If you call Makoto or Roboto directly, enforce a byte limit on the entire incoming attestation at your
+    application's input boundary. For Android, apply it to the whole certificate chain before decoding any of it.
+    For HTTP requests, cap the request body before buffering it.
+
 <div id="config-serialized"></div>
 
 Both `AndroidAttestationConfiguration` and `IosAttestationConfiguration` are useful on their own if you don't opt for

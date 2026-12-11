@@ -23,7 +23,7 @@ val AttestationVerifierE2EAttestationTest by matrixSuite {
         val attErrors = mutableListOf<AttestationResult.Error>()
         val debugInfos = mutableListOf<WardenDebugAttestationStatement>()
         val response = verifier.verifyAttestation(
-            csr,
+            AttestationProof.Signed(csr),
             onPreAttestationError = {
                 preErrors += this
                 "pre"

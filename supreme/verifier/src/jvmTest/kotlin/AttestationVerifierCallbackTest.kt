@@ -4,10 +4,9 @@ package at.asitplus.attestation.supreme
 
 import at.asitplus.attestation.AttestationResult
 import at.asitplus.attestation.WardenDebugAttestationStatement
-import at.asitplus.signum.indispensable.pki.Pkcs10CertificationRequest
+import at.asitplus.signum.indispensable.pki.CertificationRequest
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.withClue
-import io.kotest.engine.runBlocking
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -17,10 +16,10 @@ import kotlin.text.HexFormat
 val AttestationVerifierCallbackTest by matrixSuite {
     data class PreErrorCase(
         val name: String,
-        val csr: suspend AndroidFixture.(AttestationVerifier) -> Pkcs10CertificationRequest,
+        val csr: suspend AndroidFixture.(AttestationVerifier) -> CertificationRequest,
         val expected: AttestationResponse.Failure.Type,
         val expectedClass: Class<out PreAttestationError>,
-        val issuer: CertificateIssuer = { emptyList() },
+        val issuer: ProofToChain = { emptyList() },
         val extraAssert: (PreAttestationError) -> Unit = {},
     )
 
@@ -65,7 +64,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
             name = "reports attestation statement extraction failures via onPreAttestationError",
             csr = { verifier -> issueCsrWithoutAttestationProof(verifier) },
             expected = AttestationResponse.Failure.Type.CONTENT,
-            expectedClass = PreAttestationError.AttestationStatementExtraction::class.java,
+            expectedClass = PreAttestationError.AugmentedAttestationStatementExtraction::class.java,
         ),
         PreErrorCase(
             name = "reports operational errors via onPreAttestationError",
@@ -83,7 +82,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
 
         val preErrors = mutableListOf<PreAttestationError>()
         val response = verifier.verifyAttestation(
-            csr,
+            AttestationProof.Signed(csr),
             onPreAttestationError = {
                 preErrors += this
                 "pre"
@@ -109,7 +108,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
             val attErrors = mutableListOf<AttestationResult.Error>()
             val debugInfos = mutableListOf<WardenDebugAttestationStatement>()
             val response = verifier.verifyAttestation(
-                csr,
+                AttestationProof.Signed(csr),
                 onPreAttestationError = {
                     preErrors += this
                     "pre"
@@ -148,7 +147,7 @@ val AttestationVerifierCallbackTest by matrixSuite {
         val attErrors = mutableListOf<AttestationResult.Error>()
         val debugInfos = mutableListOf<WardenDebugAttestationStatement>()
         val response = verifier.verifyAttestation(
-            csr,
+            AttestationProof.Signed(csr),
             onAttestationError = { debugInfo ->
                 attErrors += this
                 debugInfos += debugInfo

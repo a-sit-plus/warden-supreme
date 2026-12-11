@@ -1,3 +1,5 @@
+import at.asitplus.attestation.AttestationResult;
+import at.asitplus.attestation.AttestationResultKt;
 import at.asitplus.attestation.AttestationService;
 import at.asitplus.attestation.IosAttestationConfiguration;
 import at.asitplus.attestation.KeyAttestation;
@@ -10,6 +12,9 @@ import at.asitplus.attestation.android.exceptions.AndroidAttestationException;
 import at.asitplus.attestation.android.exceptions.AttestationValueException;
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException;
 import at.asitplus.attestation.android.exceptions.RevocationException;
+import at.asitplus.signum.indispensable.AndroidKeystoreAttestation;
+import at.asitplus.signum.indispensable.PublicKey;
+import at.asitplus.signum.indispensable.pki.Certificate;
 import org.junit.jupiter.api.Assertions;
 
 import java.security.KeyPairGenerator;
@@ -111,6 +116,26 @@ public class JavaInteropTest {
 
         Assertions.assertFalse(keyAttestationResult.isSuccess());
         Assertions.assertNull(keyAttestationResult.getAttestedPublicKey());
+
+        // Signum is first-class: the typed proof comes first; the JCA variants take the challenge first
+        byte[] challenge = new byte[]{0, 2, 3, 2, 2};
+        AndroidKeystoreAttestation emptyProof = new AndroidKeystoreAttestation(Collections.emptyList());
+        KeyAttestation<PublicKey> signum = service.verifyKeyAttestation(emptyProof, challenge);
+        Assertions.assertFalse(signum.isSuccess());
+        Assertions.assertTrue(signum.getDetails() instanceof AttestationResult.Error);
+
+        KeyAttestation<java.security.PublicKey> jca = service.verifyKeyAttestation(challenge, emptyProof);
+        Assertions.assertFalse(jca.isSuccess());
+        Assertions.assertEquals(((AttestationResult.Error) signum.getDetails()).getExplanation(),
+                ((AttestationResult.Error) jca.getDetails()).getExplanation());
+
+        KeyAttestation<PublicKey> androidSignum = service.getAndroid().verifyKeyAttestationBlocking(
+                Collections.<Certificate>emptyList(), challenge);
+        KeyAttestation<java.security.PublicKey> androidJca = service.getAndroid().verifyKeyAttestationBlocking(
+                challenge, Collections.<X509Certificate>emptyList());
+        Assertions.assertFalse(androidSignum.isSuccess());
+        Assertions.assertFalse(androidJca.isSuccess());
+        Assertions.assertNull(AttestationResultKt.toJcaKeyAttestation(androidSignum).getAttestedPublicKey());
     }
 
     public static void javaDemo() {

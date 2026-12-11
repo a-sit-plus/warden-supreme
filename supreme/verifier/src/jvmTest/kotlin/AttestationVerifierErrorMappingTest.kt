@@ -2,7 +2,8 @@
 
 package at.asitplus.attestation.supreme
 
-import at.asitplus.attestation.Makoto
+import kotlinx.serialization.encodeToByteArray
+
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.TrustedRoot
@@ -38,7 +39,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     val verifier = fixture.verifier(fixture.trustedConfig())
                     verifier.issueChallenge(attestationEndpoint)
                     val csr = createCsrWithoutNonce(fixture.fake.leafKeyPair, fixture.fake.attestationJson())
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -66,7 +67,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                         keyConstraints = issued.keyConstraints,
                     )
                     val csr = createCsr(csrChallenge, fake.attestationJson(), fake.leafKeyPair)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -77,7 +78,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                 withFixture { fixture ->
                     val verifier = fixture.verifier(fixture.trustedConfig())
                     val csr = fixture.issueCsrWithoutAttestationProof(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -92,7 +93,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     )
                     val verifier = fixture.verifier(config)
                     val csr = fixture.issueCsr(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -123,7 +124,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                         .build()
                     val verifier = fixture.verifier(config)
                     val csr = fixture.issueCsr(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -146,9 +147,9 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     attestationStatementValiditySeconds = null,
                     enforceLeafValidity = true,
                 )
-                val verifier = verifierForNonce(fixedMakoto(config), nonce)
+                val verifier = verifierForNonce(fixedAndroidConfiguration(config), nonce)
                 val csr = createCsr(verifier.issueChallenge(attestationEndpoint), fake.attestationJson(), fake.leafKeyPair)
-                verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
             },
         ),
         MappingCase(
@@ -169,9 +170,9 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
                     attestationStatementValiditySeconds = 1,
                 )
-                val verifier = verifierForNonce(fixedMakoto(config), nonce)
+                val verifier = verifierForNonce(fixedAndroidConfiguration(config), nonce)
                 val csr = createCsr(verifier.issueChallenge(attestationEndpoint), fake.attestationJson(), fake.leafKeyPair)
-                verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
             },
         ),
         MappingCase(
@@ -181,7 +182,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                 withFixture { fixture ->
                     val verifier = fixture.verifier(fixture.trustedConfig(packageName = "com.example.other"))
                     val csr = fixture.issueCsr(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -194,7 +195,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                         .digest("wrong-signer".encodeToByteArray())
                     val verifier = fixture.verifier(fixture.trustedConfig(signatureDigest = wrongSigner))
                     val csr = fixture.issueCsr(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -217,7 +218,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     )
                     val verifier = fixture.verifier(fixture.trustedConfig())
                     val csr = fixture.issueCsr(verifier, fake.attestationJson(), fake.leafKeyPair)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -241,7 +242,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                     )
                     val verifier = fixture.verifier(fixture.trustedConfig())
                     val csr = fixture.issueCsr(verifier, fake.attestationJson(), fake.leafKeyPair)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -250,9 +251,12 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
             expected = AttestationResponse.Failure.Type.CONTENT,
             run = {
                 withFixture { fixture ->
-                    val verifier = verifierForNonce(Makoto(iosConfig, clock = fixedClock, verificationTimeOffset = 0.seconds), fixture.nonce)
+                    val verifier = verifierForNonce(
+                        SupremeConfiguration(iosConfig, SupremeConfiguration.Clock.from(fixedClock), 0.seconds),
+                        fixture.nonce,
+                    )
                     val csr = fixture.issueCsr(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { emptyList() })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { emptyList() })
                 }
             },
         ),
@@ -263,7 +267,7 @@ val AttestationVerifierErrorMappingTest by matrixSuite {
                 withFixture { fixture ->
                     val verifier = fixture.verifier(fixture.trustedConfig())
                     val csr = fixture.issueCsr(verifier)
-                    verifier.verifyAttestation(csr, certificateIssuer = { error("boom") })
+                    verifier.verifyAttestation(AttestationProof.Signed(csr), certificateIssuer = { error("boom") })
                 }
             },
         ),

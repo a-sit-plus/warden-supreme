@@ -1,22 +1,15 @@
 package at.asitplus.attestation.supreme
 
+
 import at.asitplus.attestation.android.androidAttestationExtension
 import at.asitplus.catchingUnwrapped
-import at.asitplus.signum.indispensable.Digest
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.asn1.Asn1Null
-import at.asitplus.signum.indispensable.asn1.Asn1Sequence
-import at.asitplus.signum.indispensable.asn1.encoding.Asn1
-import at.asitplus.signum.indispensable.asn1.encoding.Asn1.ExplicitlyTagged
-import at.asitplus.signum.indispensable.asn1.encoding.Asn1.Sequence
-import at.asitplus.signum.indispensable.asn1.encoding.decodeToUtf8String
-import at.asitplus.signum.indispensable.asn1.encoding.encodeToAsn1OctetStringPrimitive
-import at.asitplus.signum.indispensable.asn1.encoding.encodeToAsn1Primitive
+import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.misc.BitLength
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
-import at.asitplus.signum.indispensable.pki.X509Certificate
-import at.asitplus.signum.supreme.hash.digest
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -41,7 +34,8 @@ class InstantLongSerializer : KSerializer<Instant> {
 object DigestSerializer : KSerializer<Digest> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("DigestNamer", PrimitiveKind.STRING)
     override fun deserialize(decoder: Decoder): Digest =
-        Digest.valueOf(decoder.decodeString())
+        decoder.decodeString()
+            .let { name -> at.asitplus.signum.indispensable.digest.WellKnownDigest.entries.single { it.name == name } }
 
     override fun serialize(encoder: Encoder, value: Digest) {
         encoder.encodeString(value.name)
@@ -49,13 +43,24 @@ object DigestSerializer : KSerializer<Digest> {
 }
 
 object ECCurveSerializer : KSerializer<ECCurve> {
-    private val serializer = at.asitplus.signum.indispensable.ECCurveSerializer
+    private val curves = mapOf(
+        "P-256" to ECCurve.SECP_256_R_1,
+        "P-384" to ECCurve.SECP_384_R_1,
+        "P-521" to ECCurve.SECP_521_R_1,
+    )
+    internal val supportedNames: Set<String> get() = curves.keys
+
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("EllipticCurveName", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): ECCurve =
-        serializer.deserialize(decoder)!!
+    override fun deserialize(decoder: Decoder): ECCurve {
+        val name = decoder.decodeString()
+        return curves[name] ?: curves.values.firstOrNull { it.name == name }
+            ?: throw SerializationException("Unsupported EC curve '$name'")
+    }
 
     override fun serialize(encoder: Encoder, value: ECCurve) {
-        serializer.serialize(encoder, value)
+        val name = curves.entries.firstOrNull { it.value == value }?.key
+            ?: throw SerializationException("Unsupported EC curve '${value.name}'")
+        encoder.encodeString(name)
     }
 }
 
@@ -89,7 +94,7 @@ object BitLengthSerializer : KSerializer<BitLength> {
  * @throws Throwable In case a certificate in the chain is malformed
  */
 @Throws(Throwable::class)
-fun CertificateChain.withAndroidAttestationExtensions(): List<X509Certificate> =
+fun CertificateChain.withAndroidAttestationExtensions(): List<Certificate> =
     filter { it.androidAttestationExtension != null }
 
 /**
@@ -97,10 +102,10 @@ fun CertificateChain.withAndroidAttestationExtensions(): List<X509Certificate> =
  *
  * @throws Throwable if no match is found
  */
-fun List<X509Certificate>.closestToRoot(predicate: (X509Certificate) -> Boolean) = last(predicate)
+fun List<Certificate>.closestToRoot(predicate: (Certificate) -> Boolean) = last(predicate)
 
 /**
  * Returns the certificate matching the predicate that is closes to the root. Can be the root itself.
  */
-fun List<X509Certificate>.closestToRootOrNull(predicate: (X509Certificate) -> Boolean) =
+fun List<Certificate>.closestToRootOrNull(predicate: (Certificate) -> Boolean) =
     catchingUnwrapped { closestToRoot(predicate) }.getOrNull()

@@ -2,6 +2,10 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.signum.Signum
+import kotlinx.serialization.decodeFromByteArray
+
+
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.PatchLevel
 import at.asitplus.attestation.android.TrustedRoot
@@ -10,8 +14,10 @@ import at.asitplus.attestation.android.hasAndroidKeyAttestationExtensionOid
 import at.asitplus.attestation.data.FakeAttestations
 import at.asitplus.attestation.data.CreatedAttestation
 import at.asitplus.attestation.data.SecurityLevel
+import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
-import at.asitplus.signum.indispensable.pki.X509Certificate as SignumX509Certificate
+import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.pki.Certificate as SignumX509Certificate
 import org.bouncycastle.asn1.ASN1ObjectIdentifier
 import org.bouncycastle.asn1.ASN1OctetString
 import org.bouncycastle.asn1.ASN1Sequence
@@ -97,7 +103,7 @@ val GeneratedAttestationTests by matrixSuite {
     }
 
     fun List<X509Certificate>.toAndroidKeystoreAttestation() =
-        AndroidKeystoreAttestation(map { SignumX509Certificate.decodeFromDer(it.encoded) })
+        AndroidKeystoreAttestation(map { SignumX509Certificate.fromAsn1(it.encoded) })
 
     val attestationService = Makoto(
         androidAttestationConfiguration = AndroidAttestationConfiguration(
@@ -127,13 +133,43 @@ val GeneratedAttestationTests by matrixSuite {
     )
 
     "Generated Attestation Test" {
-        attestationService.verifyAttestation(attestationProof = attestationProof.map { it.encoded }, challenge)
-            .shouldBeInstanceOf<AttestationResult.Android.Verified>().attestationCertificateClosestToRoot shouldBe attestationProof.first()
+        val result = attestationService.verifyAttestation(attestationProof = attestationProof.map { it.encoded }, challenge)
+            .shouldBeInstanceOf<AttestationResult.Android.Verified>()
+        result.jcaAttestationCertificateClosestToRoot shouldBe attestationProof.first()
 
         val dbg = attestationService.collectDebugInfo(attestationProof.map { it.encoded }, challenge).serialize()
 
         WardenDebugAttestationStatement.deserialize(dbg).replayGenericAttestation()
-            .shouldBeInstanceOf<AttestationResult.Android.Verified>().attestationCertificateClosestToRoot shouldBe attestationProof.first()
+            .shouldBeInstanceOf<AttestationResult.Android.Verified>().jcaAttestationCertificateClosestToRoot shouldBe attestationProof.first()
+    }
+
+    "typed verification retains the supplied Signum chain and supports the JCA result" {
+        val proof = attestationProof.toAndroidKeystoreAttestation()
+        val result = attestationService.verifyKeyAttestation(proof, challenge)
+        result.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
+        val verified = result.details.shouldBeInstanceOf<AttestationResult.Android.Verified>()
+        (verified.attestationCertificateChain === proof.certificateChain) shouldBe true
+
+        // JCA types are second-class: the JCA variant takes the challenge first
+        @Suppress("DEPRECATION")
+        val legacy = attestationService.verifyKeyAttestation(challenge, proof)
+        legacy.attestedPublicKey shouldBe attestationProof.first().publicKey
+        legacy.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().jcaAttestationCertificateChain shouldBe attestationProof
+
+        val statement = WardenDebugAttestationStatement.deserialize(attestationService.collectDebugInfo(proof, challenge).serialize())
+        val replay = statement.replayKeyAttestation()
+        replay shouldBe result
+        replay.details.shouldBeInstanceOf<AttestationResult.Android.Verified>().attestationCertificateChain shouldBe proof.certificateChain
+    }
+
+    "legacy JCA Android entry point forwards to the Signum one" {
+        @Suppress("DEPRECATION")
+        val legacy = attestationService.android.verifyKeyAttestation(attestationProof, challenge)
+        legacy.attestedPublicKey shouldBe attestationProof.first().publicKey
+        legacy.details shouldBe AttestationResult.Android.Verified(attestationProof.toAndroidKeystoreAttestation().certificateChain)
+        @Suppress("DEPRECATION")
+        val reordered = attestationService.android.verifyKeyAttestation(challenge, attestationProof)
+        reordered shouldBe legacy
     }
 
     "Android result surfaces attestation certificate closest to root" {
@@ -143,17 +179,17 @@ val GeneratedAttestationTests by matrixSuite {
         forgedChain.closestToRootOrNull { it.hasAndroidKeyAttestationExtensionOid }!!.encoded shouldBe attestationProof.first().encoded
 
         result.isLeafAttestationCertificate shouldBe false
-        result.attestationCertificateClosestToRoot shouldBe attestationProof.first()
+        result.jcaAttestationCertificateClosestToRoot shouldBe attestationProof.first()
         result.androidAttestationExtension.attestationChallenge shouldBe challenge
     }
 
     "Android key binding requires attestation on the leaf certificate" {
         val normal = AttestationResult.Android.Verified(attestationProof)
         normal.isLeafAttestationCertificate shouldBe true
-        normal.requireLeafAttestationCertificateForKeyBinding().getOrThrow() shouldBe attestationProof.first()
+        normal.attestationCertificateChain.requireLeafAttestationCertificateForKeyBinding().getOrThrow() shouldBe normal.attestationCertificateChain.first()
 
         val forged = AttestationResult.Android.Verified(prependForgedAttestationLeaf(attestationProof))
-        forged.requireLeafAttestationCertificateForKeyBinding()
+        forged.attestationCertificateChain.requireLeafAttestationCertificateForKeyBinding()
             .exceptionOrNull()
             .shouldBeInstanceOf<AttestationException.Content.Android>()
     }
@@ -170,10 +206,9 @@ val GeneratedAttestationTests by matrixSuite {
             challenge
         )
 
-        result.isSuccess shouldBe false
-
         result.attestedPublicKey shouldBe null
         result.details.shouldBeInstanceOf<AttestationResult.Error>()
+        result.toJcaKeyAttestation().isSuccess shouldBe false
     }
 
 }
