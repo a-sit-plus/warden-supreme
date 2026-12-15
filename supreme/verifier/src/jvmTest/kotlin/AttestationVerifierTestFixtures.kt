@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation.supreme
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.signum.indispensable.fromAsn1
 import kotlinx.serialization.encodeToByteArray
 import at.asitplus.awesn1.serialization.encodeToTlv
@@ -101,6 +102,7 @@ internal val androidConfig = AndroidAttestationConfiguration.Builder(
 )
     .enforceLeafValidity()
     .attestationStatementValiditySeconds(300)
+    .revocation(TEST_REVOCATION)
     .build()
 
 internal val iosConfig = IosAttestationConfiguration(
@@ -432,5 +434,5 @@ internal fun androidConfigForFake(
     if (enforceLeafValidity) builder.enforceLeafValidity()
     if (allowBootloaderUnlock) builder.allowBootloaderUnlock()
     trustedRoots?.let { builder.hardwareTrustedRoots(it) }
-    return builder.build()
+    return builder.revocation(TEST_REVOCATION).build()
 }

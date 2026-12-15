@@ -1,5 +1,6 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.signum.indispensable.pki.Certificate as SignumCertificate
 import at.asitplus.attestation.android.exceptions.AndroidAttestationException
 import at.asitplus.attestation.android.exceptions.AttestationValueException
@@ -103,6 +104,7 @@ val AttestationTests by matrixSuite {
                             ),
                             ignoreLeafValidity = true,
                             supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     ).apply {
                         shouldThrow<CertificateInvalidException> {
@@ -135,6 +137,7 @@ val AttestationTests by matrixSuite {
                             disableHardwareAttestation = true,
                             ignoreLeafValidity = true,
                             supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     ).apply {
                         verify(
@@ -189,6 +192,7 @@ val AttestationTests by matrixSuite {
                         ),
                         ignoreLeafValidity = true,
                         supremeParser = true,
+                        revocation = TEST_REVOCATION,
                     )
                 ).apply {
                     shouldThrow<CertificateInvalidException> {
@@ -221,6 +225,7 @@ val AttestationTests by matrixSuite {
                         disableHardwareAttestation = true,
                         ignoreLeafValidity = true,
                         supremeParser = true,
+                        revocation = TEST_REVOCATION,
                     )
                 ).apply {
                     shouldThrow<AttestationValueException> {
@@ -492,6 +497,7 @@ val AttestationTests by matrixSuite {
                                 ),
                                 enableSoftwareAttestation = true,
                                 disableHardwareAttestation = true,
+                                revocation = TEST_REVOCATION,
                             )
                         ).apply {
                             shouldThrow<CertificateInvalidException> {
@@ -788,6 +794,7 @@ fun attestationService(
         requireRemoteKeyProvisioning = rkpRequired,
         verifiedBootKeys = verifiedBootKeys,
         supremeParser = supreme,
+        revocation = TEST_REVOCATION,
         )
 )
 

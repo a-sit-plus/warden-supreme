@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.PatchLevel
 import at.asitplus.attestation.data.AttestationData
@@ -322,7 +323,8 @@ fun attestationService(
             requireRollbackResistance = requireRollbackResistance,
             ignoreLeafValidity = eternalLeaves,
             enableSoftwareAttestation = androidSW,
-            attestationStatementValiditySeconds = androidAttestationStatementValidity.inWholeSeconds
+            attestationStatementValiditySeconds = androidAttestationStatementValidity.inWholeSeconds,
+            revocation = TEST_REVOCATION,
         ),
         IosAttestationConfiguration(
             applications = listOf(
