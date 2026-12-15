@@ -27,8 +27,11 @@ sourceSets.test {
         // Shared fake attestation chains; they are issued by the generator module (see dependencies).
         srcDir("../roboto/src/commonTest/kotlin/data")
         srcDir("../roboto/src/jvmTest/kotlin/data")
+        // The committed revocation list the shared TEST_REVOCATION serves (see roboto's generateRevocationSnapshot).
+        srcDir("../roboto/build/generated/revocationSnapshot/kotlin")
     }
 }
+tasks.named("compileTestKotlin") { dependsOn(":roboto:generateRevocationSnapshot") }
 
 val generatedSrcDir = "${project.layout.projectDirectory.dir("src")}/generated/kotlin"
 sourceSets.main {

@@ -98,6 +98,33 @@ listOf("import androidx.annotation.RequiresApi", "@RequiresApi(24)").forEach { t
     }
 }
 
+/* Google's attestation revocation list, committed so that the tests do not depend on the network. Only
+ * RevocationTests exercise the HTTP loader. The JSON is too large for a single string constant, so it is split into
+ * chunks. To refresh it:
+ * curl -o src/commonTest/revocation/google-attestation-status.json https://android.googleapis.com/attestation/status
+ */
+val generateRevocationSnapshot by tasks.registering {
+    val input = layout.projectDirectory.file("src/commonTest/revocation/google-attestation-status.json")
+    val outputDir = layout.buildDirectory.dir("generated/revocationSnapshot/kotlin")
+    inputs.file(input)
+    outputs.dir(outputDir)
+    doLast {
+        val chunks = input.asFile.readText().chunked(16_000).joinToString(",\n") { chunk ->
+            val escaped = chunk.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
+                .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+            "    \"$escaped\""
+        }
+        outputDir.get().file("GoogleRevocationSnapshot.kt").asFile.apply {
+            parentFile.mkdirs()
+            writeText(
+                "package at.asitplus.attestation.data\n\n" +
+                        "/** Generated from src/commonTest/revocation/google-attestation-status.json. */\n" +
+                        "internal val GOOGLE_REVOCATION_SNAPSHOT_JSON: String = listOf(\n$chunks\n).joinToString(\"\")\n"
+            )
+        }
+    }
+}
+
 kotlin {
     jvm()
     iosArm64()
@@ -183,6 +210,7 @@ kotlin {
             /* cursed workaround for including this very same source directory in another project when using this
             project for composite builds */
             kotlin.srcDir("src/commonTest/kotlin/data")
+            kotlin.srcDir(generateRevocationSnapshot)
         }
 
         jvmTest {

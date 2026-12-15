@@ -1,3 +1,4 @@
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.*
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.testballoon.matrix.*
@@ -92,7 +93,8 @@ val singlePlatform by matrixSuite {
                         singleApp = AndroidAttestationConfiguration.AppData(
                             recordedAttestation.packageOverride ?: ANDROID_PACKAGE_NAME,
                             ANDROID_SIGNATURE_DIGESTS
-                        )
+                        ),
+                        revocation = TEST_REVOCATION,
                     ),
                     clock = FixedTimeClock(
                         recordedAttestation.verificationDate,

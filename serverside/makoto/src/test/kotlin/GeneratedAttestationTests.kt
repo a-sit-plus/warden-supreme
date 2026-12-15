@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.signum.Signum
 import kotlinx.serialization.decodeFromByteArray
 
@@ -120,7 +121,8 @@ val GeneratedAttestationTests by matrixSuite {
             requireStrongBox = true,
             allowBootloaderUnlock = false,
             ignoreLeafValidity = false,
-            hardwareTrustedRoots = setOf(TrustedRoot.Certificate(attestationProof.last().toKmpCertificate()))
+            hardwareTrustedRoots = setOf(TrustedRoot.Certificate(attestationProof.last().toKmpCertificate())),
+            revocation = TEST_REVOCATION,
         ),
         iosAttestationConfiguration = IosAttestationConfiguration(
             applications = listOf(

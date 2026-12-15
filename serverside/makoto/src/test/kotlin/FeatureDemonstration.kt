@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.sign.*
 
@@ -39,7 +40,8 @@ val FeatureDemonstration by matrixSuite {
             requireRollbackResistance = false, //depends on device, so leave off
             ignoreLeafValidity = false, //Hello, Samsung!
             verificationSecondsOffset = 15 * 60 - 1 * 60 * 60 + 24 * 60 * 60, //iOS and Android statements were created at different times
-            attestationStatementValiditySeconds = 10 * 60 //But we were not that exact in the line above
+            attestationStatementValiditySeconds = 10 * 60, //But we were not that exact in the line above
+            revocation = TEST_REVOCATION,
         ),
         iosAttestationConfiguration = IosAttestationConfiguration(
             applications = listOf(
@@ -215,7 +217,8 @@ val FeatureDemonstration by matrixSuite {
                     requireRollbackResistance = false, //depends on device, so leave off
                     ignoreLeafValidity = false, //Hello, Samsung!
                     verificationSecondsOffset = 15 * 60 - 1 * 60 * 60 + 24 * 60 * 60, //iOS and Android statements were created at different times
-                    attestationStatementValiditySeconds = 10 * 60 //But we were not that exact in the line above
+                    attestationStatementValiditySeconds = 10 * 60, //But we were not that exact in the line above
+                    revocation = TEST_REVOCATION,
                 ),
                 iosAttestationConfiguration = IosAttestationConfiguration(
                     applications = listOf(
