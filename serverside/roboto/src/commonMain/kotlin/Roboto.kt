@@ -7,6 +7,7 @@ import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.KmmResult
 import at.asitplus.attestation.android.engine.AndroidAttestationEngine
 import at.asitplus.attestation.android.engine.revocationCheckers
+import at.asitplus.attestation.android.engine.shutdown
 import at.asitplus.attestation.android.exceptions.*
 import at.asitplus.attestation.wardenVersion
 import at.asitplus.catching
@@ -79,7 +80,7 @@ constructor(
 
 
     // Shared by all engines, so that revocation list caches and HTTP clients exist only once.
-    private val revocationCheckers = attestationConfiguration.revocationCheckers()
+    internal val revocationCheckers = attestationConfiguration.revocationCheckers()
 
     private val engines =
         mutableListOf<AndroidAttestationEngine<*, *>>().apply {
@@ -88,6 +89,15 @@ constructor(
             if (attestationConfiguration.enableSoftwareAttestation)
                 add(createEngine(software = true, attestationConfiguration, verifyChallenge, revocationCheckers))
         }
+
+    /**
+     * Shuts down the revocation list loaders created from [attestationConfiguration] (see
+     * [AndroidRevocationList.Loader.shutdown]), closing their HTTP clients.
+     *
+     * A [Roboto] is meant to be created once and used for the lifetime of a service. Call this when the service stops.
+     * This instance must not be used for verification afterwards. It may be called more than once.
+     */
+    fun shutdown() = revocationCheckers.shutdown()
 
     init {
         if (engines.isEmpty()) throw ConfigurationException("Neither hardware nor software attestation enabled")

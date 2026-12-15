@@ -46,13 +46,23 @@ data class CertificateChainValidation(
  */
 abstract class CertChainValidator internal constructor(
     protected val attestationConfiguration: AndroidAttestationConfiguration,
-    revocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
+    private val lazyRevocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
 ) {
     constructor(attestationConfiguration: AndroidAttestationConfiguration) :
         this(attestationConfiguration, attestationConfiguration.revocationCheckers())
 
     val revocationCheckers: List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>
-        by revocationCheckers
+        by lazyRevocationCheckers
+
+    /**
+     * Shuts down the revocation list loaders used by this validator (see [AndroidRevocationList.Loader.shutdown]),
+     * closing their HTTP clients. The validator must not be used afterwards. Loaders that were never created are
+     * not created by this call.
+     *
+     * Loaders shared with other validators (as within a [at.asitplus.attestation.android.Roboto]) are shut down for
+     * all of them.
+     */
+    fun shutdown() = lazyRevocationCheckers.shutdown()
 
     /** Throws if this certificate is not valid at [date]. */
     @Throws(Throwable::class)
@@ -201,3 +211,8 @@ abstract class CertChainValidator internal constructor(
 internal expect fun Instant.toDiagnosticString(): String
 
 internal fun AndroidAttestationConfiguration.revocationCheckers() = lazy { revocation.map { it to it.createLoader() } }
+
+/** Shuts down the loaders, if they were ever created. */
+internal fun Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>.shutdown() {
+    if (isInitialized()) value.forEach { (_, loader) -> loader.shutdown() }
+}
