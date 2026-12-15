@@ -154,7 +154,7 @@ val GeneratedAttestationTests by matrixSuite {
         val result = attestationService.verifyKeyAttestation(proof, challenge)
         result.attestedPublicKey shouldBe proof.certificateChain.first().publicKey
         val verified = result.details.shouldBeInstanceOf<AttestationResult.Android.Verified>()
-        (verified.attestationCertificateChain === proof.certificateChain) shouldBe true
+        (verified.attestationCertificateChain == proof.certificateChain) shouldBe true
 
         // JCA types are second-class: the JCA variant takes the challenge first
         @Suppress("DEPRECATION")

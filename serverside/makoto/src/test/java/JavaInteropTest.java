@@ -119,12 +119,13 @@ public class JavaInteropTest {
 
         // Signum is first-class: the typed proof comes first; the JCA variants take the challenge first
         byte[] challenge = new byte[]{0, 2, 3, 2, 2};
-        AndroidKeystoreAttestation emptyProof = new AndroidKeystoreAttestation(Collections.emptyList());
-        KeyAttestation<PublicKey> signum = service.verifyKeyAttestation(emptyProof, challenge);
+        // a typed proof needs at least one certificate; this one does not parse
+        AndroidKeystoreAttestation malformedProof = new AndroidKeystoreAttestation(Collections.singletonList(new byte[]{1}));
+        KeyAttestation<PublicKey> signum = service.verifyKeyAttestation(malformedProof, challenge);
         Assertions.assertFalse(signum.isSuccess());
         Assertions.assertTrue(signum.getDetails() instanceof AttestationResult.Error);
 
-        KeyAttestation<java.security.PublicKey> jca = service.verifyKeyAttestation(challenge, emptyProof);
+        KeyAttestation<java.security.PublicKey> jca = service.verifyKeyAttestation(challenge, malformedProof);
         Assertions.assertFalse(jca.isSuccess());
         Assertions.assertEquals(((AttestationResult.Error) signum.getDetails()).getExplanation(),
                 ((AttestationResult.Error) jca.getDetails()).getExplanation());

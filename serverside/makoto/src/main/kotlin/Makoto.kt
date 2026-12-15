@@ -364,7 +364,7 @@ class Makoto
 
     override val android = object : Android {
         override suspend fun verifyKeyAttestation(certificates: CertificateChain, expectedChallenge: ByteArray) =
-            this@Makoto.verifyKeyAttestation(AndroidKeystoreAttestation(certificates), expectedChallenge)
+            verifyAndroidKeyAttestation(expectedChallenge, certificates.size) { certificates }
 
     }
 
@@ -485,7 +485,7 @@ class Makoto
         return if (attestationProof.isEmpty())
             IllegalArgumentException().encapsulateToUnknown("Attestation proof is empty")
         else if (attestationProof.size > 2) verifyAttestationAndroid(challenge, attestationProof.size) {
-            attestationProof.mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }
+            attestationProof.parseCertificates()
         }.let {
             if (it is AttestationResult.Android) clientData?.let { encodedKey ->
                 val attestedLeafKey = it.attestationCertificateChain.requireLeafAttestationCertificateForKeyBinding().fold(
@@ -556,14 +556,8 @@ class Makoto
             ).let { KeyAttestation(if (it is AttestationResult.Error) null else attestationProof.parsedClientData.publicKey, it) }
         }
 
-        is AndroidKeystoreAttestation -> attestationProof.certificateChain.let { chain ->
-            when (val result = verifyAttestationAndroid(challenge, chain.size) { chain }) {
-                is AttestationResult.Error -> KeyAttestation(null, result)
-                else -> chain.requireLeafAttestationCertificateForKeyBinding().fold(
-                    onSuccess = { leaf -> KeyAttestation(leaf.publicKey, result) },
-                    onFailure = { KeyAttestation(null, it.toAttestationResultError()) },
-                )
-            }
+        is AndroidKeystoreAttestation -> attestationProof.rawCertificateChain.let { encoded ->
+            verifyAndroidKeyAttestation(challenge, encoded.size) { encoded.parseCertificates() }
         }
 
         //Signum will remove IosLegacyHomebrewAttestation in new version
@@ -594,6 +588,27 @@ class Makoto
      *
      * @return [AttestationResult.Android] on success [AttestationResult.Error] in case attestation failed
      */
+    /** Verifies an Android key attestation and binds the leaf's key. See [verifyAttestationAndroid] for the arguments. */
+    private suspend fun verifyAndroidKeyAttestation(
+        expectedChallenge: ByteArray,
+        certificateCount: Int,
+        readCertificates: () -> CertificateChain,
+    ): KeyAttestation<SignumPublicKey> =
+        when (val result = verifyAttestationAndroid(expectedChallenge, certificateCount, readCertificates)) {
+            is AttestationResult.Android -> result.attestationCertificateChain.requireLeafAttestationCertificateForKeyBinding().fold(
+                onSuccess = { leaf -> KeyAttestation(leaf.publicKey, result) },
+                onFailure = { KeyAttestation(null, it.toAttestationResultError()) },
+            )
+            else -> KeyAttestation(null, result)
+        }
+
+    /**
+     * Parses DER-encoded certificates, leaving out those that fail to parse.
+     * [verifyAttestationAndroid] reports a chain that lost certificates this way as unparsable.
+     */
+    private fun List<ByteArray>.parseCertificates(): CertificateChain =
+        mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }
+
     private suspend fun verifyAttestationAndroid(
         expectedChallenge: ByteArray,
         certificateCount: Int,

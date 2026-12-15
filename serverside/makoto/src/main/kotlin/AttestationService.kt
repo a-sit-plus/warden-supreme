@@ -469,9 +469,7 @@ object NoopAttestationService : AttestationService() {
             KeyAttestation(key, AttestationResult.IOS.NOOP(key.asn1.toDer()))
         }
 
-        is AndroidKeystoreAttestation -> attestationProof.certificateChain.let { chain ->
-            KeyAttestation(chain.first().publicKey, AttestationResult.Android.NOOP(chain))
-        }
+        is AndroidKeystoreAttestation -> noopAndroid(attestationProof.certificateChain)
 
         else -> KeyAttestation(
             null, AttestationResult.Error(
@@ -483,6 +481,9 @@ object NoopAttestationService : AttestationService() {
             )
         )
     }
+
+    private fun noopAndroid(chain: CertificateChain) =
+        KeyAttestation(chain.first().publicKey, AttestationResult.Android.NOOP(chain))
 
     @DisabledAttestation
     override val ios: IOS
@@ -557,7 +558,7 @@ object NoopAttestationService : AttestationService() {
         get() = object : Android {
             @DisabledAttestation
             override suspend fun verifyKeyAttestation(certificates: CertificateChain, expectedChallenge: ByteArray) =
-                this@NoopAttestationService.verifyKeyAttestation(AndroidKeystoreAttestation(certificates), expectedChallenge)
+                noopAndroid(certificates)
         }
 
 }
