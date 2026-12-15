@@ -3,6 +3,8 @@
 package at.asitplus.attestation.supreme
 
 
+import at.asitplus.attestation.android.AndroidAttestationConfiguration
+import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.supreme.AttestationProof.Hashed
 import at.asitplus.attestation.supreme.AttestationProof.Signed
 import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
@@ -23,6 +25,7 @@ import java.util.Date
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 private data class JavaProofFixture(
     val challenge: AttestationChallenge,
@@ -30,11 +33,29 @@ private data class JavaProofFixture(
     val certificateChain: List<Certificate>,
 )
 
+/** Counts how often loaders are created from it and shut down. */
+private class CountingLoaderConfiguration : AndroidRevocationList.Loader.Configuration<CountingLoaderConfiguration.Loader> {
+    var created = 0
+    var shutDown = 0
+    override val fallbackRevocationListValiditySeconds: Long = 60
+
+    override fun createLoader() = Loader().also { created++ }
+
+    inner class Loader : AndroidRevocationList.Loader {
+        override val fallbackRevocationListValiditySeconds: Long = 60
+        override suspend fun load(now: Instant) = AndroidRevocationList(emptyMap())
+        override fun shutdown() {
+            shutDown++
+        }
+    }
+}
+
 private fun AndroidFixture.javaHarness(
     packageName: String = fakeAndroidPackage,
+    configure: AndroidAttestationConfiguration.() -> AndroidAttestationConfiguration = { this },
 ): Harness = Harness(
     SupremeConfiguration(
-        android = trustedConfig(packageName = packageName),
+        android = trustedConfig(packageName = packageName).configure(),
         clock = SupremeConfiguration.Clock.Fixed(fixedClock.now()),
         verificationTimeOffset = Duration.ZERO,
     ),
@@ -183,6 +204,21 @@ val SupremeVerifierJavaApiTest by matrixSuite(matrixConfig { execution = Executi
             harness.verify(issued.proof, callbacks).get(10, TimeUnit.SECONDS)
                 .shouldBeInstanceOf<AttestationResponse.Success>()
             callbacks.calls shouldBe listOf("challenge", "additional", "issuer", "success")
+        }
+
+        test("shutdown from Java closes the revocation list loaders") { fixture ->
+            val loader = CountingLoaderConfiguration()
+            val harness = fixture.javaHarness { copy(revocation = listOf(loader)) }
+            val issued = fixture.issueJavaProof(harness)
+            val callbacks = RecordingCallbacks().apply { setCertificates(issued.certificateChain) }
+
+            harness.verify(issued.proof, callbacks).get(10, TimeUnit.SECONDS)
+                .shouldBeInstanceOf<AttestationResponse.Success>()
+            loader.created shouldBe 1
+            loader.shutDown shouldBe 0
+
+            harness.shutdown()
+            loader.shutDown shouldBe 1
         }
 
         test("concurrent Java challenge futures complete with distinct nonces") { fixture ->

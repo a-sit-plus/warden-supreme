@@ -44,6 +44,15 @@ internal class JavaAttestationVerifier internal constructor(configuration: Supre
             )
         }
 
+    /**
+     * Closes the HTTP clients that load Android revocation lists (see [AttestationVerifier.shutdown]).
+     *
+     * Create one instance and use it for the lifetime of a service. Call this when the service stops, once all returned
+     * futures have completed. This instance must not be used afterwards. It may be called more than once.
+     */
+    @JvmName("shutdown")
+    internal fun shutdown() = verifier.shutdown()
+
     internal interface Callbacks {
         fun onChallengeValidated(challenge: AttestationChallenge, proof: AttestationProof)
 

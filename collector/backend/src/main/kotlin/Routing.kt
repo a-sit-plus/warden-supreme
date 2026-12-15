@@ -298,7 +298,10 @@ internal fun Application.configureCollectorRouting(
     val store = CollectorStore(outputDir)
     // ponytail: two simultaneous exports; rate limiting belongs at the reverse proxy.
     val debugStatementExports = Semaphore(2)
-    monitor.subscribe(ApplicationStopped) { store.close() }
+    monitor.subscribe(ApplicationStopped) {
+        store.close()
+        verifiers.values.forEach { it.shutdown() }
+    }
     val collectorVersionCode = this::class.java.classLoader.getResource("collector-version.txt")
         ?.readText()?.trim() ?: error("collector-version.txt not found on the classpath")
 

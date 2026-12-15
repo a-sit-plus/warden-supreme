@@ -89,6 +89,10 @@ public final class JavaAttestationVerifierTestApi {
         ) {
             return verifier.verifyAttestation(proof, callbacks);
         }
+
+        public void shutdown() {
+            verifier.shutdown();
+        }
     }
 
     public static final class RecordingCallbacks implements JavaAttestationVerifier.Callbacks {
