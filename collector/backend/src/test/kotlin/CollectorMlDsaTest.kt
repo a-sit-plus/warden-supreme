@@ -145,7 +145,6 @@ private suspend fun withCollector(
         testApplication {
             environment { config = MapApplicationConfig("collector.outputDir" to outputDir.absolutePath) }
             application {
-                configureSerialization()
                 configureCollectorRouting(fixture.configuration, nonceGenerator = { fixture.nonce })
             }
             block(outputDir)

@@ -22,12 +22,10 @@ import at.asitplus.signum.supreme.os.PlatformSigningProvider
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.Signer
 import io.ktor.client.*
-import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.*
-import io.ktor.serialization.kotlinx.json.*
 import io.ktor.utils.io.readAvailable
 import kotlin.time.Clock
 
@@ -35,8 +33,9 @@ import kotlin.time.Clock
  * Mobile client, fetching attestation challenges and posting signed CSRs or unsigned TBS CSRs containing
  * attestation statements to an attestation verification endpoint.
  *
- * Based on a _Ktor_ [client]. Automatically installs JSON content negotiation using [wardenWireJson], which ignores
- * unknown keys so that fields added to challenges and responses later do not break this client.
+ * Based on a _Ktor_ [client]. Challenges and responses are decoded with [AttestationChallenge.fromJsonString] and
+ * [AttestationResponse.fromJsonString], independent of any content negotiation installed on [client]. Unknown keys are
+ * ignored, so that fields added to challenges and responses later do not break this client.
  * [maxAttestationPayloadBytes] bounds challenge and response bodies before they are deserialized.
  * For testing, it is possible to provide a custom [clock] for high-level checks.
  * **Note that this clock does not affect generated attestation proofs, because those will always use the actual device clock!**
@@ -52,9 +51,6 @@ open class AttestationClient(
     }
 
     private val client = client.config {
-        install(ContentNegotiation) {
-            json(wardenWireJson)
-        }
         expectSuccess = true //every response needs to be 2xx, or else an exception is thrown
     }
 
@@ -79,8 +75,8 @@ open class AttestationClient(
      * this check is only performed if the challenge indicates any validity.
      */
     suspend fun getChallenge(endpoint: Url): KmmResult<AttestationChallenge> = catching {
-        wardenWireJson.decodeFromString<AttestationChallenge>(
-            client.get(endpoint).boundedPayload(maxAttestationPayloadBytes).also(::requireBoundedArrayNesting)
+        AttestationChallenge.fromJsonString(
+            client.get(endpoint).boundedPayload(maxAttestationPayloadBytes)
         ).also {
             val now = clock.now()
             if (it.validUntil < now || it.issuedAt > now) throw IllegalStateException(
@@ -99,7 +95,7 @@ open class AttestationClient(
      */
     @Throws(Throwable::class)
     suspend fun attest(attestationProof: AttestationProof, destination: Url) =
-        wardenWireJson.decodeFromString<AttestationResponse>(client.post(destination) {
+        AttestationResponse.fromJsonString(client.post(destination) {
             contentType(ContentType.Application.OctetStream)
             setBody(
                 when (attestationProof) {

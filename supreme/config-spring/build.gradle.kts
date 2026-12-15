@@ -23,11 +23,15 @@ java {
 dependencies {
     api(project(":supreme-common"))
     compileOnly(libs.spring.boot)
+    // respondAttestation(...) for Spring Web controllers; only used when the application has Spring Web anyway.
+    compileOnly(platform(libs.spring.boot.dependencies))
+    compileOnly(libs.spring.web)
 
     testImplementation(project(":supreme-verifier"))
     testImplementation(libs.spring.boot.autoconfigure)
     testImplementation(libs.spring.boot.starter)
     testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.spring.boot.starter.webmvc)
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -62,7 +66,7 @@ publishing {
             artifact(javadocRedirectJar)
             pom {
                 name.set("Warden Config Spring")
-                description.set("Spring Boot integration helpers for Warden Supreme configuration")
+                description.set("Spring Boot integration helpers for Warden Supreme configuration and web responses")
                 url.set("https://github.com/a-sit-plus/warden-supreme")
                 licenses {
                     license {
@@ -93,7 +97,7 @@ publishing {
             if (this.name != "relocation" && this.name != "mavenJava") artifact(javadocRedirectJar)
             pom {
                 name.set("Warden Config Spring")
-                description.set("Spring Boot integration helpers for Warden Supreme configuration")
+                description.set("Spring Boot integration helpers for Warden Supreme configuration and web responses")
                 url.set("https://github.com/a-sit-plus/warden-supreme")
                 licenses {
                     license {
