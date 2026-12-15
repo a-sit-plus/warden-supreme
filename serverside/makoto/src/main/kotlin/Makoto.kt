@@ -229,6 +229,17 @@ class Makoto
 
     }
 
+    /**
+     * Shuts down the Android revocation list loaders created from [androidAttestationConfiguration], closing their
+     * HTTP clients (see [Roboto.shutdown]).
+     *
+     * A [Makoto] is meant to be created once and used for the lifetime of a service. Call this when the service stops.
+     * This instance must not be used for verification afterwards. It may be called more than once.
+     */
+    fun shutdown() {
+        androidAttestationVerifier?.shutdown()
+    }
+
     private fun revocationListsFor(attestationProof: List<ByteArray>, challenge: ByteArray) =
         if (attestationProof.size > 2) androidAttestationVerifier?.revocationListsForChallenge(challenge).orEmpty()
         else emptyList()

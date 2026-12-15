@@ -280,6 +280,12 @@ data class AndroidRevocationList(
         @Throws(Throwable::class)
         fun loadBlocking(now: Instant): AndroidRevocationList = runBlocking { load(now) }
 
+        /**
+         * Releases resources held by this loader, such as an HTTP client. The loader must not be used afterwards.
+         * Does nothing by default; [HttpLoader] closes its HTTP client.
+         */
+        fun shutdown() {}
+
         companion object {
             object ConfigurationSerializer :
                 YamlFlatteningPolymorphicSerializer<Configuration<*>>(Configuration::class)
@@ -368,7 +374,7 @@ data class AndroidRevocationList(
          * called when the loader is no longer needed to clean up resources
          * effectively and avoid potential memory leaks.
          */
-        fun shutdown() = httpClient.close()
+        override fun shutdown() = httpClient.close()
 
         private val httpClient = HttpClient(engineFactory) {
             config()

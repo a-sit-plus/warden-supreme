@@ -27,6 +27,13 @@ sealed class AndroidAttestationEngine<AttRecord : AttestationExtension<AuthList>
 ) {
     abstract val certChainValidator: CertChainValidator
 
+    /**
+     * Shuts down the revocation list loaders of this engine's [certChainValidator], closing their HTTP clients.
+     * The engine must not be used afterwards. Engines created by a [at.asitplus.attestation.android.Roboto] share
+     * their loaders; shut those down through [at.asitplus.attestation.android.Roboto.shutdown].
+     */
+    fun shutdown() = certChainValidator.shutdown()
+
     protected val type: EngineType<AttRecord, AuthList> by lazy { if (hardware) HardwareEngine() else SoftwareEngine() }
 
     val trustAnchors: Collection<TrustedRoot> get() = type.trustAnchors
