@@ -1,44 +1,37 @@
 package at.asitplus.warden
 
-import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.Makoto
-import at.asitplus.testballoon.matrix.*
+import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.toKmpCertificate
-import io.ktor.client.request.get
-import io.ktor.client.call.body
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.application.Application
-import io.ktor.server.application.createApplicationPlugin
-import io.ktor.server.application.install
-import io.ktor.http.content.OutgoingContent
-import io.ktor.network.tls.certificates.generateCertificate
-import io.ktor.server.config.MapApplicationConfig
-import io.ktor.server.testing.testApplication
-import at.asitplus.warden.collector.shared.CollectorPaths
+import at.asitplus.testballoon.matrix.*
 import at.asitplus.warden.collector.shared.CollectorKeyType
+import at.asitplus.warden.collector.shared.CollectorPaths
 import at.asitplus.warden.collector.shared.CollectorProfile
-import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.Json
-import java.io.File
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import kotlin.io.path.createTempDirectory
-import java.util.zip.ZipInputStream
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import io.ktor.http.content.*
+import io.ktor.network.tls.certificates.*
+import io.ktor.server.application.*
+import io.ktor.server.config.*
+import io.ktor.server.testing.*
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.ZipInputStream
+import kotlin.io.path.createTempDirectory
 
 val ServerTest by matrixSuite {
 
@@ -104,7 +97,7 @@ val ServerTest by matrixSuite {
             }
             CollectorStore(outputDir).use { store ->
                 store.list().single { it.second.hasStatement }.second.result shouldBe
-                    "TRUST: Android Attestation Error: Could not select attested application"
+                        "TRUST: Android Attestation Error: Could not select attested application"
             }
         } finally {
             outputDir.deleteRecursively()
