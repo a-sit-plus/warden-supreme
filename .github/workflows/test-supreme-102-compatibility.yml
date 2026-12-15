@@ -38,20 +38,29 @@ jobs:
           ./gradlew :supreme-verifier:jvmTestClasses
           ./release-1.0.2/gradlew -p release-1.0.2 :supreme-client:createAndroidDeviceTestApkListingFileRedirect
 
+      # Everything is compiled now. The verifier, the client's Gradle and the emulator need the memory.
+      - name: Stop build daemons
+        run: bash .github/scripts/stop-build-daemons.sh
+
       - name: Run 1.0.2 client against current verifier
         run: |
           set -euo pipefail
 
           SUPREME_ENDTOENDTEST=true \
           TESTBALLOON_INCLUDE_PATTERNS=at.asitplus.attestation.supreme.TestEnv* \
-            ./gradlew :supreme-verifier:jvmTest > verifier.log 2>&1 &
+            ./gradlew -Dorg.gradle.jvmargs=-Xmx3g :supreme-verifier:jvmTest > verifier.log 2>&1 &
           verifier_pid=$!
           trap 'kill "$verifier_pid" 2>/dev/null || true' EXIT
 
-          curl --fail --retry 60 --retry-connrefused --retry-delay 1 \
+          # Generous, because the verifier's Gradle starts without a warm daemon
+          curl --fail --retry 600 --retry-connrefused --retry-delay 1 \
             http://localhost:8080/api/v1/challenge >/dev/null
 
-          ./release-1.0.2/gradlew -p release-1.0.2 pixelAVDAndroidDeviceTest --info
+          # Only the client: the other modules' device tests would compile here and boot a second emulator.
+          # Requesting the device test recompiles the client's tests; in-process, so that no Kotlin daemon comes back
+          bash .github/scripts/with-resource-log.sh \
+            ./release-1.0.2/gradlew -p release-1.0.2 -Dorg.gradle.jvmargs=-Xmx3g --max-workers=1 \
+            -Pkotlin.compiler.execution.strategy=in-process :supreme-client:pixelAVDAndroidDeviceTest --info
           wait "$verifier_pid"
 
       - name: Test report
