@@ -43,10 +43,19 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Compile
         run: ./gradlew :supreme-client:createAndroidDeviceTestApkListingFileRedirect :supreme-verifier:jvmTestClasses
+      # Everything is compiled now. The verifier, the client's Gradle and the emulator need the memory.
+      - name: Stop build daemons
+        run: bash .github/scripts/stop-build-daemons.sh
       - name: Start Verifier
-        run: SUPREME_ENDTOENDTEST=true TESTBALLOON_INCLUDE_PATTERNS=at.asitplus.attestation.supreme.TestEnv* ./gradlew :supreme-verifier:jvmTest &
+        run: SUPREME_ENDTOENDTEST=true TESTBALLOON_INCLUDE_PATTERNS=at.asitplus.attestation.supreme.TestEnv* ./gradlew -Dorg.gradle.jvmargs=-Xmx3g :supreme-verifier:jvmTest &
       - name: Start Client Check
-        run: ./gradlew :supreme-client:pixelAVDAndroidDeviceTest --info
+        shell: bash
+        run: |
+          timeout 600 bash -c 'until (exec 3<>/dev/tcp/localhost/8080) 2>/dev/null; do sleep 1; done'
+          # Requesting the device test recompiles the client's tests; in-process, so that no Kotlin daemon comes back
+          bash .github/scripts/with-resource-log.sh \
+            ./gradlew -Dorg.gradle.jvmargs=-Xmx3g --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process \
+            :supreme-client:pixelAVDAndroidDeviceTest --info
       - name: Test Report
         uses: dorny/test-reporter@v2
         if: success() || failure()
