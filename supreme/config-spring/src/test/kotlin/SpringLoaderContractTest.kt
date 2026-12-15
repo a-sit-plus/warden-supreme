@@ -441,8 +441,8 @@ private object SpringFixtures {
         defaultKeyConstraints = at.asitplus.attestation.supreme.KeyConstraints(
             at.asitplus.attestation.supreme.KeyConstraints.AlgorithmParameters.RSA(
                 keySize = at.asitplus.signum.indispensable.misc.BitLength(4096u),
-                paddings = setOf(at.asitplus.signum.indispensable.RSAPadding.PKCS1),
-                digests = setOf(at.asitplus.signum.indispensable.Digest.SHA512),
+                paddings = setOf(at.asitplus.signum.indispensable.sign.RsaAlgorithm.Padding.PKCS1),
+                digests = setOf(at.asitplus.signum.indispensable.digest.Digest.SHA512),
                 allowDecrypting = true,
             )
         ),
