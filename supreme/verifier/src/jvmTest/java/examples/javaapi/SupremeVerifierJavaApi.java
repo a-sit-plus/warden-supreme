@@ -115,10 +115,13 @@ public final class SupremeVerifierJavaApi {
     public static void applicationFlow(AttestationProof proof) throws AttestationException.Configuration {
         /*(7)!*/JavaAttestationVerifier verifier = newVerifier();
         issueChallenge(verifier, "https://example.test/attest").thenAccept(challenge -> {
-            // Send challenge to the mobile client, then receive its proof over HTTPS.
+            // Send challenge.toJsonString() to the mobile client (Content-Type: application/json),
+            // then receive its proof over HTTPS. Spring: return WardenSpring.respondAttestation(challenge) from config-spring.
+            String wireJson = challenge.toJsonString();
         });
         verify(verifier, proof).thenAccept(response -> {
-            // Return the response to the client or handle the failure.
+            // Return response.toJsonString() to the client with status 200, also for a failure.
+            String wireJson = response.toJsonString();
         });
     }
     // --8<-- [end:java-example-verifier]

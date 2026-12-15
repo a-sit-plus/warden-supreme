@@ -124,7 +124,6 @@ private suspend fun withIosCollector(
         testApplication {
             environment { config = MapApplicationConfig("collector.outputDir" to outputDir.absolutePath) }
             application {
-                configureSerialization()
                 configureCollectorRouting(configuration, nonceGenerator = { sampleNonce })
             }
             block(outputDir)

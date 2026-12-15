@@ -247,7 +247,7 @@ val WardenWireJsonTest by matrixSuite {
         ).toString()
 
         shouldThrow<SerializationException> { Json.decodeFromString(AttestationChallenge.serializer(), extended) }
-        wardenWireJson.decodeFromString(AttestationChallenge.serializer(), extended) shouldBe challenge
+        AttestationChallenge.fromJsonString(extended) shouldBe challenge
     }
 
     test("responses decode with unknown keys and info") {
@@ -259,7 +259,7 @@ val WardenWireJsonTest by matrixSuite {
             encodedFailure + ("someFutureField" to JsonObject(mapOf("nested" to JsonPrimitive(1))))
         ).toString()
         shouldThrow<SerializationException> { Json.decodeFromString(AttestationResponse.serializer(), failure) }
-        wardenWireJson.decodeFromString(AttestationResponse.serializer(), failure)
+        AttestationResponse.fromJsonString(failure)
             .shouldBeInstanceOf<AttestationResponse.Failure>().let {
                 it.kind shouldBe AttestationResponse.Failure.Type.TIME
                 it.explanation shouldBe "late"
@@ -267,10 +267,57 @@ val WardenWireJsonTest by matrixSuite {
             }
 
         val success = """{"type":"Success","certificateChain":[],"someFutureField":"x"}"""
-        wardenWireJson.decodeFromString(AttestationResponse.serializer(), success)
+        AttestationResponse.fromJsonString(success)
             .shouldBeInstanceOf<AttestationResponse.Success>().certificateChain shouldBe emptyList()
     }
+
+    test("fromJsonString rejects excessive nesting before parsing") {
+        val nested = "[".repeat(1000) + "]".repeat(1000)
+        shouldThrow<SerializationException> { AttestationChallenge.fromJsonString(nested) }
+        shouldThrow<SerializationException> { AttestationResponse.fromJsonString(nested) }
+    }
+
+    test("toJsonString encodes subclasses of AttestationResponse with the type discriminator") {
+        val failure = AttestationResponse.Failure(AttestationResponse.Failure.Type.CONTENT, null)
+        failure.toJsonString() shouldBe (failure as AttestationResponse).toJsonString()
+        failure.toJsonString() shouldContain "\"type\":\"Failure\""
+    }
+
+    // Golden wire format: clients of every supported version decode exactly this. A change here is a wire change.
+    data("challenge wire format is stable", goldenChallenges, nameFn = { _, case -> case.first }) test { (_, challenge, expected) ->
+        challenge.toJsonString() shouldBe expected
+        AttestationChallenge.fromJsonString(expected) shouldBe challenge
+    }
+
+    test("response wire format is stable") {
+        AttestationResponse.Success(emptyList()).toJsonString() shouldBe GOLDEN_SUCCESS
+        AttestationResponse.Failure(AttestationResponse.Failure.Type.TRUST, "untrusted").toJsonString() shouldBe GOLDEN_FAILURE
+        AttestationResponse.Failure(AttestationResponse.Failure.Type.TIME, null, mutableMapOf("id" to "abc"))
+            .toJsonString() shouldBe GOLDEN_FAILURE_INFO
+    }
 }
+
+private val goldenChallenges = listOf(
+    Triple("V2", v2(), GOLDEN_V2),
+    Triple("V2 EC", v2(ec), GOLDEN_V2_EC),
+    Triple("V3 hash with attributes", v3(rsa, hash, requestedAttributes), GOLDEN_V3),
+    Triple("V4 ML-DSA", v4(mlDsa), GOLDEN_V4),
+)
+
+private const val GOLDEN_V2 =
+    """{"issuedAt":0,"validity":5,"nonce":"AAAAAAAAAAA","attestationEndpoint":"https://example.invalid/attest","proofOID":"2.25.84909157162398755923739785575458177302","version":2}"""
+private const val GOLDEN_V2_EC =
+    """{"issuedAt":0,"validity":5,"nonce":"AAAAAAAAAAA","attestationEndpoint":"https://example.invalid/attest","proofOID":"2.25.84909157162398755923739785575458177302","version":2,"keyConstraints":{"algorithmParameters":{"type":"EC","curve":"P-384"}}}"""
+private const val GOLDEN_V3 =
+    """{"issuedAt":0,"validity":5,"nonce":"AAAAAAAAAAA","attestationEndpoint":"https://example.invalid/attest","proofOID":"2.25.84909157162398755923739785575458177302","version":3,"keyConstraints":{"algorithmParameters":{"type":"RSA","keySize":3072}},"toBeAttestedAttributes":{"oid":"2.25.161066711659881035499644753588417948207","attributes":[{"name":"value","type":3}]},"dataAuth":{"type":"HASH","algorithm":"SHA256"}}"""
+private const val GOLDEN_V4 =
+    """{"issuedAt":0,"validity":5,"nonce":"AAAAAAAAAAA","attestationEndpoint":"https://example.invalid/attest","proofOID":"2.25.84909157162398755923739785575458177302","version":4,"keyConstraints":{"algorithmParameters":{"type":"ML-DSA"}}}"""
+private const val GOLDEN_SUCCESS =
+    """{"type":"Success","certificateChain":[]}"""
+private const val GOLDEN_FAILURE =
+    """{"type":"Failure","kind":"TRUST","explanation":"untrusted"}"""
+private const val GOLDEN_FAILURE_INFO =
+    """{"type":"Failure","kind":"TIME","explanation":null,"info":{"id":{"type":"string","value":"abc"}}}"""
 private fun challengeWithNonce(
     nonce: ByteArray,
     dataAuth: DataAuthentication = DataAuthentication.Signature,

@@ -486,8 +486,7 @@ the version cannot express throw. When creating challenges by hand, call the fac
 `AttestationChallenge` constructor is deprecated without an automatic replacement, because the version it picked depended
 on the requested features.
 
-Clients and the Attestation Collector backend ignore unknown JSON keys in challenges and responses (`wardenWireJson`),
-so fields added in the future do not break them.
+Clients ignore unknown JSON keys in challenges and responses, so fields added in the future do not break them.
 
 #### Additional Verification Policy
 
@@ -537,8 +536,9 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
 --8<-- "Readme-Backend.kt:backend-server"
 ```
 
-1. We're using JSON to transmit the challenge and the final response.
-2. Endpoint to serve challenges to clients
+1. Endpoint to serve challenges to clients
+2. `respondAttestation` sends the challenge (and, below, the response) in its JSON wire form. No `ContentNegotiation`
+   is needed, and an installed one is bypassed. See [Sending Challenges and Responses](#sending-challenges-and-responses).
 3. It does nothing but issue challenges. In production, catch `InMemoryChallengeCache.ChallengeCacheFullException` here and return `429 Too Many Requests`; apply caller-aware rate limiting outside the verifier.
 4. The full URL to post the attestation proof to
 5. Endpoint expecting DER-encoded attestation proofs.
@@ -551,9 +551,40 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
 10. The certificate issuer receives `AttestationProof`. Its TBS CSR public key has already been matched to the
     attested key, regardless of authentication mode.
 11. Build the full certificate chain
-12. Finally, respond with the result:
+12. Finally, respond with the result, always with status `200 OK`:
     * On success, the certificate chain produced above will be returned.
     * On failure, an explanation about what failed will be returned.
+
+#### Sending Challenges and Responses
+
+Challenges and attestation responses travel as JSON in a fixed wire format. Never hand an `AttestationChallenge` or
+`AttestationResponse` to a general-purpose JSON mapper: Jackson and Gson ignore their kotlinx.serialization serializers,
+and an application-wide kotlinx.serialization `Json` with a naming strategy, a different class discriminator, or similar
+settings changes the wire format. Either way, clients can no longer decode what they receive.
+
+Instead, use the format-independent API:
+
+| Framework | Challenge | Response | Module |
+|-----------|-----------|----------|--------|
+| Ktor | `call.respondAttestation(challenge)` | `call.respondAttestation(response)` | `supreme-verifier` (Ktor is a compile-only dependency) |
+| Spring Web | `return respondAttestation(challenge);` | `return respondAttestation(response);` | `config-spring` (Java: `WardenSpring.respondAttestation`; Spring Web is a compile-only dependency) |
+| Anything else | `challenge.toJsonString()` | `response.toJsonString()` | `supreme-common` |
+
+The Ktor and Spring helpers send `application/json` with status `200 OK`, also for an `AttestationResponse.Failure`:
+clients decode the failure from the body and treat any other status as a transport error. When using `toJsonString()`
+directly, do the same. `AttestationChallenge.fromJsonString(…)` and `AttestationResponse.fromJsonString(…)` decode the
+wire format (ignoring unknown keys), should you ever need to.
+
+With `JavaAttestationVerifier`, a Spring controller can stay fully asynchronous:
+
+```java
+import static at.asitplus.attestation.supreme.WardenSpring.respondAttestation;
+
+@GetMapping("/challenge")
+CompletableFuture<ResponseEntity<String>> challenge() {
+    return verifier.issueChallenge(attestUrl).thenApply(WardenSpring::respondAttestation);
+}
+```
 
 !!! warning "Android `ATTEST_KEY` Is Intentionally Unsupported"
     Warden Supreme currently only supports Android key binding when the **leaf certificate is itself the attestation

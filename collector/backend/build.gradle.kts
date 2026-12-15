@@ -41,9 +41,7 @@ dependencies {
     implementation(ktor("server-core"))
     implementation(ktor("server-cio"))
     implementation(ktor("server-config-yaml"))
-    implementation(ktor("server-content-negotiation"))
     implementation(ktor("server-html-builder"))
-    implementation(ktor("serialization-kotlinx-json"))
     implementation(libs.logback.classic)
     implementation(serialization("json-io"))
     // Makoto's App Attest OS versions (ParsedVersions) expose SemVer, which Makoto only has as an implementation dependency.
