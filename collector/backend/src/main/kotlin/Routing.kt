@@ -14,6 +14,7 @@ import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.android.parseHex
 import at.asitplus.attestation.fromYamlFile
 import at.asitplus.attestation.supreme.AttestationResponse
+import at.asitplus.attestation.supreme.respondAttestation
 import at.asitplus.attestation.supreme.AttestationVerifier
 import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.attestation.supreme.WardenDefaults
@@ -348,7 +349,7 @@ internal fun Application.configureCollectorRouting(
         CollectorProfile.entries.forEach { profile ->
             val verifier = verifiers.getValue(profile)
             get(profile.challengePath) {
-                call.respond(
+                call.respondAttestation(
                     verifier.issueChallenge(
                         publicBaseUrl.trimEnd('/') + profile.attestPath,
                         timeZone = TimeZone.currentSystemDefault(),
@@ -432,7 +433,7 @@ internal fun Application.configureCollectorRouting(
                 )
 
 
-                call.respond(response)
+                call.respondAttestation(response)
             }
         }
 

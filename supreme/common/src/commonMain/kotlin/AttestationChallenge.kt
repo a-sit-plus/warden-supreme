@@ -296,6 +296,16 @@ private constructor(
     }
 
     /**
+     * Encodes this challenge into its JSON wire form, as clients expect it.
+     *
+     * Always use this (or the Ktor and Spring integrations, which call it) to send a challenge, instead of handing the
+     * challenge to a general-purpose JSON mapper: Jackson or Gson ignore the kotlinx.serialization serializers, and a
+     * customised kotlinx [kotlinx.serialization.json.Json] (naming strategy, class discriminator, …) changes the wire
+     * format clients rely on.
+     */
+    fun toJsonString(): String = wardenWireJson.encodeToString(AttestationChallenge.serializer(), this)
+
+    /**
      * Lets the verifier describe an ordered list of client-provided values carried in one dedicated CertificationRequestInfo attribute.
      *
      * [oid] identifies the CertificationRequestInfo attribute. Each value is encoded by position using the corresponding entry in [attributes].
@@ -359,6 +369,22 @@ private constructor(
         private const val VERSION_2 = 2
         private const val VERSION_3 = 3
         private const val VERSION_4 = 4
+
+        /**
+         * Decodes a challenge from its JSON wire form, as produced by [toJsonString].
+         *
+         * Unknown keys are ignored, so that fields added by newer verifiers do not break older clients. Excessive nesting
+         * is rejected before parsing (see [requireBoundedArrayNesting]); bound the size of [json] before calling this.
+         *
+         * @throws kotlinx.serialization.SerializationException if [json] is not a valid challenge.
+         * @throws IllegalArgumentException if the decoded challenge violates its constraints (e.g., nonce size).
+         */
+        @JvmStatic
+        @Throws(SerializationException::class, IllegalArgumentException::class)
+        fun fromJsonString(json: String): AttestationChallenge {
+            requireBoundedArrayNesting(json)
+            return wardenWireJson.decodeFromString(AttestationChallenge.serializer(), json)
+        }
 
         /**
          * Creates a version 2 challenge, accepted by **all** Warden Supreme clients (1.0.x and newer).

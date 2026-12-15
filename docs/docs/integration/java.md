@@ -37,6 +37,12 @@ The following complete example is compiled as part of the JVM test suite:
     Use `thenApply`, `thenCompose`, or `exceptionally` to continue asynchronously. `join()` is convenient at a genuinely
     synchronous boundary, but must not block an event-loop thread.
 
+!!! warning "Sending challenges and responses"
+    Send `challenge.toJsonString()` and `response.toJsonString()` as `application/json` with status `200 OK`, never the
+    objects themselves: Jackson or Gson would produce JSON that clients cannot decode. Spring Web users can return
+    `WardenSpring.respondAttestation(…)` from `config-spring`. See
+    [Sending Challenges and Responses](supreme.md#sending-challenges-and-responses).
+
 ## Configuration and Time
 
 `SupremeConfiguration` provides a Java-friendly constructor with nullable iOS and Android policies followed by Java

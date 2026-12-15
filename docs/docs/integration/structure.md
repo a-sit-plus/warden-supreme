@@ -31,7 +31,8 @@ See also [Externalising Configuration](config.md).
 ### /supreme/config-spring
 
 Lightweight JVM helper module that binds Spring Boot configuration into a map and feeds it through the canonical
-`fromJsonObject()` path.
+`fromJsonObject()` path. It also provides `WardenSpring.respondAttestation(…)`, which turns challenges and attestation
+responses into `ResponseEntity`s carrying their JSON wire form.
 See also [Externalising Configuration](config.md).
 
 **Maven:** `at.asitplus.warden:config-spring`

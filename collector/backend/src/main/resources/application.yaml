@@ -3,7 +3,6 @@ ktor:
     port: ${PORT:8080}
   application:
     modules:
-      - at.asitplus.warden.SerializationKt.configureSerialization
       - at.asitplus.warden.RoutingKt.configureRouting
 
 collector:

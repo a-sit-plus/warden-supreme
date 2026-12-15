@@ -24,11 +24,9 @@ import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
 import de.infix.testBalloon.framework.core.TestConfig
 import de.infix.testBalloon.framework.core.testScope
-import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -179,7 +177,6 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
 
 
             val server = embeddedServer(Netty, port = 8080) {
-                install(ContentNegotiation) { json() }
 
                 routing {
                     get("/shutdown") {
@@ -190,7 +187,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
 
                     get(ENDPOINT_CHALLENGE) {
                         test("Issuing Challenge") {}
-                        call.respond(
+                        call.respondAttestation(
                             attestationValidator.issueChallenge(
                                 ENDPOINT_ATTEST,
                                 timeZone = TimeZone.currentSystemDefault(),
@@ -202,7 +199,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                     get("$ENDPOINT_CHALLENGE/{scenario}") {
                         val scenarioName = requireNotNull(call.parameters["scenario"])
                         val scenario = requireNotNull(authenticationScenarios[scenarioName])
-                        call.respond(
+                        call.respondAttestation(
                             scenarioValidator.issueChallenge(
                                 "$ENDPOINT_ATTEST/$scenarioName",
                                 timeZone = TimeZone.currentSystemDefault(),
@@ -215,7 +212,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                     post(PATH_ATTEST) {
                         val src = call.receive<ByteArray>()
                         test("Got Challenge") {}
-                        call.respond(
+                        call.respondAttestation(
                             verify(
                                 attestationValidator,
                                 attestationValidator.decodeAttestationProof(src).getOrThrow(),
@@ -228,7 +225,7 @@ val TestEnv by matrixSuite(matrixConfig { testConfig = TestConfig.testScope(isEn
                         val scenario = requireNotNull(authenticationScenarios[scenarioName])
                         val src = call.receive<ByteArray>()
                         val proof = scenarioValidator.decodeAttestationProof(src).getOrThrow()
-                        call.respond(verify(scenarioValidator, proof, scenario))
+                        call.respondAttestation(verify(scenarioValidator, proof, scenario))
                     }
 
                 }

@@ -63,7 +63,7 @@ val ServerTest by matrixSuite {
             index.writeText("stale report")
             testApplication {
                 environment { config = MapApplicationConfig("collector.outputDir" to outputDir.absolutePath) }
-                application { configureSerialization(); configureRouting() }
+                application { configureRouting() }
                 startApplication()
                 index.readText() shouldContain "8 collected"
                 client.get(CollectorPaths.ROOT_PATH).bodyAsText() shouldBe index.readText()
@@ -121,7 +121,6 @@ val ServerTest by matrixSuite {
                             }
                         }
                     })
-                    configureSerialization()
                     configureRouting()
                 }
                 coroutineScope {
@@ -167,7 +166,7 @@ val ServerTest by matrixSuite {
             File(outputDir, "1999-ddddd/debug-statement.json").writeText(payload)
             testApplication {
                 environment { config = MapApplicationConfig("collector.outputDir" to outputDir.absolutePath) }
-                application { configureSerialization(); configureRouting() }
+                application { configureRouting() }
                 val response = client.get("${CollectorPaths.GET_STATEMENTS_PATH}?from=1&to=2")
                 response.status shouldBe HttpStatusCode.OK
                 Json.parseToJsonElement(response.bodyAsText()) shouldBe Json.parseToJsonElement(
@@ -183,7 +182,7 @@ val ServerTest by matrixSuite {
                 withStoredStatements { outputDir, ids ->
                     testApplication {
                         environment { config = MapApplicationConfig("collector.outputDir" to outputDir.absolutePath) }
-                        application { configureSerialization(); configureRouting() }
+                        application { configureRouting() }
                         val response = client.get(CollectorPaths.GET_STATEMENTS_PATH) {
                             url {
                                 from.values.forEach { parameters.append("from", it) }
@@ -299,7 +298,6 @@ val ServerTest by matrixSuite {
                     config = MapApplicationConfig("collector.outputDir" to outputDir.absolutePath)
                 }
                 application {
-                    configureSerialization()
                     configureRouting()
                 }
                 // verify server root returns 200
