@@ -1,5 +1,6 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.data.AttestationData
 import at.asitplus.attestation.data.certificateChain
@@ -194,7 +195,8 @@ private fun grapheneBaseConfig(
     ignoreLeafValidity = true,
     attestationStatementValiditySeconds = 5.minutes.inWholeSeconds,
     verifiedBootKeys = verifiedBootKeys,
-    supremeParser = supreme
+    supremeParser = supreme,
+    revocation = TEST_REVOCATION,
 )
 
 private fun AndroidAttestationConfiguration.withAppVerifiedBootKeys(overrideKeys: Set<VerifiedBootKey>) =

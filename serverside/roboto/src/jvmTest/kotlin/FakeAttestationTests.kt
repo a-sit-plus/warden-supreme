@@ -1,5 +1,6 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.android.exceptions.AndroidAttestationException
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException
@@ -49,7 +50,8 @@ val FakeAttestationTests by matrixSuite {
                     allowBootloaderUnlock = false,
                     ignoreLeafValidity = false,
                     hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(attestationProof.last().publicKey)),
-                    supremeParser = supreme
+                    supremeParser = supreme,
+                    revocation = TEST_REVOCATION,
                 )
             )
 
@@ -76,7 +78,8 @@ val FakeAttestationTests by matrixSuite {
                         allowBootloaderUnlock = false,
                         ignoreLeafValidity = false,
                         hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(borkedAttestation.last().publicKey)),
-                        supremeParser = supreme
+                        supremeParser = supreme,
+                        revocation = TEST_REVOCATION,
                     )
                 ).verify(
                     certificates = borkedAttestation,
@@ -134,7 +137,8 @@ val FakeAttestationTests by matrixSuite {
                         ignoreLeafValidity = false,
                         hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(certificates.last().publicKey)),
                         verifiedBootKeys = keys,
-                        supremeParser = supreme
+                        supremeParser = supreme,
+                        revocation = TEST_REVOCATION,
                     )
                 )
 
@@ -223,7 +227,8 @@ val FakeAttestationTests by matrixSuite {
                             allowBootloaderUnlock = false,
                             ignoreLeafValidity = false,
                             hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(attestationProof.last().publicKey)),
-                            supremeParser = supreme
+                            supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     ).verify(
                         certificates = attestationProof,
@@ -257,7 +262,8 @@ val FakeAttestationTests by matrixSuite {
                             allowBootloaderUnlock = false,
                             ignoreLeafValidity = false,
                             hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(attestationProof.last().publicKey)),
-                            supremeParser = supreme
+                            supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     ).verify(
                         certificates = attestationProof,
@@ -284,7 +290,8 @@ val FakeAttestationTests by matrixSuite {
                                 allowBootloaderUnlock = false,
                                 ignoreLeafValidity = false,
                                 hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(attestationProof.last().publicKey)),
-                                supremeParser = supreme
+                                supremeParser = supreme,
+                                revocation = TEST_REVOCATION,
                             )
                         ).verify(
                             certificates = attestationProof,
@@ -320,7 +327,8 @@ val FakeAttestationTests by matrixSuite {
                             allowBootloaderUnlock = false,
                             ignoreLeafValidity = false,
                             hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(attestationProofSameMonth.last().publicKey)),
-                            supremeParser = supreme
+                            supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     ).verify(
                         certificates = attestationProofSameMonth,
@@ -358,7 +366,8 @@ val FakeAttestationTests by matrixSuite {
                             allowBootloaderUnlock = false,
                             ignoreLeafValidity = false,
                             hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(attestationProof.last().publicKey)),
-                            supremeParser = supreme
+                            supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     ).verify(
                         certificates = attestationProof,
@@ -384,7 +393,8 @@ val FakeAttestationTests by matrixSuite {
                         requireStrongBox = false,
                         allowBootloaderUnlock = false,
                         ignoreLeafValidity = false,
-                        supremeParser = supreme
+                        supremeParser = supreme,
+                        revocation = TEST_REVOCATION,
                     )
                 )
 
@@ -409,7 +419,8 @@ val FakeAttestationTests by matrixSuite {
                             requireStrongBox = false,
                             allowBootloaderUnlock = false,
                             ignoreLeafValidity = false,
-                            supremeParser = supreme
+                            supremeParser = supreme,
+                            revocation = TEST_REVOCATION,
                         )
                     )
                     checker.verify(
@@ -452,7 +463,8 @@ val FakeAttestationTests by matrixSuite {
                         allowBootloaderUnlock = false,
                         ignoreLeafValidity = false,
                         attestationStatementValiditySeconds = 300,
-                        supremeParser = supreme
+                        supremeParser = supreme,
+                        revocation = TEST_REVOCATION,
                     )
                 )
                 shouldThrow<CertificateInvalidException> {
@@ -483,6 +495,7 @@ val FakeAttestationTests by matrixSuite {
                             attestationStatementValiditySeconds = 300,
                             supremeParser = supreme,
                             hardwareTrustedRoots = setOf(TrustedRoot.Certificate(attestationProof.last())),
+                            revocation = TEST_REVOCATION,
                         )
                     )
 
@@ -522,6 +535,7 @@ val FakeAttestationTests by matrixSuite {
                             enforceFactoryProvisionedChainValidity = false,
                             supremeParser = supreme,
                             hardwareTrustedRoots = setOf(TrustedRoot.Certificate(attestationProof.last())),
+                            revocation = TEST_REVOCATION,
                         )
                     )
 

@@ -1,5 +1,6 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.android.AndroidAttestationConfiguration.TrustedRootOverrides
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.generator.Provisioning
@@ -77,7 +78,8 @@ val FakeRkpAttestationTests by matrixSuite {
                 ignoreLeafValidity = false,
                 hardwareTrustedRoots = setOf(TrustedRoot.PublicKey(chain.last().publicKey)),
                 requireRemoteKeyProvisioning = requireRemoteKeyProvisioning,
-                supremeParser = supreme
+                supremeParser = supreme,
+                revocation = TEST_REVOCATION,
             )
         )
 

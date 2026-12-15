@@ -57,8 +57,11 @@ kotlin {
         // Share roboto's test-only fake attestation chains (FakeAttestations), as supreme-verifier's jvmTest does.
         kotlin.srcDir("../../serverside/roboto/src/commonTest/kotlin/data")
         kotlin.srcDir("../../serverside/roboto/src/jvmTest/kotlin/data")
+        // The committed revocation list the shared TEST_REVOCATION serves (see roboto's generateRevocationSnapshot).
+        kotlin.srcDir("../../serverside/roboto/build/generated/revocationSnapshot/kotlin")
     }
 }
+tasks.named("compileTestKotlin") { dependsOn(":roboto:generateRevocationSnapshot") }
 
 sourceSets.test {
     // The real App Attest sample (ios-appattest.json) that supreme-verifier's tests use.
