@@ -52,6 +52,8 @@
     * Blocking functions and everything using JCA or `java.time` types exist on the JVM only. Kotlin and Java callers use them as before,
       without additional imports
     * `KeyAttestation.toJcaKeyAttestation()` is a member
+    * Java: deprecate `verifyKeyAttestation(…)`, which blocks, in favour of `verifyKeyAttestationBlocking(…)`. The old name will be hidden
+      in a future release
     * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key
     * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`. Affected:
       `ParsedVersions`, `OsVersions.semVerParsed`, and `BuildNumber.semVerRepresentation`. They may still omit trailing zeros, but an
