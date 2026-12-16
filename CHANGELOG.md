@@ -58,6 +58,8 @@
       Configurations without the property switch parsers. Targets other than the JVM always use the Supreme parser
     * Constructors, functions and properties using JCA or `java.time` types, and `loadBlocking`, exist on the JVM and Android only. Kotlin
       and Java callers use them as before, without additional imports
+    * Java: deprecate `Roboto.collectDebugInfo(…)`, which blocks, in favour of `collectDebugInfoBlocking(…)`. Pass `date.toInstant()`
+      instead of a `java.util.Date`. The old names will be hidden in a future release
     * `Roboto`'s `verifyBlocking` and `collectDebugInfoBlocking` with Kotlin time types, and `DebugStatement.replayBlocking` are JVM-only
     * **RKP migration:** `getRkpData()` returns the typed, multiplatform `RkpProvisioningInfo`. The former generic `co.nstant.in:cbor` map
       is available on the JVM as `getRkpCborMap()`

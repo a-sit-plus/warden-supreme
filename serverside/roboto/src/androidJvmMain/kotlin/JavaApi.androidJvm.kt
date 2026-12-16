@@ -26,7 +26,10 @@ import kotlin.time.toKotlinInstant
 
 /*
  * Everything public is for Kotlin and Java callers alike. `internal` functions with an explicit `@JvmName` are for Java callers
- * only: Kotlin does not see them, because it has suspending functions or extensions for the same purpose.
+ * only: Kotlin does not see them, because it has suspending functions or extensions for the same purpose. Their Kotlin name is the
+ * Java name with the suffix `ForJava`.
+ *
+ * Java methods that block where Kotlin has a suspending function are called `…Blocking`. Older names without the suffix are deprecated.
  */
 
 actual sealed class RobotoJavaApi actual constructor() {
@@ -87,13 +90,15 @@ actual sealed class RobotoJavaApi actual constructor() {
     ): AndroidDebugAttestationStatement =
         runBlocking { collectDebugInfo(certificates, expectedChallenge, verificationDate.toKotlinInstant()) }
 
-    /** Blocking [Roboto.collectDebugInfo] for Java callers. */
+    /** Former name of `collectDebugInfoBlocking` for Java callers. */
+    @Deprecated("This blocks. Use collectDebugInfoBlocking. This name will be hidden from Java in a future release.")
     @JvmName("collectDebugInfo")
     internal fun collectDebugInfoForJava(
         certificates: List<X509Certificate>, expectedChallenge: ByteArray, verificationDate: java.time.Instant,
     ): AndroidDebugAttestationStatement = collectDebugInfoBlockingForJava(certificates, expectedChallenge, verificationDate)
 
-    /** Blocking [Roboto.collectDebugInfo] for Java callers. */
+    /** Former name of `collectDebugInfoBlocking` for Java callers, taking a [Date]. */
+    @Deprecated("This blocks. Use collectDebugInfoBlocking with date.toInstant(). This name will be hidden from Java in a future release.")
     @JvmName("collectDebugInfo")
     internal fun collectDebugInfoForJava(
         certificates: List<X509Certificate>, expectedChallenge: ByteArray, verificationDate: Date,
