@@ -7,6 +7,7 @@ import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
+import at.asitplus.signum.indispensable.toKmpCertificate
 import io.ktor.client.request.get
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
@@ -14,6 +15,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
 import io.ktor.http.content.OutgoingContent
+import io.ktor.network.tls.certificates.generateCertificate
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.testing.testApplication
 import at.asitplus.warden.collector.shared.CollectorPaths
@@ -83,8 +85,10 @@ val ServerTest by matrixSuite {
                 AndroidAttestationConfiguration.AppData("test", setOf(ByteArray(32))),
                 revocation = emptyList(),
             )
+            // a chain must not be empty; a certificate without attestation extension fails at application selection
+            val certificate = generateCertificate().let { it.getCertificate(it.aliases().nextElement()).toKmpCertificate() }
             val statement = Makoto(androidAttestationConfiguration = configuration)
-                .collectDebugInfo(AndroidKeystoreAttestation(emptyList()), byteArrayOf(1))
+                .collectDebugInfo(AndroidKeystoreAttestation(listOf(certificate)), byteArrayOf(1))
             CollectorStore(outputDir).use { store ->
                 store.debugStatements().none() shouldBe true
                 val id = store.collect(1500, null, "test", false, statement.serializeCompact(), byteArrayOf(1))
@@ -96,7 +100,7 @@ val ServerTest by matrixSuite {
             }
             CollectorStore(outputDir).use { store ->
                 store.list().single { it.second.hasStatement }.second.result shouldBe
-                    "TRUST: Android attestation proof is empty"
+                    "TRUST: Android Attestation Error: Could not select attested application"
             }
         } finally {
             outputDir.deleteRecursively()

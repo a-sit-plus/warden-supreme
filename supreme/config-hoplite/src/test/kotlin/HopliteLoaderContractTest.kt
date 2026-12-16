@@ -22,7 +22,6 @@ import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.nulls.shouldBeNull
-import io.matthewnelson.encoding.base64.Base64
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -396,8 +395,8 @@ private object HopliteFixtures {
         defaultKeyConstraints = at.asitplus.attestation.supreme.KeyConstraints(
             at.asitplus.attestation.supreme.KeyConstraints.AlgorithmParameters.RSA(
                 keySize = at.asitplus.signum.indispensable.misc.BitLength(4096u),
-                paddings = setOf(at.asitplus.signum.indispensable.RSAPadding.PKCS1),
-                digests = setOf(at.asitplus.signum.indispensable.Digest.SHA512),
+                paddings = setOf(at.asitplus.signum.indispensable.sign.RsaAlgorithm.Padding.PKCS1),
+                digests = setOf(at.asitplus.signum.indispensable.digest.Digest.SHA512),
                 allowDecrypting = true,
             )
         ),
