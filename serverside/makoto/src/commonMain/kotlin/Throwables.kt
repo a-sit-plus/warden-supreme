@@ -83,8 +83,7 @@ sealed class AttestationException(val platform: Platform, message: String? = nul
         class iOS(message: String? = null, override val cause: IosAttestationException) :
             Content(Platform.IOS, message, cause) {
 
-            /** Hosts the factory for App Attest assertion errors on the JVM. */
-            companion object {}
+            companion object : IosExceptionJavaFactories()
         }
 
         class Unknown(message: String? = null, cause: Throwable) : Content(Platform.UNKNOWN, message, cause)

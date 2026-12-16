@@ -49,7 +49,7 @@ sealed class AttestationResult {
     abstract class Android internal constructor(
         /** The attestation certificate chain, leaf first. */
         val attestationCertificateChain: CertificateChain,
-    ) : AttestationResult(), Kind {
+    ) : AttestationResult(), Kind, AndroidResultJavaApi {
 
         override val platform get() = Platform.ANDROID
 
@@ -91,8 +91,11 @@ sealed class AttestationResult {
         class Verified(attestationCertificateChain: CertificateChain) :
             Android(attestationCertificateChain), AttestationResult.Verified {
 
-            /** Hosts the JCA factories on the JVM. */
-            companion object {}
+            /** For Java callers. Takes a [Collection], because the JVM cannot tell lists of different certificates apart. */
+            internal constructor(attestationCertificateChain: Collection<JavaCertificate>) :
+                this(attestationCertificateChain.map { it.toSignum() })
+
+            companion object : VerifiedAndroidResultJavaFactories()
 
             override val androidDetails =
                 buildString {
@@ -232,7 +235,7 @@ sealed class AttestationResult {
 data class KeyAttestation<T : Any> internal constructor(
     val attestedPublicKey: T?,
     val details: AttestationResult
-) {
+) : KeyAttestationJavaApi() {
     val isSuccess get() = attestedPublicKey != null
 
     val platform: Platform get() = details.platform

@@ -53,7 +53,7 @@ class Makoto
     val androidAttestationConfiguration: AndroidAttestationConfiguration?,
     val clock: Clock = Clock.System,
     val verificationTimeOffset: Duration = DEFAULT_TIME_OFFSET
-) : AttestationService() {
+) : AttestationService(), MakotoJavaApi {
 
     init {
         // ML-DSA keys (iOS ClientData v2, Android leaf keys) decode through Signum's providers
@@ -365,14 +365,6 @@ class Makoto
         revocationLists = revocationListsFor(attestationProof, challenge),
         version = version
     )
-
-    /** [collectDebugInfo] for Java callers. Kotlin callers use the extension of the same name. */
-    @JvmName("collectDebugInfo")
-    internal fun collectDebugInfoForJava(
-        attestationProof: List<ByteArray>,
-        challenge: ByteArray,
-        publicKey: JavaPublicKey,
-    ): WardenDebugAttestationStatement = collectLegacyDebugInfoForJava(attestationProof, challenge, publicKey)
 
     override suspend fun verifyAttestation(
         attestationProof: List<ByteArray>,
