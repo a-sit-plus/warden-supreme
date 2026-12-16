@@ -15,8 +15,8 @@ import kotlinx.serialization.encoding.*
 import kotlinx.serialization.json.*
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.plus
-import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
+import kotlin.jvm.JvmStatic
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -306,7 +306,7 @@ private constructor(
              */
             internal constructor(javaInstant: JavaInstant) : this(javaInstant.toKotlin())
 
-            companion object
+            companion object : FixedClockJavaFactories()
         }
 
         object Serializer : KSerializer<Clock> {
@@ -346,9 +346,9 @@ private constructor(
                 override val timeSource: kotlin.time.Clock get() = timeSource
             }
 
-            /** For Java callers. Kotlin callers use the extension of the same name. */
-            @JvmName("from")
-            internal fun fromJava(timeSource: JavaClock): Clock = from(timeSource.toKotlin())
+            /** Adapts a `java.time.Clock`. The result exists only at runtime and cannot be written to a configuration file. */
+            @JvmStatic
+            fun from(timeSource: JavaClock): Clock = from(timeSource.toKotlin())
 
             /**
              * Use to register custom [SupremeConfiguration.Clock]s, if you need custom externalised clock configuration.

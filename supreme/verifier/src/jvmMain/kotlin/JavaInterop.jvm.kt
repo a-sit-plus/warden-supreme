@@ -6,7 +6,7 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinDuration
 import kotlin.time.toKotlinInstant
 
-internal actual typealias JavaClock = java.time.Clock
+actual typealias JavaClock = java.time.Clock
 internal actual typealias JavaDuration = java.time.Duration
 internal actual typealias JavaInstant = java.time.Instant
 

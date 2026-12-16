@@ -4,10 +4,8 @@ import at.asitplus.attestation.AttestationException
 import at.asitplus.attestation.IosAttestationConfiguration
 import at.asitplus.attestation.Makoto
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
-import at.asitplus.attestation.toKotlinClock
 import at.asitplus.awesn1.ObjectIdentifier
 import kotlin.time.toJavaDuration
-import kotlin.time.toKotlinInstant
 
 /**
  * Creates a [SupremeConfiguration] with `java.time` types. Java callers use the constructor with the same parameters.
@@ -40,11 +38,3 @@ fun SupremeConfiguration(
     maxAttestationPayloadBytes = maxAttestationPayloadBytes,
     challengeVersion = challengeVersion,
 )
-
-/** Adapts a Java clock. The result exists only at runtime and cannot be written to a configuration file. */
-fun SupremeConfiguration.Clock.Companion.from(timeSource: java.time.Clock): SupremeConfiguration.Clock =
-    from(timeSource.toKotlinClock())
-
-/** Creates a fixed clock, useful for testing. */
-operator fun SupremeConfiguration.Clock.Fixed.Companion.invoke(instant: java.time.Instant): SupremeConfiguration.Clock.Fixed =
-    SupremeConfiguration.Clock.Fixed(instant.toKotlinInstant())
