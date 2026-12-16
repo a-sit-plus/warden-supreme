@@ -28,7 +28,7 @@ cryptographic identity is distinct from the production app and admit it under a 
     - A deliberately obvious, non‑production signing certificate digest
     - An `androidVersionOverride` that is clearly out of band (e.g., very high) for easy detection
 - Set up a test PKI:
-    - A root whose public key is registered as a `trustAnchorOverride`
+    - A root that is registered for the test app only, through `trustedRootOverrides.hardware`
     - An intermediate that issues short‑lived leaves (the attestation certificate chain used by Android is always at least three certificates long, and its exact shape must match the claimed security level &mdash; see the warning under [Automated Attestation Tests](#attestation-security-level))
     - A leaf certificate generated on the fly by the test client so validity is always fresh
 - Admit exactly two identities at the service:

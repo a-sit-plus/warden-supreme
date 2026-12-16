@@ -33,7 +33,8 @@ to respond.
 - `attestationEndpoint`: where the client submits the attestation proof.
 - `proofOID`: TBS CSR attribute identifier used to carry the attestation statement payload.
 - `genericDeviceNameOID`: whether to include a generic make/model (not user-assignable name) in the TBS CSR.
-- `version`: data format version.
+- `version`: data format version. It determines the oldest client release that accepts the challenge; see
+  [Challenge Versions and Client Compatibility](supreme.md#challenge-versions-and-client-compatibility).
 - `keyConstraints`: desired key parameters and protection policy for the client.
 - `dataAuth`: required proof authentication: signed PKCS#10 (`Signature`, the default) or hash-bound unsigned TBS CSR
   (`hash` plus a digest algorithm).
@@ -77,7 +78,7 @@ client-provided attributes are carried by the same TBS CSR.
   nonce. The verifier reconstructs and hashes the same structure and independently checks that the TBS CSR public key is
   the attested key. This authenticates the included data but deliberately provides no proof of possession.
 
-The raw HTTP body is DER in both cases. `AttestationVerifier.decodeAttestationProof(…)r` distinguishes a complete CSR from a TBS CSR
+The raw HTTP body is DER in both cases. `AttestationVerifier.decodeAttestationProof(…)` distinguishes a complete CSR from a TBS CSR
 by their different ASN.1 structures; it does not need the challenge or a caller-supplied hash algorithm. The verifier then
 loads the matching challenge, obtains the expected authentication mode and digest algorithm from it, and rejects a
 signed/unsigned shape mismatch.
@@ -99,8 +100,8 @@ mode and by `AttestationHashInput` in hash mode.
 The response is an `either` type:
 
 #### Success
-`Success` contains a single property: a `certificateChain` (X.509). Any application can consume it directly (mTLS, signed
-requests), regardless of platform specifics.
+`Success` contains a `certificateChain` (X.509). Any application can consume it directly (mTLS, signed requests),
+regardless of platform specifics.
 
 - The leaf is a binding certificate issued for the attested key by the back-end.
 - The root is intended to be the root CA for the binding PKI configured at the back-end. However, the semantics can be adapted as desired.
@@ -131,6 +132,15 @@ attestation exceptions are mapped into one of these four buckets (see [Error Han
     - Deserialisation or I/O errors during verification.
     - Transient infrastructure issues.
     - Unexpected exceptions not attributable to client input.
+
+#### `info`
+Both kinds of response carry an `info` map for additional values your back-end wants to hand to the client, such as a
+device ID. Keys are `String`s. Values are Kotlin primitives, including `null` and `ByteArray`, and keep their type on the
+wire. An empty map is omitted.
+
+!!! warning "Only for version 4 challenges"
+    Clients older than 2.0.x reject responses containing `info`. Leave the map empty unless you issue
+    [version 4 challenges](supreme.md#challenge-versions-and-client-compatibility).
 
 ## How Verification Ties Together
 The server extracts the original challenge nonce from the TBS CSR subject and the attestation statement from the attribute

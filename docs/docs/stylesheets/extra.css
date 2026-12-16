@@ -271,6 +271,14 @@ ul.emoji-list li .bullet {
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
+    gap: .2rem .6rem;
+}
+
+/* Lead paragraph opening a page (`{ .ws-lead }` on the paragraph). */
+.md-typeset .ws-lead {
+    font-size: 1.15em;
+    line-height: 1.55;
+    margin-bottom: 1.6em;
 }
 
 /* Disable theme toggle (site-wide) */

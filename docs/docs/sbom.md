@@ -35,7 +35,7 @@ In practice, choose:
 
 - use `kotlinMultiplatform` if you want the root KMP metadata publication view
 - use a target SBOM if you want the concrete artifact a consumer resolves for that platform
-- use `mavenJava` for the published JVM server-side modules
+- use `mavenJava` for the JVM-only modules (_config-hoplite_, _config-spring_ and _generator_)
 
 ## Maven Central
 

@@ -35,7 +35,7 @@ the APIs.
 | <img alt="Warden roboto" src="../../assets/images/roboto.png" width="249" style="height:auto;"> | <picture><img alt="Warden makoto" src="../../assets/images/makoto-w.png" width="232" height="36" style="height:auto;"></picture> |
 |-------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | Android-only server-side key and app attestation library.                                       | Unified server-side Android and iOS attestation library.                                                                         |
-| Maven coordinates: `at.asitplus.warden:roboto`                                                  | Maven coordinates: `at.asitplus.warden:makoto`                                                                                   |
+| Maven coordinates: `at.asitplus.warden:roboto` (Kotlin Multiplatform) or `at.asitplus.warden:roboto-jvm` (Maven and other non-multiplatform builds)                                                  | Maven coordinates: `at.asitplus.warden:makoto` (Kotlin Multiplatform) or `at.asitplus.warden:makoto-jvm` (Maven and other non-multiplatform builds)                                                                                   |
 
 - Choose Warden makoto if you need both Android and iOS support or want a single back-end interface.
 - Choose Warden roboto if you truly only need Android and want minimal dependencies.
@@ -49,7 +49,7 @@ configuration properties for iOS and Android. This page focuses on behaviour, in
     is unavailable and will fail hard.
 
 !!! tip "Calling APIs from Java"
-    _Makoto_ and _roboto_ provide Java time constructors and synchronous verification helpers. Their exact Java
+    _Makoto_ and _roboto_ provide factories for Java time types and synchronous verification helpers. Their exact Java
     signatures, including names changed with `@JvmName`, are collected in the
     [Java interoperability guide](java.md#using-makoto-or-roboto-directly).
 
@@ -166,7 +166,7 @@ Supported attestation types:
 
 - StrongBox: preferred when available; highest protection.
 - TrustedEnvironment (TEE): widely available; enforced verified boot.
-- Software/Nougat-hybrid: acceptable only for testing or very narrow cases; avoid for production OS/app attestation.
+- Software: acceptable only for testing, for example with emulators. Never enable it in production.
 
 !!! tip "Pinned custom Android boot keys"
     When integrating `Warden roboto` directly, `verifiedBootKeys` is the knob for Android boot policy. The default
@@ -178,12 +178,19 @@ Supported attestation types:
 
 Client duties (Android):
 
-!!! warning inline end
-    If you want to support hardware attestation and Nougat/hybrid attestation, you must wire this yourself!
-
 - Request a server challenge.
 - Generate or select an Android Keystore key with attestation parameters such that the server challenge is properly embedded
 - Return the attestation certificate chain and any auxiliary metadata.
+
+### Roboto Outside the Back-End
+
+_Warden roboto_ is a Kotlin Multiplatform module. The Supreme parser, certificate chain validation, the configuration
+model and revocation lists work on the JVM, Android and iOS alike. Google's parser, YAML and the blocking functions are
+JVM-only. [Migration from Warden Supreme 1.x](../migration.md#multiplatform) has an example written in common code.
+
+!!! danger "A device cannot vouch for itself"
+    Code running on a compromised device can report any result. Use on-device verification for diagnostics and testing,
+    and decide about trust on a machine you control.
 
 ## References
 - Background and platform deep dives: see Technical sections

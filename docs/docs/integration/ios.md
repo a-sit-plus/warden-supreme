@@ -5,7 +5,7 @@
     Hence, rough edges may still be present.
 
 Warden Supreme provides a native Swift façade around its Kotlin Multiplatform client. Applications interact with
-`IosAttestationClient`, `URL`, `SecKey`, and `SecCertificate`; The Swift package supports iOS 15 and newer.
+`IosAttestationClient`, `URL`, `SecKey`, and `SecCertificate`. The Swift package supports iOS 15 and newer.
 
 For the App Attest protocol and verifier-side validation model, see the
 [iOS technical deep dive](../technical/ios.md). The general verifier and certificate-issuance setup remains unchanged compared
@@ -18,9 +18,7 @@ In Xcode, select **File → Add Package Dependencies**, enter
 application target. Then import it alongside Apple's Security framework:
 
 ```swift
-import Foundation
-import Security
-import WardenSupreme
+--8<-- "DocsExamples.swift:swift-import"
 ```
 
 ## Project and Provisioning Setup
@@ -59,38 +57,21 @@ and [keychain user-presence](https://developer.apple.com/documentation/security/
 documentation.
 
 ## Performing Attestation
-The Swift client caters towards the fully integrated, end-to-end attestation flow and thus comes with a small API
-surface. The full client-side therefore only amounts to a few lines of code: 
+The Swift client covers the integrated, end-to-end attestation flow, so its API is small. The whole client side takes a
+few lines of code:
 
 ```swift
-let client = IosAttestationClient()
-let alias = "account-signing-key"
-
-func attestKey() async throws {
-
-    let result = try await client.performAttestation(
-        alias: alias,
-        challengeEndpoint: URL(string: "https://verifier.example/api/v1/challenge")!
-    )
-
-    guard result.successful else {
-        print("Attestation rejected: \(result.message)")
-        return
-    }
-}
+--8<-- "DocsExamples.swift:swift-attest-key"
 ```
 
 `performAttestation` fetches the challenge, creates and attests the Signum-backed key, submits the proof to the URL in
 the challenge, and stores the returned leaf-first certificate chain under the alias. A verifier rejection is returned as
 `IosAttestationResult(successful: false, ...)`; networking, malformed input, and platform failures are thrown.
 
-Accessing the attested key, the certificate chain or even just the leaf certificate
-is straight forward as well:
+The client also gives you the attested key, the leaf certificate and the whole certificate chain:
 
 ```swift
-let privateKey: SecKey = try await client.getAttestedKey(alias: alias)
-let leaf: SecCertificate? = client.getAttestationKeyCertificate(alias: alias)
-let chain: [SecCertificate] = client.getAttestationCertificateChain(alias: alias)
+--8<-- "DocsExamples.swift:swift-attested-key"
 ```
 
 `getAttestedKey` is asynchronous because retrieving a protected key can display Face ID or another system authentication
@@ -99,21 +80,31 @@ key never leaves the secure enclave.
 Creating another key under an existing alias fails, so key lifecycle and alias selection
 remain the application's responsibility.
 
+### Properties Returned by the Back-End
+
+If your back-end returns additional values with its response, they arrive in `info`, for accepted and rejected
+attestations alike. Values are `Primitive`s and keep the type the back-end gave them:
+
+```swift
+--8<-- "DocsExamples.swift:swift-info"
+```
+
+See [Data Model and Wire Format](datamodel.md#info) for the back-end's side, and for the challenge version this requires.
+
+### Post-Quantum Keys
+
+Your app needs no changes to attest ML-DSA keys: the challenge decides which kind of key the client creates. The keys live
+in the Secure Enclave and require iOS 26. [Requesting Post-Quantum (ML-DSA) Keys](supreme.md#requesting-post-quantum-ml-dsa-keys)
+explains what to configure on the back-end. `getAttestedKey` cannot return an ML-DSA key, because `SecKey` does not
+support them.
+
 ### Networking and Certificate Pinning
 
 The client permits cellular access by default. It can be disabled, and HTTPS certificate pins can be supplied in Ktor's
 `sha256/<base64>` format:
 
 ```swift
-let client = IosAttestationClient(
-    allowCellularAccess: false,
-    pins: [
-        PinnedCertificate(
-            domain: "verifier.example",
-            fingerprints: ["sha256/BASE64_SHA256_CERTIFICATE_FINGERPRINT"]
-        )
-    ]
-)
+--8<-- "DocsExamples.swift:swift-pinning"
 ```
 
 !!! warning "Trust the challenge endpoint"
@@ -127,22 +118,7 @@ that expects an `additionalAttributes` callback. The callback receives the
 requested name, primitive type, and whether the value is required:
 
 ```swift
-let result = try await client.performAttestation(
-    alias: alias,
-    challengeEndpoint: verifierURL,
-    additionalAttributes: { requests in
-        requests.map { request -> AttestedAttributeValue? in
-            switch (request.name, request.type) {
-            case ("employeeId", .string):
-                .string(currentUser.employeeId)
-            case ("managedDevice", .boolean):
-                .boolean(true)
-            default:
-                nil
-            }
-        }
-    }
-)
+--8<-- "DocsExamples.swift:swift-attributes"
 ```
 
 Return exactly one value per request and preserve their order. Use `nil` only to omit an optional attribute; a missing

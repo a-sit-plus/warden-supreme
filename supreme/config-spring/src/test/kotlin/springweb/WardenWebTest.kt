@@ -1,7 +1,9 @@
 package at.asitplus.attestation.springweb
 
+import at.asitplus.attestation.IosAttestationConfiguration
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.AttestationResponse
+import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.attestation.supreme.WardenDefaults
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.shouldBe
@@ -35,6 +37,13 @@ object WardenWebFixtures {
         proofOID = WardenDefaults.OIDs.ATTESTATION_PROOF,
         genericDeviceNameOID = WardenDefaults.OIDs.DEVICE_NAME,
         keyConstraints = WardenDefaults.KeyConstraints.mlDsa65Signer,
+    )
+
+    @JvmStatic
+    val configuration = SupremeConfiguration(
+        ios = IosAttestationConfiguration(
+            IosAttestationConfiguration.AppData("9CYHJNG644", "at.asitplus.attestation-client")
+        )
     )
 
     @JvmStatic
@@ -77,7 +86,10 @@ val WardenWebTest by matrixSuite {
 
             val challengeJson = WardenWebFixtures.challenge.toJsonString()
             get("/challenge").shouldBeWireJson(challengeJson)
-            get("/challenge-async").shouldBeWireJson(challengeJson)
+            get("/challenge-async").let {
+                // freshly issued, so it can only be compared with its own re-encoding
+                it.shouldBeWireJson(AttestationChallenge.fromJsonString(it.body()).toJsonString())
+            }
             AttestationChallenge.fromJsonString(get("/challenge").body()) shouldBe WardenWebFixtures.challenge
 
             get("/failure").shouldBeWireJson(WardenWebFixtures.failure.toJsonString())

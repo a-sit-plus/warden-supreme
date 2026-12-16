@@ -32,7 +32,7 @@ val result = verifier.verifyAttestation(
                       PreAttestationError.ClientDataValidation.Reason.REQUESTED_ATTRIBUTES_EXTRACTION -> TODO()
                       PreAttestationError.ClientDataValidation.Reason.REQUESTED_ATTRIBUTES_MISMATCH -> TODO()
                   }
-         /*(3)!*/is PreAttestationError.OperationalError                -> TODO()
+         /*(5)!*/is PreAttestationError.OperationalError                -> TODO()
         }
     }
 ) { TODO("Refer to minimum example for certificate issuance") }

@@ -107,14 +107,14 @@ to customise the error message/error code conveyed to the client.
 --8<-- "Readme-Backend-preerrorhandling.kt:pre-attestation-error-handling"
 ```
 
-1. The attestation statement could not be extracted from the received transport. New code receives
-   `AugmentedAttestationStatementExtraction`, which contains `AttestationProof`; the CSR-only class is retained for
-   the deprecated verifier overload.
+1. The attestation statement could not be extracted from the received transport, which is available as an
+   `AttestationProof`.
 2. The nonce/challenge could not be extracted from the received TBS CSR.
-3. Challenge verification or an operational pre-attestation step failed.
+3. The challenge is unknown, expired, or was already used.
 4. `ClientDataValidation` exposes a precise `reason`, the received transport, the validated challenge, and the underlying
    throwable. Reasons cover authentication-mode mismatch, duplicate attribute/extension OIDs, malformed extension
    requests, non-canonical attribute order, hash binding, public-key mismatch, and requested-attribute extraction/matching.
+5. An operational step failed on the back-end, through no fault of the client.
 
 The callback's non-null return value becomes the client-facing explanation. Exceptions thrown by this observation callback
 are ignored and the verifier uses its safe fallback explanation.
