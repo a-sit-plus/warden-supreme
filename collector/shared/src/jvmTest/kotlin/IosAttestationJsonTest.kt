@@ -96,4 +96,28 @@ class IosAttestationJsonTest {
         assertFailsWith<IllegalArgumentException> { AppAttestObject.parse(sample.attestation.copyOf(100)) }
         assertFailsWith<IllegalArgumentException> { AppAttestReceipt.parse(byteArrayOf(0x30, 0x80.toByte(), 0x00)) }
     }
+
+    /** Declared lengths are attacker-controlled: they must be checked against the input before anything is allocated or read. */
+    @Test
+    fun bogusCborLengthsAreRejected() {
+        listOf(
+            "9a10000000", // array of 2^28 elements, none present
+            "9b0000000100000000", // array of 2^32 elements: 0 when truncated to Int
+            "9bffffffffffffffff", // array length is negative as a Long
+            "ba10000000", // map of 2^28 entries, none present
+            "bb0000000100000000", // map of 2^32 entries: 0 when truncated to Int
+            "a15b7fffffffffffffff", // byte string whose end overflows a Long
+            "825b7fffffffffffffff00", // the same, with the reader moving backwards
+        ).forEach {
+            val failure = assertFailsWith<IllegalArgumentException>(it) { AppAttestObject.parse(it.hexToByteArray()) }
+            assertEquals("truncated", failure.message, it)
+        }
+    }
+
+    @Test
+    fun deeplyNestedReceiptsAreRejected() {
+        val indefinite = "3080".repeat(20_000).hexToByteArray()
+        val failure = assertFailsWith<IllegalArgumentException> { AppAttestReceipt.parse(indefinite) }
+        assertEquals("BER nesting too deep", failure.message)
+    }
 }

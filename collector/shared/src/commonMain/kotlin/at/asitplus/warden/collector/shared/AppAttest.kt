@@ -144,22 +144,30 @@ private class BerElement(val tag: Int, val content: ByteArray, val children: Lis
     /** The octets of an OCTET STRING, concatenating the segments of a constructed one. */
     fun octets(): ByteArray = when (tag) {
         0x04 -> content
-        0x24 -> children.fold(byteArrayOf()) { acc, it -> acc + it.octets() }
+        0x24 -> children.map { it.octets() }.let { segments ->
+            ByteArray(segments.sumOf { it.size }).also { joined ->
+                segments.fold(0) { offset, segment -> segment.copyInto(joined, offset); offset + segment.size }
+            }
+        }
         else -> throw IllegalArgumentException("expected OCTET STRING, got ${tag.toHexString()}")
     }
 
     companion object {
+        /** Receipts nest about ten levels deep. Every level copies its content, so the depth must be bounded. */
+        private const val MAX_DEPTH = 32
+
         fun parse(der: ByteArray): BerElement = Reader(der).run {
             read().also { require(position == der.size) { "trailing bytes" } }
         }
     }
 
-    private class Reader(val bytes: ByteArray) {
+    private class Reader(val bytes: ByteArray, val depth: Int = 0) {
         var position = 0
 
         private fun byte(): Int = (bytes.getOrNull(position++) ?: throw IllegalArgumentException("truncated")).toInt() and 0xff
 
-        fun read(): BerElement {
+        fun read(depth: Int = this.depth): BerElement {
+            require(depth < MAX_DEPTH) { "BER nesting too deep" }
             val tag = byte()
             require(tag and 0x1f != 0x1f) { "multi-byte tags are not supported" }
             val first = byte()
@@ -168,7 +176,7 @@ private class BerElement(val tag: Int, val content: ByteArray, val children: Lis
                 require(constructed) { "indefinite length on a primitive element" }
                 val children = mutableListOf<BerElement>()
                 while (!(bytes.getOrNull(position) == 0.toByte() && bytes.getOrNull(position + 1) == 0.toByte())) {
-                    children += read()
+                    children += read(depth + 1)
                 }
                 position += 2
                 return BerElement(tag, byteArrayOf(), children)
@@ -181,7 +189,7 @@ private class BerElement(val tag: Int, val content: ByteArray, val children: Lis
             val end = position + length
             require(end <= bytes.size) { "truncated" }
             val content = bytes.sliceArray(position until end)
-            val children = if (constructed) Reader(content).run {
+            val children = if (constructed) Reader(content, depth + 1).run {
                 buildList { while (position < content.size) add(read()) }
             } else emptyList()
             position = end
@@ -193,6 +201,8 @@ private class BerElement(val tag: Int, val content: ByteArray, val children: Lis
 /**
  * A definite-length CBOR decoder to plain Kotlin values: unsigned and negative integers as [Long], byte strings as
  * [ByteArray], text strings as [String], arrays as [List], maps as [Map], `true`/`false`/`null`. Tags are skipped.
+ *
+ * Declared lengths are untrusted: each is checked against the remaining input before anything is allocated for it.
  */
 private class CborReader(private val bytes: ByteArray) {
     private var position = 0
@@ -208,9 +218,16 @@ private class CborReader(private val bytes: ByteArray) {
         else -> throw IllegalArgumentException("unsupported CBOR length $info")
     }
 
-    private fun take(length: Long): ByteArray {
-        require(length >= 0 && position + length <= bytes.size) { "truncated" }
-        return bytes.sliceArray(position until (position + length).toInt()).also { position += length.toInt() }
+    /** Reads the number of entries that follow, each of which takes at least [minEntryBytes] of the remaining input. */
+    private fun count(info: Int, minEntryBytes: Int): Int {
+        val count = argument(info)
+        require(count in 0..(bytes.size - position) / minEntryBytes) { "truncated" }
+        return count.toInt()
+    }
+
+    private fun take(info: Int): ByteArray {
+        val length = count(info, minEntryBytes = 1)
+        return bytes.sliceArray(position until position + length).also { position += length }
     }
 
     fun readItem(depth: Int = 0): Any? {
@@ -220,10 +237,10 @@ private class CborReader(private val bytes: ByteArray) {
         return when (initial shr 5) {
             0 -> argument(info)
             1 -> -1 - argument(info)
-            2 -> take(argument(info))
-            3 -> take(argument(info)).decodeToString()
-            4 -> List(argument(info).toInt()) { readItem(depth + 1) }
-            5 -> buildMap { repeat(argument(info).toInt()) { put(readItem(depth + 1), readItem(depth + 1)) } }
+            2 -> take(info)
+            3 -> take(info).decodeToString()
+            4 -> List(count(info, minEntryBytes = 1)) { readItem(depth + 1) }
+            5 -> buildMap { repeat(count(info, minEntryBytes = 2)) { put(readItem(depth + 1), readItem(depth + 1)) } }
             6 -> { argument(info); readItem(depth + 1) }
             else -> when (info) {
                 20 -> false
