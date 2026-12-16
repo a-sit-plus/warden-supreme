@@ -49,25 +49,6 @@ internal actual fun ValidatedAttestation.describe(iosVersion: ParsedVersions): S
     "Verified(${certificate.publicKey.algorithm} public key: ${certificate.publicKey.encoded.encodeBase64()}, " +
             "iOS version: (semVer=${iosVersion.first}, buildNumber=[${iosVersion.second}]), app: ${receipt.payload.appId}"
 
-/** Maps the App Attest library's assertion errors to Warden's. */
-operator fun AttestationException.Content.iOS.Companion.invoke(cause: AssertionException) = AttestationException.Content.iOS(
-    cause.message,
-    cause = IosAttestationException(
-        cause.message,
-        cause,
-        reason = when (cause) {
-            is AssertionException.InvalidAuthenticatorData -> when (cause.message) {
-                "Assertion counter is not greater than the counter saved counter" -> IosAttestationException.Reason.SIG_CTR
-                "App ID hash does not match RP ID hash" -> IosAttestationException.Reason.IDENTIFIER
-                else -> IosAttestationException.Reason.APP_UNEXPECTED
-            }
-
-            is AssertionException.InvalidChallenge -> IosAttestationException.Reason.CHALLENGE
-            is AssertionException.InvalidSignature -> IosAttestationException.Reason.APP_UNEXPECTED
-        }
-    )
-)
-
 private class JvmIosAttestationVerifier(private val iosSetup: IosSetup?) : IosAttestationVerifier {
 
     private fun findMatchingConfiguration(validatedAttestation: ValidatedAttestation) =

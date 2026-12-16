@@ -12,17 +12,16 @@ import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import kotlin.jvm.JvmInline
-import kotlin.jvm.JvmName
 import kotlin.time.ExperimentalTime
 import at.asitplus.attestation.AttestationException as AttException
 
 /**
  * Verifies app and key attestations of Android and iOS clients. [Makoto] is the functional implementation.
  *
- * Blocking variants and those using JCA types are available on the JVM only. Kotlin callers import them as extensions. Java callers
- * use the methods named `verifyKeyAttestation`; those on [android] are static methods of `MakotoKt`.
+ * Blocking variants and those using JCA types are available on the JVM only. Java callers use the blocking methods, which are named
+ * `verifyKeyAttestation`, and `verifyKeyAttestationBlocking` on [android].
  */
-abstract class AttestationService: AutoCloseable {
+abstract class AttestationService : AttestationServiceJavaApi(), AutoCloseable {
 
 
     internal abstract suspend fun verifyAttestation(
@@ -39,26 +38,6 @@ abstract class AttestationService: AutoCloseable {
      * On the JVM, there is also a blocking variant, and deprecated variants that return a JCA public key.
      */
     abstract suspend fun verifyKeyAttestation(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<SignumPublicKey>
-
-    /** Blocking variant for Java callers. */
-    @JvmName("verifyKeyAttestation")
-    internal fun verifyKeyAttestationForJava(attestationProof: Attestation, challenge: ByteArray): KeyAttestation<SignumPublicKey> =
-        verifyForJava(attestationProof, challenge)
-
-    /** Blocking JCA variant for Java callers. JCA types are second-class, so this takes the challenge first. */
-    @Deprecated("JCA types are second-class. Use verifyKeyAttestation(proof, challenge) for a Signum public key.")
-    @JvmName("verifyKeyAttestation")
-    internal fun verifyKeyAttestationForJava(challenge: ByteArray, proof: Attestation): KeyAttestation<JavaPublicKey> =
-        verifyJcaForJava(proof, challenge)
-
-    /** Blocking variant for Java callers that verifies the legacy attestation format. */
-    @Deprecated("The legacy attestation format is not future-proof. Use verifyKeyAttestation(proof, challenge).")
-    @JvmName("verifyKeyAttestation")
-    internal fun <T : JavaPublicKey> verifyKeyAttestationForJava(
-        attestationProof: List<ByteArray>,
-        expectedChallenge: ByteArray,
-        keyToBeAttested: T,
-    ): KeyAttestation<T> = verifyLegacyForJava(attestationProof, expectedChallenge, keyToBeAttested)
 
     /**
      * Groups iOS-specific API to reduce toplevel clutter.
@@ -176,7 +155,7 @@ abstract class AttestationService: AutoCloseable {
      */
     abstract val android: Android
 
-    interface Android {
+    interface Android : AndroidAttestationServiceJavaApi {
         /**
          * Verifies the Android attestation certificate chain [certificates] (leaf first) against [expectedChallenge].
          * On success, [KeyAttestation.attestedPublicKey] holds the leaf's Signum public key.

@@ -90,7 +90,7 @@ requires both policies, while the platform-specific constructors configure only 
 The most useful synchronous Java methods are:
 
 * `verifyKeyAttestation(Attestation, byte[])` for the unified key-attestation representation
-* `MakotoKt.verifyKeyAttestationBlocking(makoto.getAndroid(), List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
+* `getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
 * `getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
 * `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
@@ -98,16 +98,16 @@ The most useful synchronous Java methods are:
 The two key-attestation methods return a `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`:
 on success, `getAttestedPublicKey()` holds the attested Signum public key, and `getDetails()` holds the `AttestationResult`.
 On failure, the key is `null` and `getDetails()` is an `AttestationResult.Error`. The iOS methods return an `AttestationResult`.
-`AttestationResultJca.toJcaKeyAttestation(keyAttestation)` converts a Signum key attestation into the legacy
+`keyAttestation.toJcaKeyAttestation()` converts a Signum key attestation into the legacy
 `KeyAttestation<java.security.PublicKey>`.
 
 Signum types are first-class, JCA types are second-class. The deprecated JCA variants therefore take the challenge
 **first**: `verifyKeyAttestation(byte[], Attestation)` and
-`MakotoKt.verifyKeyAttestationBlocking(makoto.getAndroid(), byte[], List<X509Certificate>)` return a JCA public key.
+`getAndroid().verifyKeyAttestationBlocking(byte[], List<X509Certificate>)` return a JCA public key. On `getAndroid()`, the parameter
+order of 1.2 works as well: `verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`.
 Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
-`AttestationResultJca.getJcaAttestationCertificateChain(result)` / `getJcaLeafCertificate(result)`,
+`AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
 `TrustedRoot#getJcaPublicKey()`, `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
-Those of _makoto_ are JVM-only extensions: Java calls them as static methods of the `…Jca` class, passing the receiver first.
 Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.
 

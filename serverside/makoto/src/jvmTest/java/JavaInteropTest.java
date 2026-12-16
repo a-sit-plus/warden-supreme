@@ -1,10 +1,8 @@
 import at.asitplus.attestation.AttestationResult;
-import at.asitplus.attestation.AttestationResultJca;
 import at.asitplus.attestation.AttestationService;
 import at.asitplus.attestation.IosAttestationConfiguration;
 import at.asitplus.attestation.KeyAttestation;
 import at.asitplus.attestation.Makoto;
-import at.asitplus.attestation.MakotoKt;
 import at.asitplus.attestation.WardenDebugAttestationStatement;
 import at.asitplus.attestation.android.AndroidAttestationConfiguration;
 import at.asitplus.attestation.android.PatchLevel;
@@ -133,14 +131,13 @@ public class JavaInteropTest {
         Assertions.assertEquals(((AttestationResult.Error) signum.getDetails()).getExplanation(),
                 ((AttestationResult.Error) jca.getDetails()).getExplanation());
 
-        // functions of the Android interface are static methods
-        KeyAttestation<PublicKey> androidSignum = MakotoKt.verifyKeyAttestationBlocking(
-                service.getAndroid(), Collections.<Certificate>emptyList(), challenge);
-        KeyAttestation<java.security.PublicKey> androidJca = MakotoKt.verifyKeyAttestationBlocking(
-                service.getAndroid(), challenge, Collections.<X509Certificate>emptyList());
+        KeyAttestation<PublicKey> androidSignum = service.getAndroid().verifyKeyAttestationBlocking(
+                Collections.<Certificate>emptyList(), challenge);
+        KeyAttestation<java.security.PublicKey> androidJca = service.getAndroid().verifyKeyAttestationBlocking(
+                challenge, Collections.<X509Certificate>emptyList());
         Assertions.assertFalse(androidSignum.isSuccess());
         Assertions.assertFalse(androidJca.isSuccess());
-        Assertions.assertNull(AttestationResultJca.toJcaKeyAttestation(androidSignum).getAttestedPublicKey());
+        Assertions.assertNull(androidSignum.toJcaKeyAttestation().getAttestedPublicKey());
     }
 
     /** The java.time constructors and the JCA-typed debug method exist for Java only, so nothing else notices if they go missing. */
