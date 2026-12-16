@@ -25,7 +25,8 @@ The client and the configuration format need the least work. If you use the inte
 | `at.asitplus.warden:config-hoplite`, `at.asitplus.warden:config-spring` | The coordinates and the way you load configurations are unchanged. |
 
 The [changelog](CHANGELOG.md) lists every change. This guide explains the ones you will run into. Still on WARDEN or
-WARDEN-roboto? Start with [Migration from WARDEN](integration/migration.md).
+WARDEN-roboto? Start with [Migration from WARDEN](integration/migration.md). The old code in this guide is that of 1.2. If your
+Java back-end is still on 1.0, also read [Coming From 1.0](#coming-from-10).
 
 ### Reading This Guide
 
@@ -331,6 +332,22 @@ Parsed iOS versions are of type `io.github.z4kn4fein.semver.Version` instead of 
        failed verification**.
     2. On a chain, `androidAttestationExtension` already picks the certificate closest to the root.
 
+Calls that pass JCA certificates still compile on the JVM, and verification still returns JCA certificates. They are deprecated
+though, as are the JCA helpers for remote key provisioning:
+
+| JCA in 1.2 | 2.0 | Status of the old code |
+| --- | --- | --- |
+| `roboto.verify(List<X509Certificate>, …)` | `roboto.verify(CertificateChain, …)` | Deprecated |
+| `roboto.verifyBlocking(List<X509Certificate>, …)` | `roboto.verifyBlocking(CertificateChain, …)` | Deprecated |
+| `roboto.collectDebugInfo(List<X509Certificate>, …)` | `roboto.collectDebugInfo(CertificateChain, …)` | Deprecated |
+| `roboto.collectDebugInfoBlocking(List<X509Certificate>, …)` | `roboto.collectDebugInfoBlocking(CertificateChain, …)` | Deprecated |
+| `List<X509Certificate>.getRkpData()` | `CertificateChain.getRkpCborMap()`, or `CertificateChain.getRkpData()` for typed data | Deprecated |
+| `List<X509Certificate>.isRemoteKeyProvisioned()`, `getNumberOfRemotelyProvisionedCertificates()` | The same functions on a `CertificateChain` | Deprecated |
+
+A `CertificateChain` is a list of *Signum* certificates. `toKmpCertificate()` converts each JCA certificate. The statuses are those
+of Kotlin code. In Java, `roboto.verifyBlocking(…)` and `roboto.collectDebugInfoBlocking(…)` take JCA certificates and are not
+deprecated, see [Java](#java).
+
 ### Multiplatform
 
 The Supreme parser, certificate chain validation, the configuration model and revocation lists moved to common code. So
@@ -379,6 +396,19 @@ exist, but are deprecated, and a future release will hide them:
 
 `makoto.collectDebugInfo(…)` and the methods of `makoto.getIos()` keep their names, because they do not suspend in Kotlin either.
 
+Code completion offers more than you need. `roboto.verifyAttestation(…)` and every other method with a `Continuation` parameter is a
+suspending Kotlin function. `RobotoKt` holds the blocking functions for Kotlin callers. Among them are
+`verifyAttestationBlocking(…)` and `collectAttestationDebugInfoBlocking(…)`, as the JVM calls the variants taking *Signum*
+certificates. From Java, call the methods of `roboto` instead.
+
+!!! note "IntelliJ IDEA flags methods that exist for Java only, but they compile"
+    These methods and constructors are `internal` in Kotlin, which hides them from Kotlin callers. The Java compiler ignores that,
+    but IntelliJ IDEA reports the use of a Kotlin-internal declaration. They are part of the supported API nonetheless.
+
+    You will see this for `roboto.verifyBlocking(…)`, `roboto.collectDebugInfoBlocking(…)`, all of `JavaAttestationVerifier`, and
+    constructors taking JCA or `java.time` types. Put `@SuppressWarnings("KotlinInternalInJava")` on the class that calls them, or
+    disable this inspection for your project.
+
 `JavaAttestationVerifier` needs little work. It returns a `CompletableFuture` instead of blocking, so its methods keep their
 names. Only two types in its `Callbacks` changed: `onAttestationSuccess` receives a *Signum* `PublicKey`, and `certificateIssuer`
 returns a list of *Signum*'s `Certificate`. Call its new `shutdown()` when your service stops.
@@ -424,6 +454,26 @@ The conversions are static methods of *Signum*'s `JcaExtensionsKt`:
 
     1. The result holds a *Signum* key. `toJcaKeyAttestation` converts it.
     2. Getters of JCA types carry the prefix `jca`. `getAttestationCertificateChain()` returns *Signum* certificates.
+
+### Coming From 1.0
+
+1.1 removed what 1.0 had deprecated, so a back-end on 1.0 misses a few more names. *Makoto*'s methods for verifying key
+attestations are the same in 1.0 and 1.2. The largest change is the one to `roboto.verifyAttestation(…)`.
+
+!!! danger "`verifyBlocking` does not throw if the verification fails"
+    `roboto.verifyAttestation(…)` threw an exception. `roboto.verifyBlocking(…)` returns a `KmmResult` instead. It still declares the
+    same exceptions, so an existing `catch` block compiles but is never reached. **If you ignore the result, you accept every
+    attestation.** Check `isSuccess()` and `exceptionOrNull()`, or call `getOrThrow()`.
+
+| 1.0 | 2.0 |
+| --- | --- |
+| `roboto.verifyAttestation(certificates, date, challenge)` returning a `ParsedAttestationRecord` | `roboto.verifyBlocking(certificates, date.toInstant(), challenge)` returning the certificates. To read the attestation, convert them to *Signum* certificates and pass the list to `AttestationExtensionKt.getAndroidAttestationExtension(…)`. |
+| `RobotoKt.verifyBlocking(roboto, …)`, `RobotoKt.collectDebugInfoBlocking(roboto, …)` with a `kotlin.time.Instant` | `roboto.verifyBlocking(…)`, `roboto.collectDebugInfoBlocking(…)` with a `java.time.Instant`. The old calls compile, but are deprecated. |
+| `HardwareAttestationVerifier.INSTANCE.invoke(configuration)`, `SoftwareAttestationVerifier.INSTANCE.invoke(configuration)` | `new Roboto(configuration)`. The configuration enables hardware and software attestation. |
+| `AndroidAttestationConfigurationKt.getDEFAULT_HARDWARE_TRUST_ANCHORS()` | `AndroidAttestationConfigurationKt.getGOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS()`, a set of `TrustedRoot` |
+| `SoftwareAttestationVerifier.GOOGLE_SOFTWARE_EC_ROOT`, `GOOGLE_SOFTWARE_RSA_ROOT` | `AndroidAttestationConfigurationKt.getGOOGLE_SOFTWARE_TRUST_ANCHORS_UNTIL_A12()`, a set of `TrustedRoot` |
+| `AttestationValueException.Reason.Companion.getTIME()` | `AttestationValueException.Reason.STATEMENT_TIME` |
+| `makoto.getIos().verifyAssertion(…, challenge, counter)` taking an attestation object | `makoto.getIos().verifyCombined(…, challenge)`. The counter was ignored. |
 
 ### Where Everything Went
 
