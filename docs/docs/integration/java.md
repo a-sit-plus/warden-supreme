@@ -16,7 +16,7 @@ For a new integration, use `JavaAttestationVerifier`. It wraps the Kotlin-first 
 * regular methods instead of suspending functions
 * an ordinary `Callbacks` interface instead of Kotlin receiver lambdas and `FunctionN` types
 * `CompletableFuture` results for challenge issuance and attestation verification
-* `shutdown()`, which closes the HTTP clients that load revocation lists. Call it when the service stops, once all futures
+* `close()`, which closes the HTTP clients that load revocation lists. Call it when the service stops, once all futures
   have completed
 
 The following complete example is compiled as part of the JVM test suite:

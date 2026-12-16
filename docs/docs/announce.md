@@ -76,7 +76,7 @@ demands more than this client can do is rejected when your service starts.
 ### Everything Else
 
 * Responses can carry additional values in `info`, such as a device ID. Swift clients read them as well.
-* `shutdown()` closes the HTTP clients that load revocation lists.
+* Verifiers are `AutoCloseable`. `close()` closes the HTTP clients that load revocation lists.
 * Trusted roots for individual Android apps can differ for hardware and software attestation.
 * The security level of an Android certificate chain has to match the security level in the attestation.
 * The [Attestation Generator](generator.md) can attest keys you already hold.

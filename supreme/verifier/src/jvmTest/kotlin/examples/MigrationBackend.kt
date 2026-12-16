@@ -85,7 +85,7 @@ private object Backend {
 
     // --8<-- [start:migration-shutdown]
     fun Application.shutDownWith(verifier: AttestationVerifier) {
-        monitor.subscribe(ApplicationStopped) { verifier.shutdown() }
+        monitor.subscribe(ApplicationStopped) { verifier.close() }
     }
     // --8<-- [end:migration-shutdown]
 
