@@ -87,6 +87,8 @@
       rejected at construction; contradicting per-call `issueChallenge` overrides throw
     * `AttestationResponse.info` is only safe for clients that accept version 4 challenges (1.3.x and newer), since older
       clients decode responses strictly. This is documented, not enforced
+* Client: the lambda supplying requested attributes is optional in `performAttestationFlow` and `createAttestationProof`.
+  The default supplies none, and fails before creating a key if the challenge requests any
 * Clients now ignore unknown JSON keys in challenges and responses, so fields added later no longer break them
 * Format-independent wire JSON for challenges and responses, so integrators no longer have to install or remember a
   specific `Json` configuration:

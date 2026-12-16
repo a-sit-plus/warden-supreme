@@ -6,15 +6,11 @@ import at.asitplus.attestation.WardenDebugAttestationStatement
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.android.parseHex
 import at.asitplus.attestation.fromYamlFile
-import at.asitplus.attestation.supreme.AttestationResponse
-import at.asitplus.attestation.supreme.AttestationVerifier
-import at.asitplus.attestation.supreme.SupremeConfiguration
-import at.asitplus.attestation.supreme.WardenDefaults
-import at.asitplus.attestation.supreme.attestationStatementForOid
-import at.asitplus.attestation.supreme.decodeAttestationProof
-import at.asitplus.attestation.supreme.deviceNameForOid
-import at.asitplus.attestation.supreme.respondAttestation
-import at.asitplus.attestation.supreme.tbsCsr
+import at.asitplus.attestation.supreme.*
+import at.asitplus.awesn1.Asn1Integer
+import at.asitplus.awesn1.Asn1String
+import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
+import at.asitplus.awesn1.toBigInteger
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.*
@@ -33,6 +29,7 @@ import at.asitplus.warden.collector.shared.CollectorProfile
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.http.content.*
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -90,6 +87,7 @@ private object DebugStatementsSerializer : SerializationStrategy<Sequence<File>>
  * leeway absorbs normal client/server clock skew.
  */
 private fun Application.loadConfiguration(): SupremeConfiguration {
+    install(ContentNegotiation) { json }
     val configuredPath = environment.config.propertyOrNull("collector.supremeConfig")?.getString()
     return if (configuredPath != null) SupremeConfiguration.fromYamlFile(configuredPath)
     else SupremeConfiguration.fromYamlString(

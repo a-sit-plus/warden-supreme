@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":collector-shared"))
     implementation(project(":supreme-verifier"))
     implementation(datetime())
+    implementation(ktor("server-content-negotiation"))
 
     implementation(ktor("server-core"))
     implementation(ktor("server-cio"))

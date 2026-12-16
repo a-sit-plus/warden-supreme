@@ -41,7 +41,7 @@ import kotlin.random.Random
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-private val json = Json { ignoreUnknownKeys = true }
+internal val json = Json { ignoreUnknownKeys = true }
 private val prettyJson = Json { prettyPrint = true }
 private val logger = LoggerFactory.getLogger(CollectorStore::class.java)
 
