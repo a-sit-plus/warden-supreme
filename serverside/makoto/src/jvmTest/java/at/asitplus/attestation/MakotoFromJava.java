@@ -1,5 +1,7 @@
 package at.asitplus.attestation;
 
+import at.asitplus.signum.indispensable.Attestation;
+
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.List;
@@ -17,10 +19,20 @@ public class MakotoFromJava {
     }
 
     public static KeyAttestation<PublicKey> verifyLegacyProof(Makoto makoto, List<byte[]> proof, byte[] challenge, PublicKey key) {
-        KeyAttestation<PublicKey> result = makoto.verifyKeyAttestation(proof, challenge, key);
-        if (makoto.verifyKeyAttestation(proof, challenge, key.getEncoded()).isSuccess() != result.isSuccess())
+        KeyAttestation<PublicKey> result = makoto.verifyKeyAttestationBlocking(proof, challenge, key);
+        if (makoto.verifyKeyAttestationBlocking(proof, challenge, key.getEncoded()).isSuccess() != result.isSuccess())
             throw new AssertionError("the encoded key makes a difference");
+        // deprecated name from 1.2, blocks as well
+        if (makoto.verifyKeyAttestation(proof, challenge, key).isSuccess() != result.isSuccess())
+            throw new AssertionError("the former name makes a difference");
         return result;
+    }
+
+    /** The second one has the deprecated name from 1.2. Its result holds a Signum key now. */
+    public static List<KeyAttestation<at.asitplus.signum.indispensable.PublicKey>> verify(
+            Makoto makoto, Attestation proof, byte[] challenge
+    ) {
+        return List.of(makoto.verifyKeyAttestationBlocking(proof, challenge), makoto.verifyKeyAttestation(proof, challenge));
     }
 
     public static WardenDebugAttestationStatement debugInfo(Makoto makoto, List<byte[]> proof, byte[] challenge, PublicKey key) {

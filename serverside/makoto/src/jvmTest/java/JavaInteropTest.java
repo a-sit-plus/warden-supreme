@@ -110,7 +110,7 @@ public class JavaInteropTest {
                 ).build(),
                 Duration.ZERO);
 
-        KeyAttestation<ECPublicKey> keyAttestationResult = service.verifyKeyAttestation(Collections.emptyList(),
+        KeyAttestation<ECPublicKey> keyAttestationResult = service.verifyKeyAttestationBlocking(Collections.emptyList(),
                 new byte[]{0, 2, 3, 2, 2}, (ECPublicKey) KeyPairGenerator.getInstance("EC").
                         generateKeyPair().getPublic());
 
@@ -122,11 +122,11 @@ public class JavaInteropTest {
         byte[] challenge = new byte[]{0, 2, 3, 2, 2};
         // a typed proof needs at least one certificate; this one does not parse
         AndroidKeystoreAttestation malformedProof = new AndroidKeystoreAttestation(Collections.singletonList(new byte[]{1}));
-        KeyAttestation<PublicKey> signum = service.verifyKeyAttestation(malformedProof, challenge);
+        KeyAttestation<PublicKey> signum = service.verifyKeyAttestationBlocking(malformedProof, challenge);
         Assertions.assertFalse(signum.isSuccess());
         Assertions.assertTrue(signum.getDetails() instanceof AttestationResult.Error);
 
-        KeyAttestation<java.security.PublicKey> jca = service.verifyKeyAttestation(challenge, malformedProof);
+        KeyAttestation<java.security.PublicKey> jca = service.verifyKeyAttestationBlocking(challenge, malformedProof);
         Assertions.assertFalse(jca.isSuccess());
         Assertions.assertEquals(((AttestationResult.Error) signum.getDetails()).getExplanation(),
                 ((AttestationResult.Error) jca.getDetails()).getExplanation());
@@ -193,8 +193,8 @@ public class JavaInteropTest {
             checker.verifyBlocking(certificateChain, new Date().toInstant(), challenge);
 
             //chose either
-            checker.collectDebugInfo(new LinkedList<X509Certificate>(), new byte[0], Instant.now());
-            checker.collectDebugInfo(new LinkedList<X509Certificate>(), new byte[0], new Date());
+            checker.collectDebugInfoBlocking(new LinkedList<X509Certificate>(), new byte[0], Instant.now());
+            checker.collectDebugInfoBlocking(new LinkedList<X509Certificate>(), new byte[0]);
             //all good
         } catch (AttestationValueException | CertificateInvalidException | RevocationException e) {
             //untrusted device/app

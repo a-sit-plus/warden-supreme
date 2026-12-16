@@ -45,6 +45,7 @@ val MakotoJavaTypesTest by matrixSuite {
         makoto.verifyKeyAttestationBlocking(typedProof, challenge).attestedPublicKey shouldBe signum.first().publicKey
         makoto.verifyKeyAttestationBlocking(challenge, typedProof).attestedPublicKey?.encoded shouldBe key.encoded
         makoto.verifyKeyAttestation(challenge, typedProof).attestedPublicKey?.encoded shouldBe key.encoded
+        MakotoFromJava.verify(makoto, typedProof, challenge).map { it.attestedPublicKey } shouldBe List(2) { signum.first().publicKey }
     }
 
     "legacy proofs" {

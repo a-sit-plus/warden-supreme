@@ -18,8 +18,8 @@ import at.asitplus.attestation.AttestationException as AttException
 /**
  * Verifies app and key attestations of Android and iOS clients. [Makoto] is the functional implementation.
  *
- * Blocking variants and those using JCA types are available on the JVM only. Java callers use the blocking methods, which are named
- * `verifyKeyAttestation`, and `verifyKeyAttestationBlocking` on [android].
+ * Blocking variants and those using JCA types are available on the JVM only. Java callers use the blocking ones, which are named
+ * `verifyKeyAttestationBlocking`.
  */
 abstract class AttestationService : AttestationServiceJavaApi(), AutoCloseable {
 

@@ -17,15 +17,17 @@ import java.security.cert.X509Certificate
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 
 /*
- * Everything here is for Kotlin and Java callers alike. Java has no coroutines, so for Java the blocking functions of
- * AttestationService are called `verifyKeyAttestation`.
+ * Everything public is for Kotlin and Java callers alike. `internal` functions with an explicit `@JvmName` are for Java callers only.
+ * Their Kotlin name is the Java name with the suffix `ForJava`.
+ *
+ * Java methods that block where Kotlin has a suspending function are called `…Blocking`, as in Kotlin. Older names without the suffix are
+ * deprecated. Roboto does the same.
  */
 
 actual sealed class AttestationServiceJavaApi actual constructor() {
     private val service get() = this as AttestationService
 
     /** Blocking variant of [AttestationService.verifyKeyAttestation]. */
-    @JvmName("verifyKeyAttestation")
     fun verifyKeyAttestationBlocking(
         attestationProof: Attestation,
         challenge: ByteArray,
@@ -45,7 +47,6 @@ actual sealed class AttestationServiceJavaApi actual constructor() {
         "JCA types are second-class. Use verifyKeyAttestationBlocking(proof, challenge) for a Signum public key.",
         ReplaceWith("verifyKeyAttestationBlocking(proof, challenge).toJcaKeyAttestation()"),
     )
-    @JvmName("verifyKeyAttestation")
     fun verifyKeyAttestationBlocking(challenge: ByteArray, proof: Attestation): KeyAttestation<PublicKey> =
         verifyKeyAttestationBlocking(proof, challenge).toJcaKeyAttestation()
 
@@ -96,7 +97,6 @@ actual sealed class AttestationServiceJavaApi actual constructor() {
                 "guesses the platform based on the number of elements in the attestation proof, etc. " +
                 "Construct a typed attestation proof and call verifyKeyAttestationBlocking(proof, challenge)."
     )
-    @JvmName("verifyKeyAttestation")
     fun <T : PublicKey> verifyKeyAttestationBlocking(
         attestationProof: List<ByteArray>,
         expectedChallenge: ByteArray,
@@ -123,12 +123,28 @@ actual sealed class AttestationServiceJavaApi actual constructor() {
                 "guesses the platform based on the number of elements in the attestation proof, etc. " +
                 "Construct a typed attestation proof and call verifyKeyAttestationBlocking(proof, challenge)."
     )
-    @JvmName("verifyKeyAttestation")
     fun verifyKeyAttestationBlocking(
         attestationProof: List<ByteArray>,
         challenge: ByteArray,
         encodedPublicKey: ByteArray
     ): KeyAttestation<PublicKey> = runBlocking { verifyKeyAttestation(attestationProof, challenge, encodedPublicKey) }
+
+    /** Former name of [verifyKeyAttestationBlocking] for Java callers. */
+    @Deprecated("This blocks. Use verifyKeyAttestationBlocking. This name will be hidden from Java in a future release.")
+    @JvmName("verifyKeyAttestation")
+    internal fun verifyKeyAttestationForJava(
+        attestationProof: Attestation,
+        challenge: ByteArray,
+    ): KeyAttestation<SignumPublicKey> = verifyKeyAttestationBlocking(attestationProof, challenge)
+
+    /** Former name of [verifyKeyAttestationBlocking] for Java callers, taking the legacy attestation format. */
+    @Deprecated("This blocks and uses the legacy attestation format. Use verifyKeyAttestationBlocking(proof, challenge). This name will be hidden from Java in a future release.")
+    @JvmName("verifyKeyAttestation")
+    internal fun <T : PublicKey> verifyKeyAttestationForJava(
+        attestationProof: List<ByteArray>,
+        expectedChallenge: ByteArray,
+        keyToBeAttested: T
+    ): KeyAttestation<T> = verifyKeyAttestationBlocking(attestationProof, expectedChallenge, keyToBeAttested)
 }
 
 actual sealed interface AndroidAttestationServiceJavaApi {
