@@ -650,35 +650,39 @@ class Makoto
         }.getOrElse {
             AttestationResult.Error(
                 "Android Attestation Error: " + (it.message ?: it::class.simpleName),
-                it as? AttestationException.Configuration
-                    ?: if ((it is CertificateInvalidException) && (it.reason == CertificateInvalidException.Reason.TIME)) AttestationException.Certificate.Time.Android(
-                        cause = it
-                    )
-                    else if (it is RevocationException) AttestationException.Certificate.Trust.Android(it.message, it)
-                    else if (it is CertificateInvalidException) AttestationException.Certificate.Trust.Android(cause = it)
-                    else if (it is CertificateException) AttestationException.Certificate.Trust.Android(
-                        cause = CertificateInvalidException(
-                            message = it.message ?: "",
-                            cause = it,
-                            reason = CertificateInvalidException.Reason.TRUST,
-                            certificateChain = certificates,
-                            invalidCertificate = null
-                        )
-                    ) else if (it is AttestationValueException) AttestationException.Content.Android(
-                        cause = it,
-                        message = it.message
-                    )
-                    else AttestationException.Content.Android(
-                        cause = AttestationValueException(
-                            message = it.message,
-                            cause = it,
-                            reason = AttestationValueException.Reason.APP_UNEXPECTED,
-                            expectedValue = "",
-                            actualValue = null
-                        )
-                    )
+                it.toAndroidAttestationException(certificates),
             )
         }
+    }
+
+    /** Maps the cause of a failed Android verification of [certificates] to the matching [AttestationException]. */
+    private fun Throwable.toAndroidAttestationException(certificates: CertificateChain): AttestationException = when (this) {
+        is AttestationException.Configuration -> this
+        is CertificateInvalidException ->
+            if (reason == CertificateInvalidException.Reason.TIME) AttestationException.Certificate.Time.Android(cause = this)
+            else AttestationException.Certificate.Trust.Android(cause = this)
+
+        is RevocationException -> AttestationException.Certificate.Trust.Android(message, this)
+        is CertificateException -> AttestationException.Certificate.Trust.Android(
+            cause = CertificateInvalidException(
+                message = message ?: "",
+                cause = this,
+                reason = CertificateInvalidException.Reason.TRUST,
+                certificateChain = certificates,
+                invalidCertificate = null
+            )
+        )
+
+        is AttestationValueException -> AttestationException.Content.Android(cause = this, message = message)
+        else -> AttestationException.Content.Android(
+            cause = AttestationValueException(
+                message = message,
+                cause = this,
+                reason = AttestationValueException.Reason.APP_UNEXPECTED,
+                expectedValue = "",
+                actualValue = null
+            )
+        )
     }
 
     /**
