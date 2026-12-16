@@ -152,6 +152,15 @@ _Roboto_ is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Jav
 * `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
 * `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
 
+`verifyBlocking` returns a `KmmResult` and does not throw if the verification fails. **If you ignore the result, you accept every
+attestation.** Check `isSuccess()`, or call `getOrThrow()`.
+
+!!! note "IntelliJ IDEA flags these methods, but they compile"
+    Methods and constructors that exist for Java only are `internal` in Kotlin, which hides them from Kotlin callers. The Java
+    compiler ignores that, but IntelliJ IDEA reports the use of a Kotlin-internal declaration. They are part of the supported API
+    nonetheless, as are `JavaAttestationVerifier` and the constructors below. Put
+    `@SuppressWarnings("KotlinInternalInJava")` on the class that calls them, or disable this inspection for your project.
+
 Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
 `new PatchLevel(YearMonth, Integer)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` and
 `MakotoKt` hold functions for Kotlin callers, which are not meant to be called from Java.
