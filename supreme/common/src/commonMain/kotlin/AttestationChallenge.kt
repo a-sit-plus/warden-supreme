@@ -38,7 +38,7 @@ import kotlin.time.Instant
  * |---------------------------|---------|------------------------------------|------------------------------------------------------------|
  * | [SignatureOnlyV2]         | 2       | 1.0.x and newer (all clients)      | signature-authenticated CSRs only                          |
  * | [HashCapableV3]           | 3       | 1.1.x and newer                    | V2 + [DataAuthentication.Hash] and [toBeAttestedAttributes] |
- * | [MlDsaAndInfoCapableV4]   | 4       | 1.3.x and newer                    | V3 + ML-DSA key constraints; client tolerates `AttestationResponse.info` |
+ * | [MlDsaAndInfoCapableV4]   | 4       | 2.0.x and newer                    | V3 + ML-DSA key constraints; client tolerates `AttestationResponse.info` |
  *
  * Pick the newest version that the oldest client you must support accepts. Choosing an older version never locks out
  * newer clients; it only gives up the features added after it.
@@ -208,7 +208,7 @@ private constructor(
         "No automatic replacement: pick a factory method by the oldest Warden Supreme client version you must support. " +
                 "AttestationChallenge.SignatureOnlyV2 (all clients, 1.0.x on), " +
                 "AttestationChallenge.HashCapableV3 (clients from 1.1.x on), or " +
-                "AttestationChallenge.MlDsaAndInfoCapableV4 (clients from 1.3.x on).",
+                "AttestationChallenge.MlDsaAndInfoCapableV4 (clients from 2.0.x on).",
         level = DeprecationLevel.ERROR
     )
     @Throws(IllegalArgumentException::class)
@@ -338,7 +338,7 @@ private constructor(
      * |-------------------------|---------|------------------------------------|-------------------------------------------------------------|
      * | [SignatureOnlyV2]       | 2       | 1.0.x and newer (all clients)      | signature-authenticated CSRs only                           |
      * | [HashCapableV3]         | 3       | 1.1.x and newer                    | V2 + [DataAuthentication.Hash] and requested attributes      |
-     * | [MlDsaAndInfoCapableV4] | 4       | 1.3.x and newer                    | V3 + ML-DSA key constraints; client tolerates `AttestationResponse.info` |
+     * | [MlDsaAndInfoCapableV4] | 4       | 2.0.x and newer                    | V3 + ML-DSA key constraints; client tolerates `AttestationResponse.info` |
      *
      * Clients reject challenges newer than the newest version they support and accept all older ones. Pick the newest
      * version that the oldest client you must support accepts; newer clients always accept older versions.
@@ -401,7 +401,7 @@ private constructor(
         @Deprecated(
             "Version 2 challenges are accepted by all Warden Supreme clients (1.0.x on), but cannot request hash " +
                     "authentication, client-provided attributes or ML-DSA keys. Only needed while 1.0.x clients must " +
-                    "be served; prefer MlDsaAndInfoCapableV4 once all clients are on 1.3.x or newer."
+                    "be served; prefer MlDsaAndInfoCapableV4 once all clients are on 2.0.x or newer."
         )
         @Throws(IllegalArgumentException::class)
         fun SignatureOnlyV2(
@@ -452,7 +452,7 @@ private constructor(
         @Deprecated(
             "Version 3 challenges are accepted by Warden Supreme clients from 1.1.x on, but cannot request ML-DSA " +
                     "keys. Only needed while 1.1.x or 1.2.x clients must be served; prefer MlDsaAndInfoCapableV4 once " +
-                    "all clients are on 1.3.x or newer."
+                    "all clients are on 2.0.x or newer."
         )
         @Throws(IllegalArgumentException::class)
         fun HashCapableV3(
@@ -488,10 +488,10 @@ private constructor(
         }
 
         /**
-         * Creates a version 4 challenge, accepted by Warden Supreme clients from 1.3.x on.
+         * Creates a version 4 challenge, accepted by Warden Supreme clients from 2.0.x on.
          *
          * Version 4 adds ML-DSA key constraints over version 3. It also signals that the client tolerates
-         * `AttestationResponse.info`: only version 4 clients (Warden Supreme 1.3.x and newer) are known to accept a
+         * `AttestationResponse.info`: only version 4 clients (Warden Supreme 2.0.x and newer) are known to accept a
          * response carrying `info`, so integrators who still serve older clients must not set it. This is documented,
          * not enforced, since `info` is filled in by the integrator after verification.
          *

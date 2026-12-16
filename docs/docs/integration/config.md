@@ -27,12 +27,12 @@ path across Android, iOS, and integrated setups.
 
 
 !!! note "Changed Fingerprint Format"
-    Android signer fingerprints were previously Base64-URL encoded. This is still supported, but the preferred representation is hex-encoded (with or without whitespace and/or `:` separators).  
-    **Starting with release 1.1, only hex-encoded fingerprints will be supported.**
+    Android signer fingerprints are hex-encoded, with or without whitespace and `:` separators. The Base64-URL encoding
+    used by older configurations still loads, but is not recommended.
 
 !!! note inline end "Changed YAML Format"
     Until 1.0.0-RC3, YAML polymorphic configs used a `type`/`value` wrapper. Newer versions use the same flat `type` shape as JSON. Legacy YAML with a `type`/`value` wrapper
-    still works for `fromYaml`-based loading, **but will be retired with release 1.1**.
+    still works for `fromYaml`-based loading, but nowhere else.
 
 !!! warning "Quote YAML scalars that look numeric"
     This applies to all YAML loading paths: native `fromYaml...` readers, Hoplite, and Spring-backed YAML config.
@@ -40,7 +40,8 @@ path across Android, iOS, and integrated setups.
     Some plain YAML scalars that look numeric or scientific can be parsed as numbers before Warden Supreme sees them.
     If a property is semantically a string, quote it.
 
-    A concrete example is iOS build numbers such as `"21E236"`, which must stay quoted in YAML.
+    Two concrete examples are iOS build numbers such as `"21E236"` and timestamps such as `'2025-01-10T12:34:56.789Z'`,
+    which must stay quoted in YAML.
 
 Each configuration type exposes:
 
@@ -140,15 +141,17 @@ while reflection-based approaches that bypass primary constructors can also bypa
 ## Supreme (Fully Integrated) Configuration
 Use the umbrella `SupremeConfiguration` to externalise a fully integrated attestation flow.
 It includes both the platform-specific configurations and the properties related to fully integrated attestation itself.
+A configuration file for a single platform still has to mention the other one, so add `ios: null` or `android: null`.
 
 Three integrated-flow properties control the challenge version, proof authentication, and client-provided attested
 values:
 
 * `challengeVersion` (`2`, `3`, or `4`, the same number as `AttestationChallenge.version` on the wire; default `3`)
   selects the version of issued challenges, and with it the oldest client release that accepts them: `2` for 1.0.x
-  clients (signature authentication only), `3` for 1.1.x and newer, `4` for 1.3.x and newer. `4` is required for ML-DSA
-  key constraints and for `AttestationResponse.info`. In Kotlin, these are `ChallengeVersion.V2`, `V3` and `V4`. See
-  [Challenge Versions and Client Compatibility](supreme.md#challenge-versions-and-client-compatibility).
+  clients (signature authentication only), `3` for 1.1.x and newer, `4` for 2.0.x and newer. `4` is required for ML-DSA
+  key constraints and for `AttestationResponse.info`. In Kotlin, these are `ChallengeVersion.V2`, `V3` and `V4`.
+  **Warden Supreme 1.x issued version 2 unless you used a version 3 feature, so set `2` explicitly if 1.0.x clients are
+  still in the field.** See [Challenge Versions and Client Compatibility](supreme.md#challenge-versions-and-client-compatibility).
 
 * `dataAuthentication` defaults to signature mode. Use `{ "type": "SIGNATURE" }` for a signed CSR with proof of
   possession, or `{ "type": "HASH", "algorithm": "SHA256" }` for an unsigned TBS CSR whose canonical hash input is
@@ -169,7 +172,7 @@ matched challenge—not the HTTP layer or client transport—selects the expecte
     `maxAttestationPayloadBytes` defaults to 1 MiB and limits raw attestation proofs when using
     `AttestationVerifier.decodeAttestationProof(…)`. Configure the same limit for the client and enforce it before an
      HTTP handler buffers or decodes a request body.  
-     **Never use `Pkcs10CertificationRequest.decodeFromDer(…)` as advertised before Warden Supreme 1.0.3!** 
+     **Never decode a request body as a CSR yourself!** Doing so bypasses the limit.
 
     If you call Makoto or Roboto directly, enforce a byte limit on the entire incoming attestation at your
     application's input boundary. For Android, apply it to the whole certificate chain before decoding any of it.
@@ -186,7 +189,7 @@ expose the same (de)serialisation functions as `SupremeConfiguration`.
     It uses a single Android app and a single iOS app. Android revocation checks use the default Google revocation list,
     as well as a custom file-based revocation list. It also configures hash authentication and required and optional
     attestable attributes. All other properties show their default values.
-    You can download the below example [here](../examples/supreme.yaml).
+    Download it as [`supreme.yaml`](../examples/supreme.yaml).
     
     ```yaml
     --8<-- "supreme.yaml"
@@ -197,7 +200,7 @@ expose the same (de)serialisation functions as `SupremeConfiguration`.
     It uses a single Android app and a single iOS app. Android revocation checks use the default Google revocation list,
     as well as a custom file-based revocation list. It also configures hash authentication and required and optional
     attestable attributes. All other properties show their default values.
-    You can download the below example [here](../examples/supreme.json).
+    Download it as [`supreme.json`](../examples/supreme.json).
     
     ```json
     --8<-- "supreme.json"
@@ -208,13 +211,11 @@ expose the same (de)serialisation functions as `SupremeConfiguration`.
     the built-in fixed time source:
 
     ```yaml
-    clock:
-      type: fixed # (1)
-      instant: 2025-01-10T12:34:56.789Z # (2)
+    --8<-- "ConfigFragments.kt:config-fixed-clock"
     ```
 
     1. `fixed` selects the serialisable `SupremeConfiguration.Clock.Fixed` implementation.
-    2. `instant` pins verification to one ISO-8601 instant. This representation round-trips through YAML and JSON.
+    2. `instant` pins verification to one ISO-8601 instant. Quote it, because unquoted colons trip the YAML parser.
 
 It is also possible to add other time sources and externalise their configurations by implementing
 `SupremeConfiguration.Clock` and registering the classes for serialisation using `SupremeConfiguration.Clock.registry`.
@@ -270,21 +271,7 @@ In YAML or JSON, a plain certificate or public-key PEM string is a generic root.
 make it Android-specific. Public-key roots may also contain a CA name; list item order is irrelevant.
 
 ```yaml
-# Generic certificate root: uses enforceFactoryProvisionedChainValidity.
-hardwareTrustedRoots:
-  - |
-    -----BEGIN CERTIFICATE-----
-    ...
-    -----END CERTIFICATE-----
-
-# Android-specific public-key root: overrides the global setting for factory-provisioned chains.
-softwareTrustedRoots:
-  - - false
-    - CN=Example Attestation Root
-    - |
-      -----BEGIN PUBLIC KEY-----
-      ...
-      -----END PUBLIC KEY-----
+--8<-- "ConfigFragments.kt:config-trusted-roots"
 ```
 
 Android-specific roots are rejected by `IosAttestationConfiguration`.
@@ -297,7 +284,7 @@ Android-specific roots are rejected by `IosAttestationConfiguration`.
     * An HTTP proxy is configured for the default HTTP-based revocation checker using the official Google revocation list.
     * A file-based revocation list is configured to allow for manually revoking certificates.
     
-    You can download the below example [here](../examples/android.yaml).
+    Download it as [`android.yaml`](../examples/android.yaml).
     
     ```yaml
     --8<-- "android.yaml"
@@ -319,7 +306,7 @@ Android-specific roots are rejected by `IosAttestationConfiguration`.
     * An HTTP proxy is configured for the default HTTP-based revocation checker using the official Google revocation list.
     * A file-based revocation list is configured to allow for manually revoking certificates.
     
-    You can download the below example [here](../examples/android.json).
+    Download it as [`android.json`](../examples/android.json).
     
     ```json
     --8<-- "android.json"
@@ -331,13 +318,7 @@ revocation checks. The only difference is in the configuration, as shown in the 
 ??? example "Custom HTTP Revocation List Loader Configuration"
     
     ```yaml
-    - type: http
-      url: 'https://superstrict.revocation.example.org/json'
-      fallbackRevocationListValiditySeconds: 60
-      preferHeaderBasedExpiry: false
-      proxyConfig: 
-        type: HTTP
-        url: 'https://localhost:2345'
+    --8<-- "ConfigFragments.kt:config-http-revocation"
     ```
 
 It is possible to create entirely new loaders and even externalise their configuration by implementing an
@@ -350,7 +331,7 @@ for the externalisable configuration. The latter must be marked as `@Serializabl
 Revocation checking is turned off by setting `revocation` to `DISABLED` (matched case-insensitively):
 
 ```yaml
-revocation: DISABLED
+--8<-- "ConfigFragments.kt:config-revocation-disabled"
 ```
 
 No loader then runs at all, so no revocation list is fetched, consulted, or recorded in debug statements.
@@ -364,14 +345,11 @@ No loader then runs at all, so no revocation list is fetched, consulted, or reco
 
 Because `DISABLED` is a plain scalar, it survives every Spring Boot property source unchanged:
 
-```properties
-attestation.android.revocation=DISABLED
-```
-
-```shell
---attestation.android.revocation=DISABLED
-ATTESTATION_ANDROID_REVOCATION=DISABLED
-```
+| Property source | Spelling |
+| --- | --- |
+| `application.properties` | `attestation.android.revocation=DISABLED` |
+| Command line | `--attestation.android.revocation=DISABLED` |
+| Environment variable | `ATTESTATION_ANDROID_REVOCATION=DISABLED` |
 
 It is also what `toYamlString()` and `toJsonString()` emit for an empty `revocation` list, so canonical
 configuration written by Warden Supreme stays loadable by every format, Spring included.
@@ -389,7 +367,7 @@ configuration written by Warden Supreme stays loadable by every format, Spring i
 ??? example "YAML with Defaults for a Sample App"
     The below example shows every configuration property in YAML form.
     Applications aside, all properties show their default values, which means that a minimum configuration needs to contain only app information.  
-    You can download the below example [here](../examples/ios.yaml).
+    Download it as [`ios.yaml`](../examples/ios.yaml).
     
     ```yaml
     --8<-- "ios.yaml"
@@ -399,7 +377,7 @@ configuration written by Warden Supreme stays loadable by every format, Spring i
 ??? example "JSON with Defaults for a Sample App"
     The below example shows every configuration property in JSON form.
     Applications aside, all properties show their default values, which means that a minimum configuration needs to contain only app information.  
-    You can download the below example [here](../examples/ios.json).
+    Download it as [`ios.json`](../examples/ios.json).
     
     ```json
     --8<-- "ios.json"

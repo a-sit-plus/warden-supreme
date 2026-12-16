@@ -148,7 +148,7 @@ val issuer = androidAttestationIssuer { factoryProvisioned() }
 ).toJson()
 // --8<-- [end:generator-config]
         val decoded = GeneratorConfig.fromJson(json)
-        /*(3)!*/requireNotNull(decoded.issuer.root) // the generated root is exported, so runs repeat
+        requireNotNull(decoded.issuer.root) // the generated root is exported, so runs repeat
         decoded.attestations.single().keyDescription.attestationChallenge
             .decodeToString() shouldBe "server-challenge"
     }

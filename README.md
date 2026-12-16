@@ -47,20 +47,19 @@ including hiccups, glitches, and outright failures due to non-compliant vendor i
 **The remainder of this document assumes familiarity with all topics covered by the full documentation**, and serves
 as a quick-start guide to integrate Warden Supreme to remotely establish trust in mobile clients.
 
-Full API docs are available [here](https://a-sit-plus.github.io/warden-supreme/latest/dokka/).
+See also the full [API docs](https://a-sit-plus.github.io/warden-supreme/latest/dokka/).
 
 ## 1. Using Warden Supreme in your Projects
 
 Warden Supreme targets Android and iOS clients and JVM-based back-ends.
 
-* On the back-end, add the `verifier` dependency:
-  ```kotlin
-  implementation("at.asitplus.warden:supreme-verifier:$version")
-  ```
-* On mobile clients, add the `client` dependency:
-  ```kotlin
-  implementation("at.asitplus.warden:supreme-client:$version")
-  ```
+* On the back-end, add `at.asitplus.warden:supreme-verifier`.
+* In Kotlin Multiplatform mobile clients, add `at.asitplus.warden:supreme-client`.
+* In native iOS apps, add this repository as a [Swift package](https://a-sit-plus.github.io/warden-supreme/latest/integration/ios/).
+
+> [!IMPORTANT]
+> Warden Supreme 2.0 builds on Signum 4 and breaks API. The
+> [migration guide](https://a-sit-plus.github.io/warden-supreme/latest/migration/) shows the old and the new code side by side.
 
 > [!TIP]
 > Check out **Warden Supreme's [integration guide](https://a-sit-plus.github.io/warden-supreme/latest/integration/supreme)** for a step-by-step
@@ -117,7 +116,7 @@ Attaching a debugger allows step-by-step inspection of any attestation errors en
 For the most straightforward debugging experience:
 
 * import this project into IDEA
-* add a breakpoint [here in line 19](utils/makoto-diag/src/main/kotlin/Diag.kt#L19)
+* add a breakpoint at [line 19 of `Diag.kt`](utils/makoto-diag/src/main/kotlin/Diag.kt#L19)
 * run it in debug mode
 
 Be sure to add a single argument pointing to a file as described in [Diag.kt](utils/makoto-diag/src/main/kotlin/Diag.kt).
@@ -134,11 +133,11 @@ It then serializes a certificate to JSON, giving insight into the attestable pro
 
 ## 3. Project Structure
 
-This project is structured into four groups:
+This project is structured into five groups:
 
 1. `/supreme` contains the _Supreme_ integrated key and app attestation suite, building upon group&nbsp;2
 2. `/serverside` contains the server-side foundations with all low-level logic to verify attestations
-3. `/utils` contains unpublished utilities for investigating attestation errors; these are intended to be used inside an IDE with a debugger attached
+3. `/utils` contains the published attestation generator and unpublished utilities for investigating attestation errors; the latter are intended to be used inside an IDE with a debugger attached
 4. `/dependencies` contains external dependencies that are not published to Maven Central (or anywhere else) and are thus compiled into group&nbsp;2 or used for testing
 5. `/collector` contains the attestation collector app and backend sources.
 
@@ -158,11 +157,13 @@ The modules located here can be used on their own, in case the Supreme integrate
 |---------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Android-only server-side key and app attestation library developed by A-SIT Plus. Used to be a separate project, now integrated here as a module. | Unified server-side Android and iOS key and app attestation library providing a common API to remotely establish trust in Android and iOS devices. Depends on Warden roboto and [Vincent Haupert's](https://github.com/veehaitch) excellent [DeviceCheck/AppAttest](https://github.com/veehaitch/devicecheck-appattest) library. |
 | Location: `/serverside/roboto`                                                                                                                    | Location: `/serverside/makoto`                                                                                                                                                                                                                                                                                                      |
-| Maven coordinates: `at.asitplus.warden:roboto` (Kotlin Multiplatform; plain Maven builds use `roboto-jvm`)                                         | Maven coordinates: `at.asitplus.warden:makoto`                                                                                                                                                                                                                                                                                      |
+| Maven coordinates: `at.asitplus.warden:roboto` (Kotlin Multiplatform; plain Maven builds use `roboto-jvm`)                                         | Maven coordinates: `at.asitplus.warden:makoto` (Kotlin Multiplatform, JVM only; plain Maven builds use `makoto-jvm`)                                                                                                                                                                                                                                                                                      |
 
 ### 3.3 `/utils`
 
-This group houses the debugging/examination utilities mentioned in Section&nbsp;2.
+This group houses the debugging/examination utilities mentioned in Section&nbsp;2, and `/utils/generator`: the
+[attestation generator](https://a-sit-plus.github.io/warden-supreme/latest/generator/), a library that is also published as
+a runnable jar.
 
 ### 3.4 `/dependencies`
 
@@ -177,19 +178,12 @@ This group contains the source code for the Attestation Collector: a quick-and-d
 Multiplatform (CMP) app and its Ktor-based back-end. The collector makes it easy to produce and inspect an Android
 attestation without first integrating Warden Supreme into another app and back end.
 
-The collector is currently Android-only because iOS apps cannot be deployed outside Apple's App Store. iOS app
-sources exist in the repository, but the collector's business logic is currently implemented only for Android.
+The collector supports Android and iOS. We distribute the Android app only, because iOS apps cannot be deployed outside
+Apple's App Store.
 
-It offers nine attestation profiles: five verification policies attesting an EC (P-256) key, and ML-DSA-87 variants of
+It offers nine attestation profiles on Android: five verification policies attesting an EC (P-256) key, and ML-DSA-87 variants of
 all of them except StrongBox-only. ML-DSA-87 profiles are only offered on devices with Android 17 (API 37) and KeyMint 5.
 `collector/report` is a small Kotlin/JS script that renders the attested key type in the backend's public report.
-
-### 3.6 `/generator`
-
-Contains an attestation generator that can be uses as a library. It is also published as a runnable jar.
-See [the official docs](https://a-sit-plus.github.io/warden-supreme/latest/generator/)
-
-
 
 ## Contributing
 

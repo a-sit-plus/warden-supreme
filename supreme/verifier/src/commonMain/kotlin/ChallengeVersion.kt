@@ -26,7 +26,7 @@ import at.asitplus.awesn1.ObjectIdentifier
  * |-------|----------------------------------------------|---------------------|-------------------------------------------------------------|
  * | [V2]  | [AttestationChallenge.SignatureOnlyV2]       | 1.0.x and newer     | signature-authenticated CSRs                                |
  * | [V3]  | [AttestationChallenge.HashCapableV3]         | 1.1.x and newer     | hash authentication and requested attributes                 |
- * | [V4]  | [AttestationChallenge.MlDsaAndInfoCapableV4] | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info` |
+ * | [V4]  | [AttestationChallenge.MlDsaAndInfoCapableV4] | 2.0.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info` |
  *
  * The default is [V3], which keeps every client from 1.1.x on working. Deployments that must serve 1.0.x clients set
  * [V2]; deployments that request ML-DSA keys or set `AttestationResponse.info` must set [V4].
@@ -44,7 +44,7 @@ enum class ChallengeVersion(
     /** Clients from 1.1.x on. Adds hash authentication and requested attributes; no ML-DSA. */
     V3(3),
 
-    /** Clients from 1.3.x on. Adds ML-DSA key constraints; the client tolerates `AttestationResponse.info`. */
+    /** Clients from 2.0.x on. Adds ML-DSA key constraints; the client tolerates `AttestationResponse.info`. */
     V4(4);
 
     /**
@@ -66,7 +66,7 @@ enum class ChallengeVersion(
             }
         }
         if (this != V4) require(keyConstraints?.algorithmParameters !is KeyConstraints.AlgorithmParameters.MLDSA) {
-            "challengeVersion $name cannot request ML-DSA keys; set challengeVersion to V4 (clients from 1.3.x on)"
+            "challengeVersion $name cannot request ML-DSA keys; set challengeVersion to V4 (clients from 2.0.x on)"
         }
     }
 

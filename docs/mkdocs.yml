@@ -38,10 +38,22 @@ plugins:
   - macros
   - open-in-new-tab
 
+# Pages reachable by link only: the landing page and the release announcement (linked from the banner).
+not_in_nav: |
+  /index.md
+  /announce.md
+
 extra:
   version:
     provider: mike
     default: latest
+  # Banner at the top of every page except the announcement itself (overrides/partials/announce.html).
+  # Change the text for each release, so that readers who dismissed the previous banner see the new one.
+  # Remove this block to switch the banner off.
+  announcement:
+    text: "Warden Supreme 2.0 alpha: post-quantum keys, multiplatform Roboto, and Signum 4."
+    link: Read the release notice
+    url: announce/
   links:
     android_key_attestation: https://developer.android.com/privacy-and-security/security-key-attestation
     android_key_id_attestation: https://source.android.com/docs/security/features/keystore/attestation
@@ -70,6 +82,7 @@ extra:
     ios_build_numbers: https://tidbits.com/2020/07/08/how-to-decode-apple-version-and-build-numbers/
 
     signum_home: https://a-sit-plus.github.io/signum/
+    signum_migration: https://a-sit-plus.github.io/signum/latest/migration/
     signum_supreme: https://a-sit-plus.github.io/signum/supreme/
     signum_attestation_docs: https://a-sit-plus.github.io/signum/supreme/#attestation
 
@@ -80,6 +93,8 @@ extra:
 
     github_veehaitch_devicecheck_appattest: https://github.com/veehaitch/devicecheck-appattest
     github_asitplus_authcheckkit: https://github.com/a-sit-plus/AuthCheckKit
+    # Opens a new issue with a pre-filled title and bug report template (URL-encoded).
+    github_bug_report: https://github.com/a-sit-plus/warden-supreme/issues/new?title=2.0.0%20Bug%3A%20%3Cyour%20bug%20here%3E&body=TL%3BDR%3A%20%3CWhat%27s%20wrong%3E%0A%0A%2A%20Warden%20Supreme%20version%3A%20%3C2.x.x%3E%0A%2A%20Expected%20behaviour%3A%20%3Cgist%20of%20it%20here%3E%0A%2A%20Actual%20behaviour%3A%20%3Cgist%20of%20it%20here%3E%0A%0A%3Cdetailed%20description%3E%0A
     github_asitplus_warden: https://github.com/a-sit-plus/warden
     github_asitplus_warden_roboto: https://github.com/a-sit-plus/warden-roboto/
     warden_site: https://a-sit-plus.github.io/warden/index.html
@@ -109,10 +124,6 @@ markdown_extensions:
       anchor_linenums: true
       line_spans: __span
       pygments_lang_class: true
-  - pymdownx.highlight:
-      anchor_linenums: true
-      line_spans: __span
-      pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.snippets:
       check_paths: true
@@ -125,7 +136,13 @@ markdown_extensions:
         - docs/examples/
         - ../supreme/config-spring/src/test/kotlin
         - ../supreme/config-spring/src/test/java
+        - ../iosTest/WardenTest/WardenTest/
+        - ../serverside/roboto/src/commonTest/kotlin/examples/
+        - migration-legacy/src/jvmTest/kotlin/examples/
+        - migration-legacy/src/jvmTest/java/examples/docs/legacy/
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - admonition
   - pymdownx.details
   - pymdownx.tilde
@@ -160,7 +177,9 @@ nav:
         - Project Structure: integration/structure.md
         - Debugging: integration/debugging.md
         - Usage without Integrated Clients: integration/raw.md
-        - Migration from WARDEN: integration/migration.md
+        - Migration:
+            - From Warden Supreme 1.x: migration.md
+            - From WARDEN: integration/migration.md
         - Java Interoperability: integration/java.md
         - Changelog: CHANGELOG.md
     - SBOM:

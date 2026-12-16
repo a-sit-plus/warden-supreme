@@ -14,7 +14,7 @@ sealed class AttestationResponse {
     /**
      * Optional integrator-defined information, filled in after `AttestationVerifier.verifyAttestation` returns.
      *
-     * Only clients that accept version 4 challenges (Warden Supreme 1.3.x and newer, see
+     * Only clients that accept version 4 challenges (Warden Supreme 2.0.x and newer, see
      * [AttestationChallenge.MlDsaAndInfoCapableV4]) are known to tolerate this key, since older clients decode responses
      * strictly. Integrators who serve older clients must leave it empty. This is not enforced by Warden Supreme.
      */

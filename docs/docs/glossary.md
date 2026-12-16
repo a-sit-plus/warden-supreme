@@ -62,7 +62,7 @@ This glossary defines the terminology used throughout the documentation and link
     - `Software` — No hardware root of trust; unsuitable for production. Useful for automated tests.
 - **Rollback Resistance** — Hardware‑enforced guarantee preventing recovery of deleted keys after OS/firmware downgrade; indicated via `rollbackResistant`. Few devices set this flag even if supported (see [Rollback Resistance]({{ links.android_implementer_ref_rollback_resistance }})).
 - **Remote Key Provisioning (RKP)** — Cloud‑backed provisioning of attestation/identity keys on newer Android devices (officially supported on devices launched with Android 12, mandated with Android 13, revised with Android 14). Offline devices may exhaust provisioned pools and temporarily fail to attest (see [Remote Key Provisioning]({{ links.android_rkp_docs }})).
-- **Nougat / Hybrid Attestation** — Legacy, partially software‑based path for some devices upgraded from Android 7.0; acceptable for key attestation, not for app/OS attestation.
+- **Nougat / Hybrid Attestation** — Legacy, partially software‑based path for some devices upgraded from Android 7.0. WARDEN supported it, Warden Supreme does not.
 - **Software Attestation** — No hardware root of trust; suitable for tests only.
 - **ID Attestation** — Optional attestation of device identifiers; limited availability and low practical relevance.
 

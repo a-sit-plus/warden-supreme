@@ -113,8 +113,7 @@ recorded package-name configuration.
 
 ## Interpreting Results
 
-The public collector uses Warden Supreme's Android defaults, except for already using our home-grown attestation
-extension parser. Its selectable policies are:
+The public collector uses Warden Supreme's Android defaults. Its selectable policies are:
 
 - **Default** requires hardware-backed attestation, a locked bootloader, vendor-managed OEM verified boot, and a chain
   anchored in the default Google hardware-attestation roots. Certificate validity is enforced except where a bundled
@@ -147,7 +146,7 @@ the attested key's SubjectPublicKeyInfo) and its platform in the **Platform** co
 
 Because it requests ML-DSA keys and returns the stored proof ID in `AttestationResponse.info`, the backend's
 `supreme.yaml` sets `challengeVersion: 4`. All profiles, including the EC ones, therefore issue version 4 challenges,
-which only the current collector app (Warden Supreme 1.3.x client) accepts.
+which only the current collector app (Warden Supreme 2.0.x client) accepts.
 
 **The result describes the selected collector policy, not some universally correct attestation policy!** Patch-level,
 minimum Android-version, StrongBox, and application-specific requirements belong to the service performing verification.

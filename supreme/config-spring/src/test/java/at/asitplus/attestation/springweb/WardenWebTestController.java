@@ -1,6 +1,7 @@
 package at.asitplus.attestation.springweb;
 
 import at.asitplus.attestation.supreme.AttestationChallenge;
+import at.asitplus.attestation.supreme.JavaAttestationVerifier;
 import at.asitplus.attestation.supreme.WardenSpring;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,10 +23,16 @@ public class WardenWebTestController {
         return respondAttestation(WardenWebFixtures.getChallenge());
     }
 
+    private final String attestUrl = "https://example.invalid/attest";
+    private final JavaAttestationVerifier verifier =
+            new JavaAttestationVerifier(WardenWebFixtures.getConfiguration());
+
+    // --8<-- [start:java-spring-respond]
     @GetMapping("/challenge-async")
     public CompletableFuture<ResponseEntity<String>> challengeAsync() {
-        return CompletableFuture.supplyAsync(WardenWebFixtures::getChallenge).thenApply(WardenSpring::respondAttestation);
+        return verifier.issueChallenge(attestUrl).thenApply(WardenSpring::respondAttestation);
     }
+    // --8<-- [end:java-spring-respond]
 
     @GetMapping("/failure")
     public ResponseEntity<String> failure() {
