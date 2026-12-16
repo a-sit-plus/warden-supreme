@@ -33,7 +33,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - name: Run Tests
-        run: ./gradlew :makoto:test :roboto:test
+        run: ./gradlew :makoto:test :roboto:jvmTest
       - name: Test Report
         uses: dorny/test-reporter@v2
         if: success() || failure()

@@ -118,14 +118,13 @@ Construct `Roboto` with an `AndroidAttestationConfiguration`. A second construct
 visible on the JVM, but the one-argument overload provides the intended Java experience and compares challenge bytes by
 content.
 
-Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. The blocking and JCA-typed functions are
-JVM-only and live in `RobotoKt` as static methods that take the `Roboto` instance as first argument:
+Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java callers use these blocking methods:
 
-* `RobotoKt.verifyBlocking(roboto, List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
-* `RobotoKt.collectDebugInfo(roboto, List<X509Certificate>, byte[], java.time.Instant)`
-* `RobotoKt.collectDebugInfo(roboto, List<X509Certificate>, byte[], java.util.Date)`
-* `RobotoKt.collectDebugInfoBlocking(roboto, List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
+* `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
+* `collectDebugInfo(List<X509Certificate>, byte[], java.time.Instant)`
+* `collectDebugInfo(List<X509Certificate>, byte[], java.util.Date)`
+* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
 
-The two `collectDebugInfo(...)` overloads are hidden from the public Kotlin API, while being exposed to Java.
-`RobotoKt` also holds the Kotlin-facing extension functions of the same names, which use Kotlin time types and are
-not intended as the Java entry point.
+Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)` and
+`new PatchLevel(YearMonth)`, exist for Java callers only. Kotlin callers use extensions of the same name. `RobotoKt` holds such
+Kotlin-facing functions. They use Kotlin time types and are not intended as the Java entry point.

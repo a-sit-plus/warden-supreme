@@ -55,16 +55,13 @@
       Google's parser (`RtgAttestationEngine`, `JcaCertChainValidator`) stays JVM-only
     * **`supremeParser` now defaults to `true`.** Set it to `false` (`supremeParser: false` in YAML or JSON) to keep using Google's parser.
       Configurations without the property switch parsers. Targets other than the JVM always use the Supreme parser
-    * JCA- and `java.time`-typed API is now made of JVM/Android extensions. Kotlin callers need imports; Java callers use static methods
-      of `TrustedRootJca`, `ThrowablesJca`, `AndroidAttestationConfigurationJca` and `AndroidRevocationListJvm`, passing the receiver first.
-      Affected: the `jca`-prefixed accessors, `PatchLevel(YearMonth)` (Java: `fromYearMonth`), `PatchLevel.asYearMonth`,
-      the builders' `java.security.PublicKey` overloads, `AndroidRevocationList.isExpired(java.time.Instant)`,
-      `find(java.math.BigInteger)` and `isRevokedOrSuspended(java.math.BigInteger)` (multiplatform overloads take Signum's `BigInteger`).
-      The deprecated JCA constructors of `TrustedRoot` and of Roboto's exceptions remain as Kotlin factory functions
-    * Blocking and Java-facing functions are JVM-only. `Roboto`'s Java methods `verifyBlocking`, `collectDebugInfo` and
-      `collectDebugInfoBlocking` are static methods of `RobotoKt` taking the `Roboto` instance first; the deprecated JCA `verify` and
-      `collectDebugInfo` overloads are extension functions; `AndroidRevocationList.Loader.loadBlocking` is an extension function
-      (Java: `AndroidRevocationListBlocking`)
+    * JCA- and `java.time`-typed API is made of JVM/Android extensions. Kotlin callers need imports, including for the
+      deprecated JCA constructors of `TrustedRoot` and of Roboto's exceptions, `PatchLevel(YearMonth)`, `PatchLevel.asYearMonth`,
+      and the functions of `AndroidRevocationList` taking `java.time.Instant` or `java.math.BigInteger`
+    * Java callers keep these constructors and methods, as well as `Roboto`'s `verifyBlocking`, `collectDebugInfo`, and
+      `collectDebugInfoBlocking`. The `jca`-prefixed accessors are static methods of `TrustedRootJca` and `ThrowablesJca`,
+      and `loadBlocking` of revocation list loaders is one of `AndroidRevocationListBlocking`
+    * Blocking functions are JVM-only. Kotlin callers import `loadBlocking` and the deprecated JCA overloads of `verify` and `collectDebugInfo`
     * **RKP migration:** `getRkpData()` returns the typed, multiplatform `RkpProvisioningInfo`. The former generic `co.nstant.in:cbor` map
       is available on the JVM as `getRkpCborMap()`
     * YAML is JVM-only: `toYamlString()` and `fromYamlString()` are extension functions in `at.asitplus.attestation`

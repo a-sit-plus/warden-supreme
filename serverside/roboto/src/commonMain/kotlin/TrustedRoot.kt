@@ -56,6 +56,12 @@ sealed interface TrustedRoot {
     ) : TrustedRoot {
         constructor(encoded: ByteArray) : this(SignumPublicKey.fromAsn1(encoded))
 
+        /** For Java callers. */
+        @Deprecated("Use the constructor that takes a Signum public key and name.")
+        @JvmOverloads
+        internal constructor(publicKey: JavaPublicKey, caName: JavaPrincipal? = null) :
+            this(publicKey.toSignum(), caName?.toSignum())
+
         final override val trustAnchor = SignumTrustAnchor.PublicKey(value, caName)
         override val value: SignumPublicKey get() = trustAnchor.publicKey
 
@@ -78,6 +84,13 @@ sealed interface TrustedRoot {
             caName: Name? = null,
             override val enforceFactoryProvisionedChainValidity: Boolean,
         ) : PublicKey(value, caName), TrustedRoot.AndroidSpecific {
+            /** For Java callers. */
+            @Deprecated("Use the constructor that takes a Signum public key and name.")
+            @JvmOverloads
+            internal constructor(
+                publicKey: JavaPublicKey, caName: JavaPrincipal? = null, enforceFactoryProvisionedChainValidity: Boolean,
+            ) : this(publicKey.toSignum(), caName?.toSignum(), enforceFactoryProvisionedChainValidity)
+
             override fun toString() =
                 "[${super.toString()},  enforceFactoryProvisionedChainValidity=$enforceFactoryProvisionedChainValidity]"
 
@@ -95,6 +108,10 @@ sealed interface TrustedRoot {
     @Serializable(with = TrustedRootSerializer::class)
     open class Certificate(value: SignumCertificate) : TrustedRoot {
         constructor(encoded: ByteArray) : this(SignumCertificate.fromAsn1(encoded))
+
+        /** For Java callers. */
+        @Deprecated("Use the constructor that takes a Signum certificate.")
+        internal constructor(certificate: JavaCertificate) : this(certificate.toSignum())
 
         final override val trustAnchor = SignumTrustAnchor.Certificate(value)
         override val value: SignumCertificate get() = trustAnchor.cert
@@ -114,6 +131,11 @@ sealed interface TrustedRoot {
             value: SignumCertificate,
             override val enforceFactoryProvisionedChainValidity: Boolean,
         ) : Certificate(value), TrustedRoot.AndroidSpecific {
+            /** For Java callers. */
+            @Deprecated("Use the constructor that takes a Signum certificate.")
+            internal constructor(certificate: JavaCertificate, enforceFactoryProvisionedChainValidity: Boolean) :
+                this(certificate.toSignum(), enforceFactoryProvisionedChainValidity)
+
             override fun toString() =
                 "[${super.toString()},  enforceFactoryProvisionedChainValidity=$enforceFactoryProvisionedChainValidity]"
 

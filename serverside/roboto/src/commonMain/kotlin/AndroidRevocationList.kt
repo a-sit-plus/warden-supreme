@@ -43,6 +43,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.modules.plus
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmField
+import kotlin.jvm.JvmName
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -72,6 +73,10 @@ data class AndroidRevocationList(
 
     fun isExpired(now: Instant): Boolean = expires?.let { now > it } ?: false
 
+    /** For Java callers. */
+    @JvmName("isExpired")
+    internal fun isExpiredForJava(now: JavaInstant): Boolean = isExpired(now.toKotlin())
+
     /**
      * Represents a revocation entry containing information about the status,
      * reason for revocation, and the optional expiration date.
@@ -91,6 +96,10 @@ data class AndroidRevocationList(
         val comment: String? = null
     ) {
         fun isExpired(now: Instant): Boolean = expires?.let { now > it } ?: false
+
+        /** For Java callers. */
+        @JvmName("isExpired")
+        internal fun isExpiredForJava(now: JavaInstant): Boolean = isExpired(now.toKotlin())
         }
 
     @Serializable
@@ -127,6 +136,10 @@ data class AndroidRevocationList(
      */
     fun isRevokedOrSuspended(serialNumber: BigInteger): Boolean = isRevokedOrSuspended(serialNumber.normalize())
 
+    /** For Java callers. */
+    @JvmName("isRevokedOrSuspended")
+    internal fun isRevokedOrSuspendedForJava(serialNumber: JavaBigInteger): Boolean = isRevokedOrSuspended(serialNumber.toHex())
+
 
     /**
      * Retrieves a revocation entry corresponding to the provided serial number.
@@ -145,6 +158,10 @@ data class AndroidRevocationList(
      * @return The corresponding [Entry] from the revocation list if it exists, or `null` if no match is found.
      */
     fun find(serialNumber: BigInteger): Entry? = entries[serialNumber.normalize()]
+
+    /** For Java callers. */
+    @JvmName("find")
+    internal fun findForJava(serialNumber: JavaBigInteger): Entry? = find(serialNumber.toHex())
 
 
     fun serialize() = json.encodeToString(this)
