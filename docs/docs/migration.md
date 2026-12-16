@@ -10,9 +10,11 @@ on this page.
 The client and the configuration format need the least work. If you use the integrated flow with the defaults, start with
 [Changes the Compiler Will Not Tell You](#changes-the-compiler-will-not-tell-you), then fix what no longer compiles. If your back-end is written in Java, also read [Java](#java).
 
-!!! warning "1.x only gets critical security fixes, and only until 2.0.0 is final"
-    We evaluate each of these fixes individually before we backport it. Once the final 2.0.0 is released, 1.x no longer
-    receives any updates. The alpha is out early so that you can migrate while both are supported.
+!!! tip "1.x Maintainance Mode"
+    Until Warden Supreme 2.0.0 proper is released, 1.x versions are in maintainance mode.
+    We evaluate each fix individually before we backport it and 1.x will still receive critical security fixes. Once the final 2.0.0 version is out, 1.x no
+    longer receives any updates. [Why We Release an Alpha](#why-we-release-an-alpha) explains the plan.
+    This transition phase is expected to take several weeks.
 
 | Module | What to expect |
 | --- | --- |

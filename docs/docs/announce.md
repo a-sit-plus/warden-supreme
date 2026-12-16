@@ -5,9 +5,11 @@
 [migration guide](migration.md) shows old and new code side by side.
 { .ws-lead }
 
-!!! warning "1.x only gets critical security fixes, and only until 2.0.0 is final"
-    Until then, we evaluate each critical fix individually before we backport it. Once the final 2.0.0 is out, 1.x no
+!!! tip "1.x Maintainance Mode"
+    Until Warden Supreme 2.0.0 proper is released, 1.x versions are in maintainance mode.
+    We evaluate each fix individually before we backport it and 1.x will still receive critical security fixes. Once the final 2.0.0 version is out, 1.x no
     longer receives any updates. [Why We Release an Alpha](#why-we-release-an-alpha) explains the plan.
+    This transition phase is expected to take several weeks.
 
 !!! warning "Still serving 1.0.x clients?"
     Set `challengeVersion` to `V2` before you deploy. Otherwise, your back-end issues challenges that 1.0.x clients
@@ -37,32 +39,30 @@ classical signatures. ML-DSA protects what your users sign with their keys, not 
 
 [Requesting Post-Quantum (ML-DSA) Keys](integration/supreme.md#requesting-post-quantum-ml-dsa-keys) has the details.
 
-### Roboto Goes Multiplatform
+### Warden Goes Multiplatform
 
 *Warden roboto*, our Android attestation verifier, is a Kotlin Multiplatform module now. Parsing attestations, validating
 certificate chains, checking revocation and the configuration model all live in common code, and run on the JVM, Android
-and iOS.
-
-This became possible because we wrote our own attestation parser and certificate chain validator. In 1.x, you had to opt
-in to the parser. In 2.0, it is the default, and it copes with attestations that trip Google's parser, such as those of
-some Android 16 devices. Google's parser remains available on the JVM.
-
-Why bother, when back-ends run on the JVM anyway? Because this is the first step towards a fully multiplatform
-*Warden Supreme*, where you choose the platform your back-end runs on.
-
+and iOS.  
 *Warden makoto* and the *Supreme* verifier still run on the JVM only. Both are already split into common code and a
 JVM-specific part, so the API changes this takes are behind you once you have migrated. We are working on making them fully
 multiplatform, but some things need sorting out first. We do not expect this to bring any more breaking API changes for
 integrators, so there is no reason to hold off on migrating to 2.0.
 
+This became possible because we wrote our own attestation parser and certificate chain validator. In 1.x, you had to opt
+in to the parser. In 2.0, it is the default, and it copes with attestations that trip Google's parser, such as those of
+some Android 16 devices. Google's parser remains available on the JVM, for now, but will be sunset with Warden Supreme 2.1.  
+This is a significant step towards freeing attestation verifiers from the JVM, as it will allow iOS and Android devices to directly verify
+attestations, without the need for a dedicated server.
+
 ### Built on Signum 4
 
 [*Signum* 4]({{ links.signum_home }}) is crypto-agile: algorithms are provided by modules instead of being a fixed list.
-That is how ML-DSA got into *Warden Supreme*, and how its successors will.
+This is how ML-DSA got into *Warden Supreme*, and how its successors will.
 
-It is also the reason why this release breaks API. *Signum* renamed its core types, and *Warden Supreme* exposes them. We
+It is also the reason why this release breaks API in many small places too. *Signum* renamed its core types, and *Warden Supreme* exposes them. We
 used the occasion to clean up: *Signum* types are the standard everywhere, and whatever still returns a JCA type says
-`jca` in its name.
+`jca` in its name. This also paved the way for the multiplatform migration.
 
 ### Fewer Ways to Break the Wire Format
 

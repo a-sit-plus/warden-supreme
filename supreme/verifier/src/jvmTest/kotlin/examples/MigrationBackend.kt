@@ -66,6 +66,8 @@ private object Backend {
 
     // --8<-- [start:migration-backend]
     fun Application.attestation(verifier: AttestationVerifier, caCertificate: Certificate) {
+        // no more serialization footgun
+
         routing {
             get("/challenge") {
             /* (1)! */ call.respondAttestation(verifier.issueChallenge("$publicEndpoint/attest"))
