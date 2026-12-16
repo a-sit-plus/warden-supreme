@@ -27,6 +27,14 @@ RUN git init --quiet dependencies/android-key-attestation \
     && test -z "$(git -C dependencies/http-proxy status --porcelain)" \
     && test -z "$(git -C dependencies/keyattestation status --porcelain)" \
     && test -z "$(git -C release-1.0.2 status --porcelain)"
+# Gradle includes Signum as a composite build if it is checked out beside the repository root, as in CI.
+# The revision comes from the GitHub action, so there is only one pin to update.
+RUN SIGNUM_REF="$(sed -n 's/^ *SIGNUM_REF: *//p' .github/actions/checkout-signum/action.yml)" \
+    && test -n "$SIGNUM_REF" \
+    && export GIT_TERMINAL_PROMPT=0 \
+    && git init --quiet ../signum \
+    && git -C ../signum fetch --no-tags --depth=1 https://github.com/a-sit-plus/signum.git "$SIGNUM_REF" \
+    && git -C ../signum checkout --detach --quiet "$SIGNUM_REF"
 
 FROM sources AS build
 # Sliplane supplies service environment variables as build arguments. Signing happens here,
