@@ -149,7 +149,8 @@ private suspend fun HttpResponse.boundedPayload(maxAttestationPayloadBytes: Int)
  * @param additionalCsrAttributes Additional CSR attributes to pack into this CSR.
  * @param toBeAttestedAttributes Supplies values requested by [AttestationChallenge.toBeAttestedAttributes], in exactly
  * the same order. It is invoked once when values are requested and not invoked otherwise. Optional values may be `null`;
- * required values may not.
+ * required values may not. You only need to pass it if your back-end requests attributes: the default supplies none, so it
+ * fails before creating a key if the challenge does request any.
  *
  */
 @Throws(Throwable::class)
@@ -159,7 +160,7 @@ suspend fun AttestationClient.performAttestationFlow(
     authPromptCancelText: String? = null,
     additionalCsrExtensions: List<CertificateExtension> = listOf(),
     additionalCsrAttributes: List<CsrAttribute> = listOf(),
-    toBeAttestedAttributes: (List<AttestationChallenge.AttributeAttestationDescriptor>) -> List<Primitive>,
+    toBeAttestedAttributes: (List<AttestationChallenge.AttributeAttestationDescriptor>) -> List<Primitive> = { emptyList() },
 ): AttestationResponse {
     val challenge = getChallenge(fetchChallengeEndpoint).getOrThrow()
     val proof = challenge.createAttestationProof(
@@ -195,7 +196,8 @@ suspend fun AttestationClient.performAttestationFlow(
  *
  * @param additionalCsrAttributes Additional CSR attributes to pack into this CSR.
  * @param attestAttributes Supplies the requested values in order. It is invoked exactly once when
- * [AttestationChallenge.toBeAttestedAttributes] is present and is not invoked otherwise.
+ * [AttestationChallenge.toBeAttestedAttributes] is present and is not invoked otherwise. You only need to pass it if your
+ * back-end requests attributes: the default supplies none, so it fails before creating a key if the challenge does request any.
  *
  * @return [AttestationProof.Signed] for [DataAuthentication.Signature], or
  * [AttestationProof.Hashed] for [DataAuthentication.Hash].
@@ -209,7 +211,7 @@ suspend fun AttestationChallenge.createAttestationProof(
     authPromptCancelText: String? = null,
     additionalCsrExtensions: List<CertificateExtension> = listOf(),
     additionalCsrAttributes: List<CsrAttribute> = listOf(),
-    attestAttributes: (List<AttestationChallenge.AttributeAttestationDescriptor>) -> List<Primitive>,
+    attestAttributes: (List<AttestationChallenge.AttributeAttestationDescriptor>) -> List<Primitive> = { emptyList() },
 ): KmmResult<AttestationProof> {
 
     val constraints = keyConstraints
