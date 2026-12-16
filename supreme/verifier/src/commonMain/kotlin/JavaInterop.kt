@@ -5,17 +5,21 @@ import kotlin.time.Instant
 
 
 /*
- * Placeholders for the Java types that Java back-ends pass to constructors and methods of common classes.
+ * Placeholders for the Java types that back-ends pass to common classes.
  *
  * Common code knows nothing about them but their names. On the JVM they are type aliases of the real types.
  *
- * Common classes accept them only in `internal` constructors, and in `internal` functions with an explicit `@JvmName`. Java can
- * call both, because their names are not mangled. Kotlin callers do not see them and use the functions of the same name
- * in the JVM sources. Makoto and Roboto do the same.
+ * Common classes accept the internal ones only in `internal` constructors. Java can call these, Kotlin callers do not see them and use
+ * the factories in the JVM sources. Makoto and Roboto do the same.
  */
 
-/** `java.time.Clock` */
-internal expect abstract class JavaClock
+/**
+ * `java.time.Clock` on the JVM.
+ *
+ * Public, unlike the other placeholders, because [SupremeConfiguration.Clock.from] is a static method for Java callers, and
+ * interfaces can only have public ones.
+ */
+expect abstract class JavaClock
 
 /** `java.time.Duration` */
 internal expect class JavaDuration
