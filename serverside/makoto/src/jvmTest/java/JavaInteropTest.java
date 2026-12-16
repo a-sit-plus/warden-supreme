@@ -1,9 +1,11 @@
 import at.asitplus.attestation.AttestationResult;
-import at.asitplus.attestation.AttestationResultKt;
+import at.asitplus.attestation.AttestationResultJca;
 import at.asitplus.attestation.AttestationService;
 import at.asitplus.attestation.IosAttestationConfiguration;
 import at.asitplus.attestation.KeyAttestation;
 import at.asitplus.attestation.Makoto;
+import at.asitplus.attestation.MakotoKt;
+import at.asitplus.attestation.WardenDebugAttestationStatement;
 import at.asitplus.attestation.android.AndroidAttestationConfiguration;
 import at.asitplus.attestation.android.PatchLevel;
 import at.asitplus.attestation.android.Roboto;
@@ -20,8 +22,10 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.*;
 
 
@@ -129,13 +133,41 @@ public class JavaInteropTest {
         Assertions.assertEquals(((AttestationResult.Error) signum.getDetails()).getExplanation(),
                 ((AttestationResult.Error) jca.getDetails()).getExplanation());
 
-        KeyAttestation<PublicKey> androidSignum = service.getAndroid().verifyKeyAttestationBlocking(
-                Collections.<Certificate>emptyList(), challenge);
-        KeyAttestation<java.security.PublicKey> androidJca = service.getAndroid().verifyKeyAttestationBlocking(
-                challenge, Collections.<X509Certificate>emptyList());
+        // functions of the Android interface are static methods
+        KeyAttestation<PublicKey> androidSignum = MakotoKt.verifyKeyAttestationBlocking(
+                service.getAndroid(), Collections.<Certificate>emptyList(), challenge);
+        KeyAttestation<java.security.PublicKey> androidJca = MakotoKt.verifyKeyAttestationBlocking(
+                service.getAndroid(), challenge, Collections.<X509Certificate>emptyList());
         Assertions.assertFalse(androidSignum.isSuccess());
         Assertions.assertFalse(androidJca.isSuccess());
-        Assertions.assertNull(AttestationResultKt.toJcaKeyAttestation(androidSignum).getAttestedPublicKey());
+        Assertions.assertNull(AttestationResultJca.toJcaKeyAttestation(androidSignum).getAttestedPublicKey());
+    }
+
+    /** The java.time constructors and the JCA-typed debug method exist for Java only, so nothing else notices if they go missing. */
+    public static WardenDebugAttestationStatement testJavaTimeAndDebugInfo() throws NoSuchAlgorithmException {
+        IosAttestationConfiguration ios = new IosAttestationConfiguration(new IosAttestationConfiguration.AppData("1234567890", "at.asitplus.example"));
+        AndroidAttestationConfiguration android = new AndroidAttestationConfiguration.Builder(
+                new AndroidAttestationConfiguration.AppData("at.asitplus.example", Collections.singleton(new byte[32]))).build();
+        Duration offset = Duration.ofMinutes(-3);
+        Clock clock = Clock.fixed(Instant.parse("2026-01-02T03:04:05Z"), ZoneOffset.UTC);
+
+        for (Makoto fixed : Arrays.asList(
+                new Makoto(ios, android, offset, clock), new Makoto(ios, offset, clock), new Makoto(android, offset, clock)))
+            Assertions.assertEquals(clock.millis(), fixed.getClock().now().toEpochMilliseconds());
+
+        Makoto androidOnly = new Makoto(android, offset);
+        Makoto iosOnly = new Makoto(ios, offset);
+        Makoto both = new Makoto(ios, android, offset);
+        Assertions.assertNull(androidOnly.getIosAttestationConfiguration());
+        Assertions.assertNull(iosOnly.getAndroidAttestationConfiguration());
+        Assertions.assertTrue(Math.abs(System.currentTimeMillis() - both.getClock().now().toEpochMilliseconds()) < 60_000);
+
+        java.security.PublicKey key = KeyPairGenerator.getInstance("EC").generateKeyPair().getPublic();
+        WardenDebugAttestationStatement statement = new Makoto(ios, android, offset, clock)
+                .collectDebugInfo(Collections.<byte[]>emptyList(), new byte[]{1}, key);
+        Assertions.assertArrayEquals(key.getEncoded(), statement.getClientData());
+        Assertions.assertEquals(WardenDebugAttestationStatement.Method.KEY_ATTESTATION_LEGACY, statement.getMethod());
+        return statement;
     }
 
     public static void javaDemo() {

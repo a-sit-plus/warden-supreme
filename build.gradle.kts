@@ -90,7 +90,7 @@ publishedProjects.forEach { moduleProject ->
 }
 
 val releasePublicationsByProject = linkedMapOf(
-    ":makoto" to listOf("mavenJava"),
+    ":makoto" to listOf("jvm", "kotlinMultiplatform"),
     ":roboto" to listOf("android", "iosArm64", "iosSimulatorArm64", "jvm", "kotlinMultiplatform"),
     ":config-hoplite" to listOf("mavenJava"),
     ":config-spring" to listOf("mavenJava"),

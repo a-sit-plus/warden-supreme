@@ -4,9 +4,8 @@ package at.asitplus.attestation
 
 import at.asitplus.attestation.android.exceptions.AndroidAttestationException
 import at.asitplus.attestation.android.exceptions.AttestationValueException
-import ch.veehait.devicecheck.appattest.assertion.AssertionException
-import java.security.PublicKey
-import java.security.cert.CertPathValidatorException
+import at.asitplus.signum.indispensable.PublicKey
+import at.asitplus.signum.indispensable.asn1
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -84,25 +83,8 @@ sealed class AttestationException(val platform: Platform, message: String? = nul
         class iOS(message: String? = null, override val cause: IosAttestationException) :
             Content(Platform.IOS, message, cause) {
 
-            companion object {
-                operator fun invoke(cause: AssertionException) = iOS(
-                    cause.message,
-                    cause = IosAttestationException(
-                        cause.message,
-                        cause,
-                        reason = when (cause) {
-                            is AssertionException.InvalidAuthenticatorData -> when (cause.message) {
-                                "Assertion counter is not greater than the counter saved counter" -> IosAttestationException.Reason.SIG_CTR
-                                "App ID hash does not match RP ID hash" -> IosAttestationException.Reason.IDENTIFIER
-                                else -> IosAttestationException.Reason.APP_UNEXPECTED
-                            }
-
-                            is AssertionException.InvalidChallenge -> IosAttestationException.Reason.CHALLENGE
-                            is AssertionException.InvalidSignature -> IosAttestationException.Reason.APP_UNEXPECTED
-                        }
-                    )
-                )
-            }
+            /** Hosts the factory for App Attest assertion errors on the JVM. */
+            companion object {}
         }
 
         class Unknown(message: String? = null, cause: Throwable) : Content(Platform.UNKNOWN, message, cause)
@@ -218,14 +200,7 @@ sealed class AttestationException(val platform: Platform, message: String? = nul
 
         if (platformSpecificCause::class != other.platformSpecificCause::class) return false
 
-        if (platformSpecificCause is CertPathValidatorException) {
-            val own = platformSpecificCause as CertPathValidatorException
-            val other = other.platformSpecificCause as CertPathValidatorException
-            if (own.reason != other.reason) return false
-            if (own.certPath != other.certPath) return false
-            if (own.index != other.index) return false
-            return true
-        }
+        platformSpecificCause.equalsCertPathError(other.platformSpecificCause)?.let { return it }
 
         return if (this is Configuration)
             (platformSpecificCause.message == other.platformSpecificCause.message)
@@ -292,13 +267,13 @@ class IosAttestationException(msg: String? = null, cause: Throwable? = null, val
     }
 }
 
-internal fun <T : PublicKey> logicalError(
-    keyToBeAttested: T,
+internal fun logicalError(
+    keyToBeAttested: PublicKey,
     attestationProof: List<ByteArray>,
     expectedChallenge: ByteArray
 ) = RuntimeException(
     "Logical Error attesting key ${
-        keyToBeAttested.encoded.encodeBase64()
+        keyToBeAttested.asn1.toDer().encodeBase64()
     } for attestation proof ${
         attestationProof.joinToString { it.encodeBase64() }
     } with challenge ${expectedChallenge.encodeBase64()} at ${Clock.System.now()}")

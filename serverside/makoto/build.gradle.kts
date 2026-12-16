@@ -1,18 +1,16 @@
 import at.asitplus.gradle.bouncycastle
+import at.asitplus.gradle.coroutines
 import at.asitplus.gradle.datetime
 import at.asitplus.gradle.setupDokka
-import org.gradle.kotlin.dsl.kotlin
-import java.nio.file.Files
-import java.util.Properties
 
 plugins {
-    kotlin("jvm")
+    kotlin("multiplatform")
     kotlin("plugin.serialization")
     id("org.jetbrains.dokka")
     id("maven-publish")
     id("signing")
-    id("at.asitplus.gradle.conventions")
     id("de.infix.testBalloon")
+    id("at.asitplus.gradle.conventions")
     alias(libs.plugins.sbombastic)
 }
 
@@ -22,21 +20,7 @@ group = groupId
 version = artifactVersion
 
 
-sourceSets.test {
-    kotlin {
-        // Shared fake attestation chains; they are issued by the generator module (see dependencies).
-        srcDir("../roboto/src/commonTest/kotlin/data")
-        srcDir("../roboto/src/jvmTest/kotlin/data")
-        // The committed revocation list the shared TEST_REVOCATION serves (see roboto's generateRevocationSnapshot).
-        srcDir("../roboto/build/generated/revocationSnapshot/kotlin")
-    }
-}
-tasks.named("compileTestKotlin") { dependsOn(":roboto:generateRevocationSnapshot") }
-
 val generatedSrcDir = "${project.layout.projectDirectory.dir("src")}/generated/kotlin"
-sourceSets.main {
-    kotlin.srcDir(generatedSrcDir)
-}
 File(generatedSrcDir).mkdirs()
 File("$generatedSrcDir/wardenVersion.kt").writer().apply {
 
@@ -48,43 +32,63 @@ internal val wardenVersion: String = """" + "$version\"\n")
     close()
 }
 
-dependencies {
-    api(project(":roboto"))
-    testImplementation(project(":generator"))
-    api(bouncycastle("bcpkix", "jdk18on"))
-    api(datetime())
-    api(libs.devicecheck)
-    implementation(libs.jackson.cbor)
-    implementation(libs.semver)
-    implementation(libs.slf4j.api)
-    implementation(libs.jackson.kotlin)
-    implementation(libs.yamltk)
+kotlin {
+    // The JVM is the only target for now: App Attest verification builds on a JVM-only library. Everything else lives in
+    // commonMain, which must not use JVM API. The compiler only enforces this with a second target, so CI adds one:
+    // ./gradlew -Pwarden.checkCommonCode=true :makoto:compileCommonMainKotlinMetadata
+    jvm()
+    if (providers.gradleProperty("warden.checkCommonCode").orNull == "true") iosArm64()
 
-    testImplementation(libs.slf4j.reload4j)
-    testImplementation(kotlin("reflect"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.7.1")
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
+    sourceSets {
+        commonMain {
+            kotlin.srcDir(generatedSrcDir)
+            dependencies {
+                api(project(":roboto"))
+                api(datetime())
+                api(libs.semver) // ParsedVersions and BuildNumber expose Version
+            }
+        }
+
+        jvmMain.dependencies {
+            api(bouncycastle("bcpkix", "jdk18on"))
+            api(libs.devicecheck)
+            implementation(coroutines())
+            implementation(libs.jackson.cbor)
+            implementation(libs.slf4j.api)
+            implementation(libs.jackson.kotlin)
+            implementation(libs.yamltk)
+        }
+
+        jvmTest {
+            // Shared fake attestation chains; they are issued by the generator module (see dependencies).
+            kotlin.srcDir("../roboto/src/commonTest/kotlin/data")
+            kotlin.srcDir("../roboto/src/jvmTest/kotlin/data")
+            // The committed revocation list the shared TEST_REVOCATION serves (see roboto's generateRevocationSnapshot).
+            kotlin.srcDir("../roboto/build/generated/revocationSnapshot/kotlin")
+            dependencies {
+                implementation(project(":generator"))
+                implementation(libs.slf4j.reload4j)
+                implementation(kotlin("reflect"))
+                implementation("org.junit.jupiter:junit-jupiter:5.7.1")
+            }
+        }
+    }
 }
-
+tasks.matching { it.name == "compileTestKotlinJvm" }.configureEach { dependsOn(":roboto:generateRevocationSnapshot") }
 
 setupDokka(
     baseUrl = "https://github.com/a-sit-plus/warden-supreme/tree/main/serverside",
 )
 val javadocRedirectJar = tasks.named<Jar>("javadocRedirectJar")
 
-val sourcesJar by tasks.registering(Jar::class) {
-    archiveClassifier.set("sources")
-    from(sourceSets.main.get().allSource)
-}
-
-
 publishing {
     publications {
-        register("mavenJava", MavenPublication::class) {
-            from(components["java"])
-            if (this.name != "relocation") {
-                artifact(javadocRedirectJar)
-                artifact(sourcesJar.get())
-            }
+        withType<MavenPublication> {
+            artifact(javadocRedirectJar)
             pom {
                 name.set("Warden makoto")
                 description.set("Server-Side Android+iOS Attestation Library")

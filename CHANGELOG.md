@@ -50,6 +50,18 @@
     * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
       `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
     * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
+* **Makoto is a Kotlin Multiplatform module**, for now targeting only the JVM **THIS IS A BREAKING CHANGE**
+    * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:makoto-jvm`
+    * Blocking functions and everything using JCA types are JVM extensions. Kotlin callers import them from `at.asitplus.attestation`
+    * Java callers keep the constructors taking `java.time` types, `verifyKeyAttestation`, and `collectDebugInfo`. The blocking functions of
+      `AttestationService.Android` are static methods of `MakotoKt`. The `jca`-prefixed accessors, `fromJcaCertificateChain`, and
+      `toJcaKeyAttestation` are static methods of `AttestationResultJca`
+    * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key
+    * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`. Affected:
+      `ParsedVersions`, `OsVersions.semVerParsed`, and `BuildNumber.semVerRepresentation`. They may still omit trailing zeros, but an
+      empty version is rejected
+    * Fix: `verifyKeyAttestationBlocking` for the legacy proof format with an encoded public key was not blocking
+    * Add `X509Certificate.appAttestOsVersions()`, which reads the iOS version from an App Attest credential certificate
 * **Roboto is a Kotlin Multiplatform module** (JVM, Android, iOS) **THIS IS A BREAKING CHANGE**
     * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:roboto-jvm`
     * The Supreme parser and certificate-chain validator, the configuration model and revocation-list loading are multiplatform.
