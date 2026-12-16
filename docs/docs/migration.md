@@ -361,15 +361,27 @@ These keep working as they are:
 * `makoto.getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`, which still returns a JCA key, but is deprecated
 * `new AttestationResult.Android.Verified(List<X509Certificate>)`
 * `AttestationResult.Android.getAttestationRecord()`, deprecated as before
-* `roboto.verifyBlocking(…)`, which still returns JCA certificates, and all variants of `collectDebugInfo`
+* `roboto.verifyBlocking(…)`, which still returns JCA certificates, `roboto.collectDebugInfoBlocking(…)`, and
+  `makoto.collectDebugInfo(…)`
 * The constructors of `TrustedRoot`, `PatchLevel`, and *Roboto*'s exceptions, and the configuration builders
 * `AndroidRevocationList.isExpired(…)`, `find(…)`, and `isRevokedOrSuspended(…)`
 * `loader.loadBlocking(…)`
 * `configuration.toYamlString()`, and `fromYamlString(…)` on the configuration's `Companion`
 
-`JavaAttestationVerifier` needs little work. Only two types in its `Callbacks` changed: `onAttestationSuccess` receives
-a *Signum* `PublicKey`, and `certificateIssuer` returns a list of *Signum*'s `Certificate`. Call its new `shutdown()` when your
-service stops.
+Methods that block where Kotlin has a suspending function are called `…Blocking` throughout. The names that lacked the suffix still
+exist, but are deprecated, and a future release will hide them:
+
+| Deprecated in 2.0 | Use instead |
+| --- | --- |
+| `makoto.verifyKeyAttestation(…)` | `makoto.verifyKeyAttestationBlocking(…)` |
+| `roboto.collectDebugInfo(…, java.time.Instant)` | `roboto.collectDebugInfoBlocking(…, java.time.Instant)` |
+| `roboto.collectDebugInfo(…, java.util.Date)` | `roboto.collectDebugInfoBlocking(…, date.toInstant())` |
+
+`makoto.collectDebugInfo(…)` and the methods of `makoto.getIos()` keep their names, because they do not suspend in Kotlin either.
+
+`JavaAttestationVerifier` needs little work. It returns a `CompletableFuture` instead of blocking, so its methods keep their
+names. Only two types in its `Callbacks` changed: `onAttestationSuccess` receives a *Signum* `PublicKey`, and `certificateIssuer`
+returns a list of *Signum*'s `Certificate`. Call its new `shutdown()` when your service stops.
 
 ### Converting Between JCA and Signum
 
@@ -421,7 +433,7 @@ Every old call in this table breaks, because it returns another type or takes ot
 
     | 1.2 | 2.0 |
     | --- | --- |
-    | `makoto.verifyKeyAttestation(Attestation, byte[])` returning a JCA key | Returns a *Signum* key. `makoto.verifyKeyAttestation(byte[], Attestation)` returns a JCA key, but is deprecated. |
+    | `makoto.verifyKeyAttestation(Attestation, byte[])` returning a JCA key | `makoto.verifyKeyAttestationBlocking(Attestation, byte[])` returns a *Signum* key, and so does the deprecated old name. `makoto.verifyKeyAttestationBlocking(byte[], Attestation)` returns a JCA key, but is deprecated as well. |
     | `AttestationResult.Android`: `getAttestationCertificateChain()`, `getAttestationCertificateClosestToRoot()`, `getLeafCertificate()` as JCA types | `getJcaAttestationCertificateChain()`, `getJcaAttestationCertificateClosestToRoot()`, `getJcaLeafCertificate()` |
     | `TrustedRoot`: `getPublicKey()`, `getTrustAnchor()`, `PublicKey.getCaName()`, `Certificate.getCertificate()` as JCA types | `getJcaPublicKey()`, `getJcaTrustAnchor()`, `PublicKey.getJcaCaName()`, `Certificate.getJcaCertificate()` |
     | `CertificateInvalidException`: `getCertificateChain()`, `getInvalidCertificate()` as JCA types | `getJcaCertificateChain()`, `getJcaInvalidCertificate()` |

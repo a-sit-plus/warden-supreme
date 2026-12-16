@@ -52,7 +52,12 @@ such API without turning it into extensions:
 * **Constructors** cannot be inherited. `JavaInterop.kt` declares placeholders for Java types, which are type aliases of the real ones
   on the JVM. Constructors taking them are `internal`: Java can call these, Kotlin does not see them.
 
-Members with an explicit `@JvmName` may be `internal` as well, to offer something to Java callers only. Some cases need more care:
+Members with an explicit `@JvmName` may be `internal` as well, to offer something to Java callers only. Their Kotlin name is the Java
+name with the suffix `ForJava`. Names follow one rule: **a method that blocks where Kotlin has a suspending function is called
+`…Blocking`**, in Java and in Kotlin. Everything else keeps its Kotlin name, including methods that return a `CompletableFuture`. 1.2 had
+blocking methods without the suffix. They are deprecated, and a future release hides them from Java.
+
+Some cases need more care:
 
 * The JVM cannot tell a `List` of JCA certificates from a `List` of _Signum_ certificates. If both overloads have the same parameter
   order, the JCA one takes a `Collection`. Existing calls passing a list still compile.

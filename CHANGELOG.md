@@ -43,6 +43,8 @@ evaluation. After that, 1.x no longer receives any updates.
     * Maven and non-multiplatform Gradle builds depend on `at.asitplus.warden:makoto-jvm`
     * Kotlin and Java callers on the JVM keep all constructors, functions, and properties that use JCA or `java.time` types, or
       that block, without additional imports. Common code does not have them
+    * Java: deprecate `verifyKeyAttestation(…)`, which blocks, in favour of `verifyKeyAttestationBlocking(…)`. The old name will be
+      hidden in a future release
     * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key (**breaking**)
     * Fix: `verifyKeyAttestationBlocking` for the legacy proof format with an encoded public key was not blocking
     * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`
@@ -55,6 +57,8 @@ evaluation. After that, 1.x no longer receives any updates.
     * **`supremeParser` defaults to `true`** (**breaking**), also for configurations that do not mention it
     * Kotlin and Java callers on the JVM keep all constructors, functions, and properties that use JCA or `java.time` types, or
       that block, without additional imports. Common code does not have them
+    * Java: deprecate `collectDebugInfo(…)`, which blocks, in favour of `collectDebugInfoBlocking(…)`. Pass `date.toInstant()` instead
+      of a `java.util.Date`. The old names will be hidden in a future release
     * `toYamlString()` and `fromYamlString()` of all configurations are JVM-only, too
     * `getRkpData()` on a Signum `CertificateChain` returns the typed `RkpProvisioningInfo` (**breaking**). The generic CBOR map
       remains available on the JVM as `getRkpCborMap()`
