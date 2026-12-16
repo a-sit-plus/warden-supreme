@@ -48,7 +48,7 @@ data class CertificateChainValidation(
 abstract class CertChainValidator internal constructor(
     protected val attestationConfiguration: AndroidAttestationConfiguration,
     private val lazyRevocationCheckers: Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>,
-) {
+) : AutoCloseable {
     constructor(attestationConfiguration: AndroidAttestationConfiguration) :
         this(attestationConfiguration, attestationConfiguration.revocationCheckers())
 
@@ -56,14 +56,14 @@ abstract class CertChainValidator internal constructor(
         by lazyRevocationCheckers
 
     /**
-     * Shuts down the revocation list loaders used by this validator (see [AndroidRevocationList.Loader.shutdown]),
-     * closing their HTTP clients. The validator must not be used afterwards. Loaders that were never created are
+     * Closes the revocation list loaders used by this validator (see [AndroidRevocationList.Loader.close]),
+     * including their HTTP clients. The validator must not be used afterwards. Loaders that were never created are
      * not created by this call.
      *
-     * Loaders shared with other validators (as within a [at.asitplus.attestation.android.Roboto]) are shut down for
+     * Loaders shared with other validators (as within a [at.asitplus.attestation.android.Roboto]) are closed for
      * all of them.
      */
-    fun shutdown() = lazyRevocationCheckers.shutdown()
+    override fun close() = lazyRevocationCheckers.closeLoaders()
 
     /** Throws if this certificate is not valid at [date]. */
     @Throws(Throwable::class)
@@ -208,7 +208,13 @@ abstract class CertChainValidator internal constructor(
 
 internal fun AndroidAttestationConfiguration.revocationCheckers() = lazy { revocation.map { it to it.createLoader() } }
 
-/** Shuts down the loaders, if they were ever created. */
-internal fun Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>.shutdown() {
-    if (isInitialized()) value.forEach { (_, loader) -> loader.shutdown() }
+/**
+ * Closes the loaders, if they were ever created. All of them are closed even if some fail to; the first failure is then
+ * thrown, with the others suppressed.
+ */
+internal fun Lazy<List<Pair<AndroidRevocationList.Loader.Configuration<*>, AndroidRevocationList.Loader>>>.closeLoaders() {
+    if (!isInitialized()) return
+    value.mapNotNull { (_, loader) -> catchingUnwrapped { loader.close() }.exceptionOrNull() }
+        .reduceOrNull { first, next -> first.apply { if (next !== first) addSuppressed(next) } }
+        ?.let { throw it }
 }

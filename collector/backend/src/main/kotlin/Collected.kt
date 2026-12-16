@@ -158,7 +158,11 @@ class CollectorStore(private val dir: File) : AutoCloseable {
         }
     }
 
-    private suspend fun refreshReport() {
+    /**
+     * Rebuilds and publishes the report. Holds [fileMutex] from listing the records on: otherwise, a concurrent refresh that
+     * listed fewer records could publish last and leave an outdated report behind.
+     */
+    private suspend fun refreshReport(): Unit = fileMutex.withLock {
         val records = list()
         val temporary = File.createTempFile("index-", ".html", dir)
         try {
@@ -166,14 +170,12 @@ class CollectorStore(private val dir: File) : AutoCloseable {
                 writer.write("<!DOCTYPE html>\n")
                 writer.appendHTML().html { renderCollectedReport(records) }
             }
-            fileMutex.withLock {
-                Files.move(
-                    temporary.toPath(),
-                    indexHtml.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING,
-                )
-            }
+            Files.move(
+                temporary.toPath(),
+                indexHtml.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         } finally {
             temporary.delete()
         }

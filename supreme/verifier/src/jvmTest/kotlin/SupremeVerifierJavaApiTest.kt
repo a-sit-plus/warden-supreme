@@ -33,10 +33,10 @@ private data class JavaProofFixture(
     val certificateChain: List<Certificate>,
 )
 
-/** Counts how often loaders are created from it and shut down. */
-private class CountingLoaderConfiguration : AndroidRevocationList.Loader.Configuration<CountingLoaderConfiguration.Loader> {
+/** Counts how often loaders are created from it and closed. */
+internal class CountingLoaderConfiguration : AndroidRevocationList.Loader.Configuration<CountingLoaderConfiguration.Loader> {
     var created = 0
-    var shutDown = 0
+    var closed = 0
     override val fallbackRevocationListValiditySeconds: Long = 60
 
     override fun createLoader() = Loader().also { created++ }
@@ -44,8 +44,8 @@ private class CountingLoaderConfiguration : AndroidRevocationList.Loader.Configu
     inner class Loader : AndroidRevocationList.Loader {
         override val fallbackRevocationListValiditySeconds: Long = 60
         override suspend fun load(now: Instant) = AndroidRevocationList(emptyMap())
-        override fun shutdown() {
-            shutDown++
+        override fun close() {
+            closed++
         }
     }
 }
@@ -206,7 +206,7 @@ val SupremeVerifierJavaApiTest by matrixSuite(matrixConfig { execution = Executi
             callbacks.calls shouldBe listOf("challenge", "additional", "issuer", "success")
         }
 
-        test("shutdown from Java closes the revocation list loaders") { fixture ->
+        test("closing from Java closes the revocation list loaders") { fixture ->
             val loader = CountingLoaderConfiguration()
             val harness = fixture.javaHarness { copy(revocation = listOf(loader)) }
             val issued = fixture.issueJavaProof(harness)
@@ -215,10 +215,10 @@ val SupremeVerifierJavaApiTest by matrixSuite(matrixConfig { execution = Executi
             harness.verify(issued.proof, callbacks).get(10, TimeUnit.SECONDS)
                 .shouldBeInstanceOf<AttestationResponse.Success>()
             loader.created shouldBe 1
-            loader.shutDown shouldBe 0
+            loader.closed shouldBe 0
 
-            harness.shutdown()
-            loader.shutDown shouldBe 1
+            harness.close()
+            loader.closed shouldBe 1
         }
 
         test("concurrent Java challenge futures complete with distinct nonces") { fixture ->

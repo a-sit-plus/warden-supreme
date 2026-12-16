@@ -41,9 +41,11 @@
     * `CertChainValidator` is now an abstract class fixing the order of checks; `JcaCertChainValidator` (formerly `JvmCertChainValidator`) and the new
       `SupremeCertChainValidator` only provide signature, validity, path and security-level checks
     * Revocation lists are loaded once per chain validation and revocation loaders are shared by all engines of a `Roboto` instance
-    * Add `shutdown()` to `Roboto`, `Makoto`, `AttestationVerifier` and `JavaAttestationVerifier` (as well as to standalone
-      engines, `CertChainValidator` and `AndroidRevocationList.Loader`), which closes the HTTP clients of the revocation list
-      loaders created from their configuration. Call it when your service stops; previously these clients were never closed
+    * `Roboto`, `AttestationService` (and thus `Makoto`), `AttestationVerifier` and `JavaAttestationVerifier` (as well as
+      standalone engines, `CertChainValidator` and `AndroidRevocationList.Loader`) are now `AutoCloseable`. `close()` closes the HTTP clients of the
+      revocation list loaders created from their configuration. Call it when your service stops; previously these clients were
+      never closed. `HttpLoader.shutdown()` is deprecated in favour of `close()`
+    * Replaying a debug statement closes the HTTP clients it creates
     * Deprecate Kotlin-facing JCA overloads in Roboto, the JCA RKP helpers, and the JCA constructors of Roboto's exceptions
     * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
       `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`

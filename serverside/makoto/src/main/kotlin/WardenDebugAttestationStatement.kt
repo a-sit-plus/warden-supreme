@@ -69,7 +69,7 @@ internal constructor(
     }
 
     /**
-     * Creates a new [Makoto] instance based on recorded debug data.
+     * Creates a new [Makoto] instance based on recorded debug data. The caller owns it and should [close][Makoto.close] it.
      */
     fun createWarden(): Makoto {
         require(androidAttestationConfiguration != null || iosAttestationConfiguration != null) { "At least one attestation configuration (iOS or Android) must be provided" }
@@ -122,7 +122,7 @@ internal constructor(
      *  ```
      */
     suspend fun replayGenericAttestation() =
-        createWarden().verifyAttestation(genericAttestationProof!!, challenge!!, clientData)
+        createWarden().use { it.verifyAttestation(genericAttestationProof!!, challenge!!, clientData) }
 
     /**
      * Replays a recorded [Attestation]; on success, the result holds the attested Signum public key.
@@ -131,7 +131,7 @@ internal constructor(
     suspend fun replayKeyAttestation(): KeyAttestation<SignumPublicKey> {
         val proof = requireNotNull(keyAttestation) { "Debug statement does not contain a typed attestation proof" }
         val expectedChallenge = requireNotNull(challenge) { "Debug statement does not contain a challenge" }
-        return createWarden().verifyKeyAttestation(proof, expectedChallenge)
+        return createWarden().use { it.verifyKeyAttestation(proof, expectedChallenge) }
     }
 
     /**
@@ -145,7 +145,7 @@ internal constructor(
      * ```
      */
     suspend fun replayKeyAttestationLegacy() =
-        createWarden().verifyKeyAttestation(genericAttestationProof!!, challenge!!, clientData!!)
+        createWarden().use { it.verifyKeyAttestation(genericAttestationProof!!, challenge!!, clientData!!) }
 
 
     override fun serialize() = jsonDebug.encodeToString(this)

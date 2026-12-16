@@ -52,6 +52,7 @@ class AndroidDebugAttestationStatement(
         require(version == wardenVersion) { "Version mismatch! This debug statement was created using Warden Supreme $version. The current version is $wardenVersion" }
     }
 
+    /** Creates a new [Roboto] from the recorded configuration. The caller owns it and should [close][Roboto.close] it. */
     fun checkerFromConfig(): Roboto = Roboto(
         if (revocationLists.isEmpty()) configuration
         else configuration.copy(
@@ -60,7 +61,7 @@ class AndroidDebugAttestationStatement(
     )
 
     override suspend fun replay() =
-        checkerFromConfig().verify(attestationStatement, verificationTime, challenge)
+        checkerFromConfig().use { it.verify(attestationStatement, verificationTime, challenge) }
 
     override fun serialize() = jsonDebug.encodeToString(this)
 

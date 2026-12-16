@@ -243,7 +243,7 @@ data class AndroidRevocationList(
      * Implementing classes are expected to be configured with any
      * parameters needed for loading, s.t. loading itself requires no parameters
      */
-    interface Loader {
+    interface Loader : AutoCloseable {
         val fallbackRevocationListValiditySeconds: Long
 
         @OptIn(ExperimentalSerializationApi::class)
@@ -282,9 +282,9 @@ data class AndroidRevocationList(
 
         /**
          * Releases resources held by this loader, such as an HTTP client. The loader must not be used afterwards.
-         * Does nothing by default; [HttpLoader] closes its HTTP client.
+         * Does nothing by default; [HttpLoader] closes its HTTP client. May be called more than once.
          */
-        fun shutdown() {}
+        override fun close() {}
 
         companion object {
             object ConfigurationSerializer :
@@ -367,14 +367,17 @@ data class AndroidRevocationList(
     ) : AndroidRevocationList.CachingLoader() {
 
         /**
-         * Shuts down the HTTP client instance associated with the loader.
+         * Closes the HTTP client instance associated with the loader.
          *
          * This method releases resources held by the HTTP client to ensure that
          * no further network connections or operations can occur. It should be
          * called when the loader is no longer needed to clean up resources
          * effectively and avoid potential memory leaks.
          */
-        override fun shutdown() = httpClient.close()
+        override fun close() = httpClient.close()
+
+        @Deprecated("Renamed to close().", ReplaceWith("close()"))
+        fun shutdown() = close()
 
         private val httpClient = HttpClient(engineFactory) {
             config()

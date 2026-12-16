@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  * The verifier itself remains suspend-based. This adapter exposes ordinary Java callback methods and
  * completes a [CompletableFuture] when the asynchronous verification operation finishes.
  */
-internal class JavaAttestationVerifier internal constructor(configuration: SupremeConfiguration) {
+internal class JavaAttestationVerifier internal constructor(configuration: SupremeConfiguration) : AutoCloseable {
 
     private val verifier = AttestationVerifier(configuration)
 
@@ -45,13 +45,12 @@ internal class JavaAttestationVerifier internal constructor(configuration: Supre
         }
 
     /**
-     * Closes the HTTP clients that load Android revocation lists (see [AttestationVerifier.shutdown]).
+     * Closes the HTTP clients that load Android revocation lists (see [AttestationVerifier.close]).
      *
      * Create one instance and use it for the lifetime of a service. Call this when the service stops, once all returned
      * futures have completed. This instance must not be used afterwards. It may be called more than once.
      */
-    @JvmName("shutdown")
-    internal fun shutdown() = verifier.shutdown()
+    override fun close() = verifier.close()
 
     internal interface Callbacks {
         fun onChallengeValidated(challenge: AttestationChallenge, proof: AttestationProof)
