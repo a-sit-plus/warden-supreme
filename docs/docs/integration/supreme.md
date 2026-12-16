@@ -41,6 +41,19 @@ use [Spring](https://spring.io/), Ktor, or another HTTP framework.
   ```
 
 
+### Signum Initialisation
+
+Signum's cryptographic providers must be installed before their first use. Warden Supreme installs them on a best-effort
+basis. No separate call is needed if one of these comes first:
+
+* creating or deserialising a `SupremeConfiguration`, `AndroidAttestationConfiguration`, or `IosAttestationConfiguration`,
+  and hence also creating a `Makoto` or `Roboto`
+* creating an `AttestationVerifier`
+* creating an `AttestationClient`, or calling `createAttestationProof`
+* creating an `AndroidAttestationIssuer`
+
+When in doubt, call `Signum.installSupreme()` at startup. Repeated calls are harmless.
+
 ## High-Level Attestation Flow
 
 Figure&nbsp;1 shows the attestation flow:
