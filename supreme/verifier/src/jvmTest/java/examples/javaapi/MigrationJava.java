@@ -24,7 +24,7 @@ public final class MigrationJava {
         Makoto makoto = new Makoto(configuration, Duration.ofMinutes(5));
 
         KeyAttestation<at.asitplus.signum.indispensable.PublicKey> result =
-            /* (1)! */ makoto.verifyKeyAttestation(attestation, challenge);
+            /* (1)! */ makoto.verifyKeyAttestationBlocking(attestation, challenge);
         PublicKey jcaKey = result.toJcaKeyAttestation().getAttestedPublicKey();
 
         AttestationResult.Android.Verified details = (AttestationResult.Android.Verified) result.getDetails();

@@ -93,12 +93,13 @@ The following example verifies an Android attestation and continues with JCA typ
 --8<-- "MigrationJava.java:migration-java-makoto"
 ```
 
-1. `verifyKeyAttestation` returns a _Signum_ public key. Skip the conversion if you can work with that.
+1. `verifyKeyAttestationBlocking` returns a _Signum_ public key. Skip the conversion if you can work with that.
 2. Likewise, `details.getAttestationCertificateChain()` returns _Signum_ certificates.
 
-The most useful synchronous methods are:
+Methods that block where Kotlin has a suspending function are called `…Blocking`. The names without this suffix, which 1.2 had in
+places, are deprecated, and a future release will hide them. The most useful synchronous methods are:
 
-* `makoto.verifyKeyAttestation(Attestation, byte[])` for the unified key-attestation representation
+* `makoto.verifyKeyAttestationBlocking(Attestation, byte[])` for the unified key-attestation representation
 * `makoto.getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android chain of _Signum_
   certificates
 * `makoto.getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
@@ -149,8 +150,6 @@ content.
 _Roboto_ is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java back-ends use its blocking methods:
 
 * `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
-* `collectDebugInfo(List<X509Certificate>, byte[], java.time.Instant)`
-* `collectDebugInfo(List<X509Certificate>, byte[], java.util.Date)`
 * `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
 
 Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
