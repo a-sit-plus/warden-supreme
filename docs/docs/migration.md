@@ -264,13 +264,13 @@ variants of functions take their parameters in a different order, which keeps th
     | JCA in 1.2 | JCA in 2.0 | Status of the old code |
     | --- | --- | --- |
     | `verifyKeyAttestation(proof, challenge)` | `verifyKeyAttestation(challenge, proof)` | Compiles, returns a *Signum* key |
-    | `verifyKeyAttestationBlocking(proof, challenge)` | `verifyKeyAttestationBlocking(challenge, proof)` | Breaks until imported, then returns a *Signum* key |
-    | `android.verifyKeyAttestation(certificates, challenge)` | `android.verifyKeyAttestation(challenge, certificates)` | Breaks until imported, then Deprecated |
-    | `android.verifyKeyAttestationBlocking(certificates, challenge)` | `android.verifyKeyAttestationBlocking(challenge, certificates)` | Breaks until imported, then Deprecated |
+    | `verifyKeyAttestationBlocking(proof, challenge)` | `verifyKeyAttestationBlocking(challenge, proof)` | Compiles, returns a *Signum* key |
+    | `android.verifyKeyAttestation(certificates, challenge)` | `android.verifyKeyAttestation(challenge, certificates)` | Deprecated |
+    | `android.verifyKeyAttestationBlocking(certificates, challenge)` | `android.verifyKeyAttestationBlocking(challenge, certificates)` | Deprecated |
     | `AttestationResult.Android.attestationCertificateChain` | `jcaAttestationCertificateChain` | Breaks |
     | `AttestationResult.Android.attestationCertificateClosestToRoot` | `jcaAttestationCertificateClosestToRoot` | Breaks |
     | `AttestationResult.Android.leafCertificate` | `jcaLeafCertificate` | Breaks |
-    | `AttestationResult.Android.Verified(certificates)` | `AttestationResult.Android.Verified.fromJcaCertificateChain(certificates)` | Breaks until imported (`at.asitplus.attestation.invoke`), then Deprecated |
+    | `AttestationResult.Android.Verified(certificates)` | `AttestationResult.Android.Verified.fromJcaCertificateChain(certificates)` | Deprecated |
     | `TrustedRoot.publicKey` | `jcaPublicKey` | Breaks |
     | `TrustedRoot.trustAnchor` | `jcaTrustAnchor` | Breaks |
     | `TrustedRoot.PublicKey.caName` | `jcaCaName` | Breaks |
@@ -283,15 +283,14 @@ variants of functions take their parameters in a different order, which keeps th
 
     **Breaks** means that code using the value as a JCA type breaks. The old names still exist and hold *Signum* types.
 
-    The statuses are those of Kotlin code; [Java](#java) has its own table. The `jca` members and JCA variants of *Makoto*
-    and its results are extensions now, so Kotlin callers import them from `at.asitplus.attestation`. Those of
-    `TrustedRoot` and the exceptions are members and need no import.
+    **Deprecated** calls still take and return JCA types. The statuses are those of Kotlin code; [Java](#java) has its own
+    table.
 
 ### Common Code and the JVM
 
-*Warden makoto* is a Kotlin Multiplatform module now. It still targets the JVM alone,
-because the App Attest library it relies on does. What needs the JVM became an extension function, so a Kotlin back-end
-imports it from `at.asitplus.attestation`:
+*Warden makoto* is a Kotlin Multiplatform module now. It still targets the JVM alone, because the App Attest library it relies on
+does. Your back-end keeps everything that uses Java types or blocks, and needs no new imports. Code that you move to
+`commonMain` cannot use these members:
 
 * `verifyKeyAttestationBlocking(…)`, also on `makoto.android`
 * All functions taking or returning JCA keys and certificates, including the deprecated ones for the legacy
@@ -302,9 +301,8 @@ imports it from `at.asitplus.attestation`:
 The constructors of `Makoto` taking `java.time` types became functions of the same name. Kotlin code using them compiles
 unchanged, as long as it passes an offset.
 
-The *Supreme* verifier is split in the same way, but nothing about its coordinates changes. Two ways to create a clock from
-`java.time` types need an import from `at.asitplus.attestation.supreme`: `SupremeConfiguration.Clock.from(java.time.Clock)`, and
-`SupremeConfiguration.Clock.Fixed(java.time.Instant)`, whose import is called `invoke`.
+The *Supreme* verifier is split in the same way. Its coordinates do not change, and `SupremeConfiguration.Clock` still accepts
+`java.time.Clock` and `java.time.Instant`.
 
 Parsed iOS versions are of type `io.github.z4kn4fein.semver.Version` instead of `net.swiftzer.semver.SemVer`. This affects
 `AttestationResult.IOS.Verified.iosVersion`, `OsVersions.semVerParsed` and `BuildNumber.semVerRepresentation`. `major`,
@@ -353,13 +351,16 @@ taking Java types, and `loadBlocking(…)`. Common code and iOS do not have thes
 
 ## Java
 
-The sections above apply to Java as well, except for the imports: Java keeps the constructors and most methods that take JCA or
-`java.time` types, even where Kotlin needs an extension of *Makoto* now. What changes for Java is what it gets back. *Signum* types are the
-default, so you convert keys and certificates wherever the rest of your code uses the JCA.
+The sections above apply to Java as well. Java keeps the constructors and methods that take JCA or `java.time` types. What
+changes is what it gets back: *Signum* types are the default, so you convert keys and certificates wherever the rest of your
+code uses the JCA.
 
 These keep working as they are:
 
-* All constructors of `Makoto` and `SupremeConfiguration`
+* All constructors of `Makoto` and `SupremeConfiguration`, and `SupremeConfiguration.Clock.from(java.time.Clock)`
+* `makoto.getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`, which still returns a JCA key, but is deprecated
+* `new AttestationResult.Android.Verified(List<X509Certificate>)`
+* `AttestationResult.Android.getAttestationRecord()`, deprecated as before
 * `roboto.verifyBlocking(…)`, which still returns JCA certificates, and all variants of `collectDebugInfo`
 * The constructors of `TrustedRoot`, `PatchLevel`, and *Roboto*'s exceptions, and the configuration builders
 * `AndroidRevocationList.isExpired(…)`, `find(…)`, and `isRevokedOrSuspended(…)`
@@ -410,30 +411,24 @@ The conversions are static methods of *Signum*'s `JcaExtensionsKt`:
     ```
 
     1. The result holds a *Signum* key. `toJcaKeyAttestation` converts it.
-    2. `AttestationResultJca` has the JCA view of a result. `details.getAttestationCertificateChain()` returns *Signum*
-       certificates.
+    2. Getters of JCA types carry the prefix `jca`. `getAttestationCertificateChain()` returns *Signum* certificates.
 
 ### Where Everything Went
 
-Every old call in this table breaks. In *Makoto*, getters of JCA types and the blocking functions of interfaces became static
-methods.
+Every old call in this table breaks, because it returns another type or takes other parameters.
 
 ??? abstract "All members that changed, as seen from Java"
 
     | 1.2 | 2.0 |
     | --- | --- |
     | `makoto.verifyKeyAttestation(Attestation, byte[])` returning a JCA key | Returns a *Signum* key. `makoto.verifyKeyAttestation(byte[], Attestation)` returns a JCA key, but is deprecated. |
-    | `makoto.getAndroid().verifyKeyAttestationBlocking(List<X509Certificate>, byte[])` | `MakotoKt.verifyKeyAttestationBlocking(makoto.getAndroid(), List<Certificate>, byte[])`. The deprecated JCA variant takes the challenge before the `List<X509Certificate>`. |
-    | `AttestationResult.Android`: `getAttestationCertificateChain()`, `getAttestationCertificateClosestToRoot()`, `getLeafCertificate()` as JCA types | `AttestationResultJca.getJcaAttestationCertificateChain(result)`, `getJcaAttestationCertificateClosestToRoot(result)`, `getJcaLeafCertificate(result)` |
-    | `AttestationResult.Android.getAttestationRecord()` | `AttestationResultJca.getAttestationRecord(result)`, deprecated as before |
-    | `new AttestationResult.Android.Verified(List<X509Certificate>)` | `AttestationResultJca.fromJcaCertificateChain(AttestationResult.Android.Verified.Companion, certificates)` |
+    | `AttestationResult.Android`: `getAttestationCertificateChain()`, `getAttestationCertificateClosestToRoot()`, `getLeafCertificate()` as JCA types | `getJcaAttestationCertificateChain()`, `getJcaAttestationCertificateClosestToRoot()`, `getJcaLeafCertificate()` |
     | `TrustedRoot`: `getPublicKey()`, `getTrustAnchor()`, `PublicKey.getCaName()`, `Certificate.getCertificate()` as JCA types | `getJcaPublicKey()`, `getJcaTrustAnchor()`, `PublicKey.getJcaCaName()`, `Certificate.getJcaCertificate()` |
     | `CertificateInvalidException`: `getCertificateChain()`, `getInvalidCertificate()` as JCA types | `getJcaCertificateChain()`, `getJcaInvalidCertificate()` |
     | `RevocationException.Revoked`: `getCertificateChain()`, `getRevokedCertificate()` as JCA types | `getJcaCertificateChain()`, `getJcaRevokedCertificate()` |
     | `AndroidDebugAttestationStatement.getAttestationStatement()` returning JCA certificates | Returns *Signum* certificates. Convert them with `JcaExtensionsKt`. |
     | `new AndroidAttestationConfiguration.AppData(…)` with eight or more arguments | A parameter of type `TrustedRootOverrides` was inserted after the `Set<TrustedRoot>`. Use the builder, or pass `null` for the one you do not need. |
     | `new AndroidAttestationConfiguration(…)` taking a single `AppData`, or sets of trust anchors as `byte[]` | One more `boolean` at the end. Use the builder to leave it out. |
-    | `SupremeConfiguration.Clock.from(java.time.Clock)` | `SupremeConfiguration.Clock.Companion.from(java.time.Clock)`. The constructors of `SupremeConfiguration` still take a Java clock directly. |
 
     The getters that return JCA types in 1.2 still exist, but return *Signum* types. [Using Warden Supreme from
     Java](integration/java.md) describes the API as it is now.

@@ -15,8 +15,11 @@ seems to disagree with `DEVELOPMENT.md`, `DEVELOPMENT.md` wins.
   ([Changing the Wire Format](DEVELOPMENT.md#changing-the-wire-format)). Clients in the field do not update themselves.
 * **Defaults are API.** Changing a default can make a back-end accept attestations it used to reject, or the reverse. Never change
   one in passing.
-* **`internal` functions with a `@JvmName` are public API** for Java callers ([Common Code and Java
-  Callers](DEVELOPMENT.md#common-code-and-java-callers)). Don't remove or rename them because nothing in Kotlin uses them.
+* **`internal` constructors taking Java types and `internal` functions with a `@JvmName` are public API** for Java callers ([Common
+  Code and Java Callers](DEVELOPMENT.md#common-code-and-java-callers)). Don't remove or rename them because nothing in Kotlin uses
+  them.
+* **No JVM-only extensions on common classes.** Members with Java types come from an `expect` supertype, so that callers need no
+  import.
 * **No `runCatching`** in examples or docs; use KmmResult's `catching { }` / `catchingUnwrapped { }`.
 * **Tests** use `matrixSuite`.
 * **Annotations** in example code: `/* (n)! */` at the start of the line, and the annotated line indented four spaces less than its

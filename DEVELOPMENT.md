@@ -47,18 +47,22 @@ such API without turning it into extensions:
 * **Functions and properties** come from a supertype. A common class inherits from an `expect sealed class` or
   `expect sealed interface`, which is empty in common code and on iOS. The `actual` one on the JVM has the members. Kotlin and Java
   find them on the class itself, without imports. This also works for interfaces and companion objects, whose `invoke` replaces a
-  constructor for Kotlin callers. See `JavaApi.kt` in _Warden roboto_ and `AttestationConfigurationYaml.kt` in `supreme-common`.
+  constructor for Kotlin callers. See `JavaApi.kt` in _Warden roboto_, _Warden makoto_ and the _Supreme_ verifier, and
+  `AttestationConfigurationYaml.kt` in `supreme-common`.
 * **Constructors** cannot be inherited. `JavaInterop.kt` declares placeholders for Java types, which are type aliases of the real ones
   on the JVM. Constructors taking them are `internal`: Java can call these, Kotlin does not see them.
 
-Members with an explicit `@JvmName` may be `internal` as well, to offer something to Java callers only. Interfaces support neither
-`@JvmName` nor `@JvmOverloads`.
+Members with an explicit `@JvmName` may be `internal` as well, to offer something to Java callers only. Some cases need more care:
 
-_Warden makoto_ and the _Supreme_ verifier do not use such supertypes: there, Java callers get `internal` functions with placeholder
-types, and Kotlin callers get extensions. Functions of their interfaces are static methods for Java.
+* The JVM cannot tell a `List` of JCA certificates from a `List` of _Signum_ certificates. If both overloads have the same parameter
+  order, the JCA one takes a `Collection`. Existing calls passing a list still compile.
+* Interfaces support neither `@JvmName` nor `@JvmOverloads`, so the previous point is the only way to keep such overloads apart there.
+* A static method of an interface must be a public `@JvmStatic` member of its companion object, declared in common code. That is why
+  the placeholder `JavaClock` of the _Supreme_ verifier is public. Don't make others public without such a reason.
 
-Kotlin code never uses the API meant for Java only, so it needs tests in Java: `RobotoFromJava`, `JavaInteropTest`, and
-`SupremeConfigurationFromJava`. `JavaTypesFromKotlinTest` makes sure that Kotlin callers of _roboto_ need no imports.
+Kotlin code never uses the API meant for Java only, so it needs tests in Java: `RobotoFromJava`, `MakotoFromJava`, `JavaInteropTest`, and
+`SupremeConfigurationFromJava`. `JavaTypesFromKotlinTest`, `MakotoJavaTypesTest` and `SupremeJavaTypesTest` live in packages of their
+own, so they stop compiling if Kotlin callers suddenly need an import.
 
 ## Changelog
 
