@@ -5,8 +5,8 @@
 [migration guide](migration.md) shows old and new code side by side.
 { .ws-lead }
 
-!!! tip "1.x Maintainance Mode"
-    Until Warden Supreme 2.0.0 proper is released, 1.x versions are in maintainance mode.
+!!! tip "1.x Maintenance Mode"
+    Until Warden Supreme 2.0.0 proper is released, 1.x versions are in maintenance mode.
     We evaluate each fix individually before we backport it and 1.x will still receive critical security fixes. Once the final 2.0.0 version is out, 1.x no
     longer receives any updates. [Why We Release an Alpha](#why-we-release-an-alpha) explains the plan.
     This transition phase is expected to take several weeks.
