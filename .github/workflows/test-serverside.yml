@@ -33,7 +33,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - name: Run Tests
-        run: ./gradlew :makoto:test :roboto:jvmTest
+        run: ./gradlew :makoto:jvmTest :roboto:jvmTest
+      - name: Check that common code uses no JVM API
+        run: ./gradlew -Pwarden.checkCommonCode=true :makoto:compileCommonMainKotlinMetadata
       - name: Test Report
         uses: dorny/test-reporter@v2
         if: success() || failure()

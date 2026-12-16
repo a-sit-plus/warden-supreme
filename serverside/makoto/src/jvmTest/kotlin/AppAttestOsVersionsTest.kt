@@ -20,7 +20,7 @@ val AppAttestOsVersionsTest by matrixSuite {
         val sample = Attestation.fromJSON(
             requireNotNull(this::class.java.classLoader.getResourceAsStream("ios-appattest.json")).readBytes().decodeToString()
         ).shouldBeInstanceOf<IosHomebrewAttestation>()
-        val credCert = Makoto.appAttestReader.readValue<AttestationObject>(sample.attestation)
+        val credCert = appAttestReader.readValue<AttestationObject>(sample.attestation)
             .attStmt.x5c.first().parseToCertificate()!!
 
         val (version, build) = credCert.appAttestOsVersions()

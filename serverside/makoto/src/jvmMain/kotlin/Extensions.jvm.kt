@@ -1,3 +1,4 @@
+@file:JvmName("ExtensionsKt")
 @file:OptIn(ExperimentalTime::class)
 
 package at.asitplus.attestation
@@ -27,7 +28,6 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.listSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import net.swiftzer.semver.SemVer
 import org.bouncycastle.asn1.ASN1InputStream
 import org.bouncycastle.asn1.DEROctetString
 import org.bouncycastle.asn1.DLSequence
@@ -129,14 +129,14 @@ private fun X509Certificate.getTaggedOctetString(oid: String, tagNo: Int): DEROc
  * first `x5c` entry of an App Attest attestation object). Only reads the certificate; nothing is verified, so it also
  * works for attestations that failed verification.
  *
- * The version is `null` if it is absent or no valid [SemVer]; the build number is `null` if it is absent.
+ * The version is `null` if it is absent or no valid version; the build number is `null` if it is absent.
  * Throws if the build number is present but malformed, or if the certificate lacks the OS-version extension altogether.
  */
 fun X509Certificate.appAttestOsVersions(): ParsedVersions = runCatching {
     getTaggedOctetString(
         oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
         tagNo = AttestationValidator.AppleCertificateExtensions.OS_VERSION_TAG_NO,
-    )?.octets?.let(::String)?.let { SemVer.parse(it) }
+    )?.octets?.let(::String)?.let(::parseIosVersion)
 }.getOrNull() to getTaggedOctetString(
     oid = AttestationValidator.AppleCertificateExtensions.OS_VERSION_OID,
     //the SemVer-encoded iOS version and the build number use distinct tags, which are three numbers apart
@@ -264,28 +264,7 @@ object ValidatedAttestationSerializer : KSerializer<ValidatedAttestation> {
     }
 }
 
-internal fun PublicKey.transcodeToAllFormats() = toPublicKey().let {
-    when (it) {
-        is EcdsaPublicKey -> listOf(
-            it.asn1.toDer(),
-            it.toAnsiX963Encoded(useCompressed = it.preferCompressedRepresentation),
-            it.toAnsiX963Encoded(useCompressed = !it.preferCompressedRepresentation),
-            it.didEncoded.encodeToByteArray()
-        )
-
-        is RsaPublicKey -> listOf(
-            it.asn1.toDer(),
-            it.iosEncoded,
-            it.didEncoded.encodeToByteArray()
-        )
-
-        else -> throw IllegalArgumentException("Unsupported public key type: ${it::class}")
-    }
-}
-
 internal fun String.decodeBase64ToArray() = Base64.decode(this)
-
-internal fun ByteArray.encodeBase64() = Base64.toBase64String(this)
 
 internal fun Clock.toJavaClock(): java.time.Clock =
     object : java.time.Clock() {
@@ -302,47 +281,12 @@ internal fun Clock.toJavaClock(): java.time.Clock =
 
 internal fun kotlin.time.Instant.toJavaDate() = Date.from(toJavaInstant())
 
-fun ByteArray.parseToPublicKey(): PublicKey =
-    try {
-        SignumPublicKey.fromAsn1(this).toJcaPublicKey()
-    } catch (e: Throwable) {
-        when (firstOrNull()?.toUByte()) {
-            ANSIECPrefix.UNCOMPRESSED.prefixUByte -> EcdsaPublicKey.fromAnsiX963Bytes(
-                ECCurve.fromIosEncodedPublicKeyLength(size)
-                    ?: throw IllegalArgumentException("Unknown curve in iOS raw key"),
-                this,
-            )
-            (BERTags.SEQUENCE or BERTags.CONSTRUCTED) -> RsaPublicKey.fromAsn1.PKCS1(this)
-            else -> throw IllegalArgumentException("Unknown iOS key type")
-        }.toJcaPublicKey()
-    }
-
-/**
- * Drops or adds zero bytes at the start until the [size] is reached
- */
-private fun ByteArray.ensureSize(size: Int): ByteArray = when {
-    this.size > size -> this.drop(1).toByteArray().ensureSize(size)
-    this.size < size -> (byteArrayOf(0) + this).ensureSize(size)
-    else -> this
-}
+/** Parses a DER-encoded public key, or one in the raw format iOS uses, to a JCA key. */
+fun ByteArray.parseToPublicKey(): PublicKey = parseToSignumPublicKey().toJcaPublicKey()
 
 // taken from https://github.com/Kotlin/kotlinx-datetime/pull/249/
 fun java.time.Clock.toKotlinClock(): Clock = let {
     object : Clock {
         override fun now(): kotlin.time.Instant = instant().toKotlinInstant()
     }
-}
-
-class InstantLongSerializer : KSerializer<kotlin.time.Instant> {
-
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("InstantLongSerializer", PrimitiveKind.LONG)
-
-    override fun deserialize(decoder: Decoder): kotlin.time.Instant {
-        return kotlin.time.Instant.fromEpochMilliseconds(decoder.decodeLong())
-    }
-
-    override fun serialize(encoder: Encoder, value: kotlin.time.Instant) {
-        encoder.encodeLong(value.toEpochMilliseconds())
-    }
-
 }

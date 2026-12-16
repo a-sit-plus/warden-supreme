@@ -45,8 +45,6 @@ dependencies {
     implementation(ktor("server-html-builder"))
     implementation(libs.logback.classic)
     implementation(serialization("json-io"))
-    // Makoto's App Attest OS versions (ParsedVersions) expose SemVer, which Makoto only has as an implementation dependency.
-    implementation(libs.semver)
 
     testImplementation(ktor("server-test-host"))
     testImplementation(project(":generator"))

@@ -126,7 +126,7 @@ internal constructor(
 
     /**
      * Replays a recorded [Attestation]; on success, the result holds the attested Signum public key.
-     * Use [toJcaKeyAttestation] for the legacy JCA representation.
+     * On the JVM, `toJcaKeyAttestation()` converts it to the legacy JCA representation.
      */
     suspend fun replayKeyAttestation(): KeyAttestation<SignumPublicKey> {
         val proof = requireNotNull(keyAttestation) { "Debug statement does not contain a typed attestation proof" }
@@ -135,17 +135,12 @@ internal constructor(
     }
 
     /**
-     * Replays
-     * ```kotlin
-     *     verifyKeyAttestation(
-     *         attestationProof: List<ByteArray>,
-     *         challenge: ByteArray,
-     *         encodedPublicKey: ByteArray
-     *     ): KeyAttestation<PublicKey>
-     * ```
+     * Replays a recorded verification of the legacy attestation format. On success, the result holds the Signum public key.
      */
-    suspend fun replayKeyAttestationLegacy() =
-        createWarden().use { it.verifyKeyAttestation(genericAttestationProof!!, challenge!!, clientData!!) }
+    suspend fun replayKeyAttestationLegacy(): KeyAttestation<SignumPublicKey> =
+        createWarden().use {
+            it.verifyLegacyKeyAttestation(genericAttestationProof!!, challenge!!, clientData!!.parseToSignumPublicKey())
+        }
 
 
     override fun serialize() = jsonDebug.encodeToString(this)
