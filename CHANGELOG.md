@@ -48,6 +48,12 @@
     * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
       `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
     * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
+* Move the code of `supreme-verifier` that does not depend on the JVM to `commonMain`. The JVM remains its only target, and its coordinates do not change
+    * Kotlin callers import `SupremeConfiguration.Clock.from` and `SupremeConfiguration.Clock.Fixed`'s `invoke` to pass
+      `java.time.Clock` and `java.time.Instant` **THIS IS A BREAKING CHANGE**
+    * Java: `SupremeConfiguration.Clock.from(java.time.Clock)` becomes `SupremeConfiguration.Clock.Companion.from(…)` **THIS IS A BREAKING CHANGE**
+    * Java: add constructors of `SupremeConfiguration` that take a `SupremeConfiguration.Clock`, such as `SupremeConfiguration.Clock.Fixed`
+    * Java: a `SupremeConfiguration` created without a clock can be serialized
 * **Makoto is a Kotlin Multiplatform module**, for now targeting only the JVM **THIS IS A BREAKING CHANGE**
     * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:makoto-jvm`
     * Blocking functions and everything using JCA or `java.time` types exist on the JVM only. Kotlin and Java callers use them as before,

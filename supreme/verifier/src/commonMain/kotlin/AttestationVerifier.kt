@@ -34,8 +34,7 @@ import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
-import java.util.TreeSet
-import java.util.TreeMap
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -673,7 +672,7 @@ interface AttestationChallengeValidator {
      * Implementations may throw if they cannot store the challenge. For example, [InMemoryChallengeCache] throws
      * [InMemoryChallengeCache.ChallengeCacheFullException] when its bounded in-memory capacity is exhausted.
      */
-    @Throws(InMemoryChallengeCache.ChallengeCacheFullException::class)
+    @Throws(InMemoryChallengeCache.ChallengeCacheFullException::class, CancellationException::class)
     suspend fun store(challenge: AttestationChallenge)
 
     /**
@@ -800,27 +799,22 @@ constructor(
 
     private val mutex = Mutex()
 
-    private class ChallengeEntry(val nonce: ByteArray, val challenge: AttestationChallenge)
+    private val challengesByNonce = HashMap<Nonce, ChallengeEntry>()
+    private val challengesByExpiry = ExpiryQueue()
 
-    private val challengesByNonce = TreeMap<ByteArray, ChallengeEntry>(::compareUnsigned)
-    private val challengesByExpiry = TreeSet<ChallengeEntry> { left, right ->
-        val expiry = left.challenge.validUntil.compareTo(right.challenge.validUntil)
-        if (expiry != 0) expiry else compareUnsigned(left.nonce, right.nonce)
-    }
-
-    @Throws(ChallengeCacheFullException::class)
+    @Throws(ChallengeCacheFullException::class, CancellationException::class)
     override suspend fun store(challenge: AttestationChallenge) {
         mutex.withLock {
             pruneExpiredEntries()
-            val nonce = challenge.nonce
+            val nonce = Nonce(challenge.nonce)
             if (!challengesByNonce.containsKey(nonce) && challengesByNonce.size >= maxChallenges) {
                 throw ChallengeCacheFullException(maxChallenges)
             }
             // Strong cryptographic nonces make collisions unrealistic, so we simply overwrite
-            challengesByNonce.remove(nonce)?.let(challengesByExpiry::remove)
+            challengesByNonce.remove(nonce)?.let { challengesByExpiry.remove(it) }
             ChallengeEntry(nonce, challenge).also {
                 challengesByNonce[nonce] = it
-                challengesByExpiry += it
+                challengesByExpiry.add(it)
             }
         }
     }
@@ -832,11 +826,11 @@ constructor(
                 return ChallengeValidationResult.Failure.NonceExtraction(it)
             }
             pruneExpiredEntries()
-            return find(nonce)
+            return find(Nonce(nonce))
         }
     }
 
-    private fun find(nonce: ByteArray): ChallengeValidationResult {
+    private fun find(nonce: Nonce): ChallengeValidationResult {
         val entry = challengesByNonce.remove(nonce) ?: return ChallengeValidationResult.Failure.Other(
             IllegalStateException("No challenge found")
         )
@@ -852,19 +846,76 @@ constructor(
         // Capture time once per call instead of per-entry
         val nowWithOffset = clock.now() + offset
 
-        while (challengesByExpiry.isNotEmpty() && challengesByExpiry.first().challenge.validUntil <= nowWithOffset) {
-            val entry = challengesByExpiry.pollFirst()
-            if (challengesByNonce[entry.nonce] === entry) challengesByNonce.remove(entry.nonce)
+        while (true) {
+            val entry = challengesByExpiry.firstOrNull()?.takeIf { it.challenge.validUntil <= nowWithOffset } ?: return
+            challengesByExpiry.remove(entry)
+            challengesByNonce.remove(entry.nonce)
         }
+    }
+}
+
+/** Compares a nonce by content, so that it can be a key. Only the server's own nonces are ever stored, so nobody can provoke hash collisions. */
+private class Nonce(private val bytes: ByteArray) {
+    override fun equals(other: Any?) = other is Nonce && bytes contentEquals other.bytes
+    override fun hashCode() = bytes.contentHashCode()
+}
+
+private class ChallengeEntry(val nonce: Nonce, val challenge: AttestationChallenge) {
+    /** Position in the [ExpiryQueue]. */
+    var index = -1
+}
+
+/**
+ * Holds challenges so that the next one to expire comes first. This is a binary heap whose entries know their position, which makes adding
+ * and removing any entry take logarithmic time.
+ */
+private class ExpiryQueue {
+    private val heap = mutableListOf<ChallengeEntry>()
+
+    fun firstOrNull(): ChallengeEntry? = heap.firstOrNull()
+
+    fun add(entry: ChallengeEntry) {
+        heap.add(entry)
+        moveUp(entry, heap.lastIndex)
     }
 
-    private fun compareUnsigned(left: ByteArray, right: ByteArray): Int {
-        var index = 0
-        while (index < minOf(left.size, right.size)) {
-            val result = (left[index].toInt() and 0xff) - (right[index].toInt() and 0xff)
-            if (result != 0) return result
-            index++
-        }
-        return left.size.compareTo(right.size)
+    fun remove(entry: ChallengeEntry) {
+        val gap = entry.index
+        val last = heap.removeAt(heap.lastIndex)
+        if (last === entry) return
+        // the last entry fills the gap, and then moves to where it belongs
+        moveUp(last, gap)
+        if (last.index == gap) moveDown(last, gap)
     }
+
+    private fun moveUp(entry: ChallengeEntry, from: Int) {
+        var index = from
+        while (index > 0) {
+            val parent = (index - 1) / 2
+            if (!(entry expiresBefore heap[parent])) break
+            place(heap[parent], index)
+            index = parent
+        }
+        place(entry, index)
+    }
+
+    private fun moveDown(entry: ChallengeEntry, from: Int) {
+        var index = from
+        while (true) {
+            var child = 2 * index + 1
+            if (child > heap.lastIndex) break
+            if (child < heap.lastIndex && heap[child + 1] expiresBefore heap[child]) child++
+            if (!(heap[child] expiresBefore entry)) break
+            place(heap[child], index)
+            index = child
+        }
+        place(entry, index)
+    }
+
+    private fun place(entry: ChallengeEntry, index: Int) {
+        heap[index] = entry
+        entry.index = index
+    }
+
+    private infix fun ChallengeEntry.expiresBefore(other: ChallengeEntry) = challenge.validUntil < other.challenge.validUntil
 }

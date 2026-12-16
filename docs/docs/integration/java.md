@@ -61,13 +61,12 @@ The constructor uses `@JvmOverloads`, so trailing arguments can be omitted when 
 particular, `new SupremeConfiguration(iosConfiguration, androidConfiguration)` uses the system UTC clock and the default
 verification-time offset.
 
-For deterministic tests, construct a serialisable fixed clock with
-`new SupremeConfiguration.Clock.Fixed(java.time.Instant)`. An existing Java clock can also be adapted with
-`SupremeConfiguration.Clock.from(java.time.Clock)`.
+A second constructor takes a `SupremeConfiguration.Clock` in place of the Java clock. For deterministic tests, pass it
+`new SupremeConfiguration.Clock.Fixed(java.time.Instant)`, which can be serialized.
 
 !!! note "Clocks in externalised configuration"
-    `Clock.Fixed` and the system clock have canonical YAML and JSON representations. A clock created with `Clock.from(...)`
-    is a runtime adapter and should not be written to externalised configuration. See
+    `Clock.Fixed` and the system clock have canonical YAML and JSON representations. A configuration created with a
+    Java clock holds a runtime adapter and should not be written to externalised configuration. See
     [Externalising Configuration](config.md) for the supported formats.
 
 ## Using Makoto or Roboto Directly
