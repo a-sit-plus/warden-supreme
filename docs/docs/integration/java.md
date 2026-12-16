@@ -94,14 +94,13 @@ The following example verifies an Android attestation and continues with JCA typ
 ```
 
 1. `verifyKeyAttestation` returns a _Signum_ public key. Skip the conversion if you can work with that.
-2. Likewise, `details.getAttestationCertificateChain()` returns _Signum_ certificates, and `AttestationResultJca` has their
-   JCA counterparts.
+2. Likewise, `details.getAttestationCertificateChain()` returns _Signum_ certificates.
 
 The most useful synchronous methods are:
 
 * `makoto.verifyKeyAttestation(Attestation, byte[])` for the unified key-attestation representation
-* `MakotoKt.verifyKeyAttestationBlocking(makoto.getAndroid(), List<Certificate>, byte[])` for a raw Android chain of
-  _Signum_ certificates
+* `makoto.getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android chain of _Signum_
+  certificates
 * `makoto.getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
 * `makoto.getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
@@ -112,12 +111,12 @@ On failure, the key is `null` and `getDetails()` is an `AttestationResult.Error`
 
 ### Working with JCA Types
 
-_Signum_ types are the default, and their getters carry no prefix. The JCA counterparts carry the prefix `jca`. Those of _makoto_'s
-results are static methods of `AttestationResultJca`, and take the result as first argument:
+_Signum_ types are the default, and their getters carry no prefix. The JCA counterparts carry the prefix `jca`:
 
 | Type | JCA counterparts |
 | --- | --- |
-| `AttestationResultJca` | `toJcaKeyAttestation(keyAttestation)`, `getJcaAttestationCertificateChain(result)`, `getJcaLeafCertificate(result)`, `fromJcaCertificateChain(AttestationResult.Android.Verified.Companion, certificates)` |
+| `KeyAttestation` | `toJcaKeyAttestation()` converts the whole result |
+| `AttestationResult.Android` | `getJcaAttestationCertificateChain()`, `getJcaAttestationCertificateClosestToRoot()`, `getJcaLeafCertificate()` |
 | `TrustedRoot` | `getJcaPublicKey()`, `getJcaTrustAnchor()`; `getJcaCertificate()` of a `Certificate`; `getJcaCaName()` of a `PublicKey` |
 | `CertificateInvalidException` | `getJcaCertificateChain()`, `getJcaInvalidCertificate()` |
 | `RevocationException.Revoked` | `getJcaCertificateChain()`, `getJcaRevokedCertificate()` |
@@ -137,7 +136,8 @@ To convert keys and certificates in either direction, use _Signum_'s `JcaExtensi
     compare _Signum_ keys.
 
 Both methods that verify key attestations have a deprecated JCA variant, which returns a JCA public key. It takes the
-challenge **before** the `Attestation` or the `List<X509Certificate>`. The overloads accepting the legacy `List<byte[]>`
+challenge **before** the `Attestation` or the `List<X509Certificate>`. On `makoto.getAndroid()`, the parameter order of 1.2 works
+as well. The overloads accepting the legacy `List<byte[]>`
 proof format are deprecated as well. Use them only while migrating an existing integration.
 
 ### _Warden roboto_
@@ -155,5 +155,4 @@ _Roboto_ is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Jav
 
 Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
 `new PatchLevel(YearMonth, Integer)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` and
-`MakotoKt` hold functions for Kotlin callers, which are not meant to be called from Java, except for those on
-`makoto.getAndroid()`.
+`MakotoKt` hold functions for Kotlin callers, which are not meant to be called from Java.

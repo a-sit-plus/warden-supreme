@@ -25,8 +25,9 @@ evaluation. After that, 1.x no longer receives any updates.
     * `ByteArray.parseToPublicKey` is not part of the public API any more (**breaking**). It was cursed anyway, and is only
       relevant for legacy paths
     * Rename `JvmCertChainValidator` to `JcaCertChainValidator`; the old name remains as a deprecated alias
-    * Java: `new AttestationResult.Android.Verified(List<X509Certificate>)` becomes
-      `AttestationResultJca.fromJcaCertificateChain(…)` (**breaking**); the Kotlin equivalent is deprecated
+    * Deprecate `android.verifyKeyAttestation(…)` with JCA certificates as first argument, its blocking variant, and
+      `AttestationResult.Android.Verified(List<X509Certificate>)`. Use the variants taking Signum certificates, or
+      `Verified.fromJcaCertificateChain(…)`
     * Deprecate Roboto's JCA overloads, its JCA RKP helpers, and the JCA constructors of its exceptions
 * **Remove deprecated APIs** (**breaking**)
     * Client: `attest(csr, …)`, and the CSR-only variants of `performAttestationFlow` and `createAttestationProof`. Calls
@@ -40,10 +41,8 @@ evaluation. After that, 1.x no longer receives any updates.
     * Roboto: `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
 * **Makoto is a Kotlin Multiplatform module**, for now targeting only the JVM (**breaking**)
     * Maven and non-multiplatform Gradle builds depend on `at.asitplus.warden:makoto-jvm`
-    * Blocking functions and everything using JCA types are extensions (**breaking**): Kotlin callers import them from
-      `at.asitplus.attestation`
-    * Java callers keep constructors and methods. The `jca` getters are static methods of `AttestationResultJca`, and the blocking
-      functions on `makoto.getAndroid()` are static methods of `MakotoKt` (**breaking**)
+    * Kotlin and Java callers on the JVM keep all constructors, functions, and properties that use JCA or `java.time` types, or
+      that block, without additional imports. Common code does not have them
     * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key (**breaking**)
     * Fix: `verifyKeyAttestationBlocking` for the legacy proof format with an encoded public key was not blocking
     * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`
@@ -67,9 +66,6 @@ evaluation. After that, 1.x no longer receives any updates.
       a `Throwable` instead of a stack trace (**breaking**)
     * `CertChainValidator` is an abstract class that fixes the order of checks (**breaking**). `SupremeCertChainValidator` is new
 * **Split `supreme-verifier` into common and JVM code.** It still targets only the JVM, under the same coordinates
-    * Kotlin callers import `from` and `invoke` from `at.asitplus.attestation.supreme` to create a `SupremeConfiguration.Clock`
-      from `java.time` types (**breaking**)
-    * Java: `SupremeConfiguration.Clock.from(java.time.Clock)` becomes `SupremeConfiguration.Clock.Companion.from(…)` (**breaking**)
     * Java: `SupremeConfiguration` can be created with a `SupremeConfiguration.Clock`, such as `Clock.Fixed`. Without any clock, it can
       be serialized now
 * **Add post-quantum ML-DSA (FIPS 204) key attestation** for ML-DSA-65 and ML-DSA-87
