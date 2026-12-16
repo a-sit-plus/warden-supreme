@@ -119,9 +119,8 @@ content.
 Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java callers use these blocking methods:
 
 * `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
-* `collectDebugInfo(List<X509Certificate>, byte[], java.time.Instant)`
-* `collectDebugInfo(List<X509Certificate>, byte[], java.util.Date)`
-* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
+* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant. The variants without the suffix
+  are deprecated.
 
 Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
 `new PatchLevel(YearMonth)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` holds blocking

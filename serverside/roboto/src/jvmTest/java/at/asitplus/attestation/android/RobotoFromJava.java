@@ -68,10 +68,11 @@ public class RobotoFromJava {
 
     public static List<AndroidDebugAttestationStatement> debugInfo(Roboto roboto, List<X509Certificate> chain, byte[] challenge) {
         return List.of(
-                roboto.collectDebugInfo(chain, challenge, Instant.now()),
-                roboto.collectDebugInfo(chain, challenge, new Date()),
                 roboto.collectDebugInfoBlocking(chain, challenge),
-                roboto.collectDebugInfoBlocking(chain, challenge, Instant.now())
+                roboto.collectDebugInfoBlocking(chain, challenge, Instant.now()),
+                // Deprecated names from 1.2. They block as well.
+                roboto.collectDebugInfo(chain, challenge, Instant.now()),
+                roboto.collectDebugInfo(chain, challenge, new Date())
         );
     }
 
