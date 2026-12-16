@@ -12,16 +12,13 @@ import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.toKmpCertificate
 import kotlinx.coroutines.runBlocking
 import java.security.cert.X509Certificate
-import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 /*
- * JVM-only Roboto API: JCA overloads, blocking variants and the Java-facing functions.
- * Java calls these as static methods of RobotoKt, passing the Roboto instance first.
+ * JVM-only Roboto API for Kotlin callers: JCA overloads and blocking variants.
+ * Java callers use the blocking methods of Roboto itself, which Kotlin callers do not see.
  */
 
 /**
@@ -73,68 +70,6 @@ suspend fun Roboto.verify(
     verify(certificates.map { it.toKmpCertificate() }, verificationDate, expectedChallenge).getOrThrow()
     certificates
 }
-
-/**
- * **Java-Friendly method**
- *
- * Packs
- * * the current configuration
- * * the passed attestation proof
- * * the passed date
- *
- * into a serializable data structure for easy debugging
- */
-@Suppress("DEPRECATION")
-@JvmName("collectDebugInfo")
-internal fun Roboto.collectDebugInfoJ(
-    certificates: List<X509Certificate>,
-    expectedChallenge: ByteArray,
-    verificationDate: Date = Date(),
-) = collectDebugInfoBlocking(certificates, expectedChallenge, verificationDate.toInstant().toKotlinInstant())
-
-/**
- * **Java-Friendly method**
- *
- * Packs
- * * the current configuration
- * * the passed attestation proof
- * * the passed date
- *
- * into a serializable data structure for easy debugging
- */
-@Suppress("DEPRECATION")
-@JvmName("collectDebugInfo")
-internal fun Roboto.collectDebugInfoJ(
-    certificates: List<X509Certificate>,
-    expectedChallenge: ByteArray,
-    verificationDate: java.time.Instant = java.time.Instant.now(),
-) = collectDebugInfoBlocking(certificates, expectedChallenge, verificationDate.toKotlinInstant())
-
-/**
- * Java-friendly version of [verify]
- */
-@Suppress("DEPRECATION")
-@JvmName("verifyBlocking")
-@JvmOverloads
-@Throws(AttestationValueException::class, CertificateInvalidException::class, RevocationException::class)
-internal fun Roboto.verifyBlockingJ(
-    certificates: List<X509Certificate>,
-    verificationDate: java.time.Instant = Clock.System.now().toJavaInstant(),
-    expectedChallenge: ByteArray
-): KmmResult<List<X509Certificate>> =
-    runBlocking { verify(certificates, verificationDate.toKotlinInstant(), expectedChallenge) }
-
-/**
- * Java-friendly version of [collectDebugInfo]
- */
-@Suppress("DEPRECATION")
-@JvmName("collectDebugInfoBlocking")
-@JvmOverloads
-internal fun Roboto.collectDebugInfoBlockingJ(
-    certificates: List<X509Certificate>,
-    expectedChallenge: ByteArray,
-    verificationDate: java.time.Instant = Clock.System.now().toJavaInstant(),
-) = runBlocking { collectDebugInfo(certificates, expectedChallenge, verificationDate.toKotlinInstant()) }
 
 /**
  * Blocking version of [Roboto.verifyAttestation]

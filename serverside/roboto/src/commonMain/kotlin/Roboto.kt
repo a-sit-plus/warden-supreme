@@ -8,6 +8,7 @@ import at.asitplus.KmmResult
 import at.asitplus.attestation.android.engine.AndroidAttestationEngine
 import at.asitplus.attestation.android.engine.closeLoaders
 import at.asitplus.attestation.android.engine.revocationCheckers
+import at.asitplus.attestation.android.exceptions.AttestationValueException // supreme-common has one in this package, which beats a star import
 import at.asitplus.attestation.android.exceptions.*
 import at.asitplus.attestation.wardenVersion
 import at.asitplus.catching
@@ -158,6 +159,37 @@ constructor(
                 ?: results.last().exceptionOrNull()!!
         } else certificates
     }
+
+    /** Blocking [verify] for Java callers. */
+    @JvmName("verifyBlocking")
+    @JvmOverloads
+    @Throws(AttestationValueException::class, CertificateInvalidException::class, RevocationException::class)
+    internal fun verifyBlockingForJava(
+        certificates: List<JavaCertificate>,
+        verificationDate: JavaInstant = javaInstantNow(),
+        expectedChallenge: ByteArray,
+    ): KmmResult<List<JavaCertificate>> = verifyForJava(certificates, verificationDate.toKotlin(), expectedChallenge)
+
+    /** Blocking [collectDebugInfo] for Java callers. */
+    @JvmName("collectDebugInfoBlocking")
+    @JvmOverloads
+    internal fun collectDebugInfoBlockingForJava(
+        certificates: List<JavaCertificate>,
+        expectedChallenge: ByteArray,
+        verificationDate: JavaInstant = javaInstantNow(),
+    ): AndroidDebugAttestationStatement = collectDebugInfoForJava(certificates, expectedChallenge, verificationDate.toKotlin())
+
+    /** Blocking [collectDebugInfo] for Java callers. */
+    @JvmName("collectDebugInfo")
+    internal fun collectDebugInfoForJavaAt(
+        certificates: List<JavaCertificate>, expectedChallenge: ByteArray, verificationDate: JavaInstant,
+    ): AndroidDebugAttestationStatement = collectDebugInfoForJava(certificates, expectedChallenge, verificationDate.toKotlin())
+
+    /** Blocking [collectDebugInfo] for Java callers. */
+    @JvmName("collectDebugInfo")
+    internal fun collectDebugInfoForJavaAt(
+        certificates: List<JavaCertificate>, expectedChallenge: ByteArray, verificationDate: JavaDate,
+    ): AndroidDebugAttestationStatement = collectDebugInfoForJava(certificates, expectedChallenge, verificationDate.toKotlin())
 }
 
 /**

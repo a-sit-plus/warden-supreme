@@ -2,7 +2,9 @@ package at.asitplus.attestation.android.exceptions
 
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.attestation.android.AndroidRevocationList
+import at.asitplus.attestation.android.JavaCertificate
 import at.asitplus.attestation.android.contentEqualsIfArray
+import at.asitplus.attestation.android.toSignum
 import at.asitplus.signum.indispensable.contentEqualsIfArray
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.asn1
@@ -154,6 +156,16 @@ open class CertificateInvalidException(
     /** Hosts the deprecated JCA factory on the JVM and Android. */
     companion object {}
 
+    /** For Java callers. */
+    @Deprecated("Pass Signum certificates instead of JCA certificates.")
+    internal constructor(
+        message: String,
+        cause: Throwable?,
+        certificateChain: List<JavaCertificate>,
+        invalidCertificate: JavaCertificate?,
+        reason: Reason,
+    ) : this(message, cause, certificateChain.map { it.toSignum() }, invalidCertificate?.toSignum(), reason)
+
     private val encodedChain by lazy { certificateChain.map { it.asn1.toDer() }.toTypedArray() }
     private val encodedInvalidCertificate by lazy { invalidCertificate?.asn1?.toDer() }
 
@@ -204,6 +216,16 @@ open class CertificateInvalidException(
         /** Hosts the deprecated JCA factory on the JVM and Android. */
         companion object {}
 
+        /** For Java callers. */
+        @Deprecated("Pass Signum certificates instead of JCA certificates.")
+        internal constructor(
+            message: String,
+            cause: Throwable?,
+            certificateChain: List<JavaCertificate>,
+            invalidCertificate: JavaCertificate?,
+            rootCertStage: Stage,
+        ) : this(message, cause, certificateChain.map { it.toSignum() }, invalidCertificate?.toSignum(), rootCertStage)
+
         enum class Stage {
             SOFTWARE,
             HARDWARE,
@@ -236,6 +258,14 @@ open class CertificateInvalidException(
         /** Hosts the deprecated JCA factory on the JVM and Android. */
         companion object {}
 
+        /** For Java callers. */
+        @Deprecated("Pass Signum certificates instead of JCA certificates.")
+        internal constructor(
+            message: String,
+            cause: Throwable?,
+            certificateChain: List<JavaCertificate>,
+            invalidCertificate: JavaCertificate?,
+        ) : this(message, cause, certificateChain.map { it.toSignum() }, invalidCertificate?.toSignum())
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -255,6 +285,15 @@ open class CertificateInvalidException(
         /** Hosts the deprecated JCA factory on the JVM and Android. */
         companion object {}
 
+        /** For Java callers. */
+        @Deprecated("Pass Signum certificates instead of JCA certificates.")
+        internal constructor(
+            message: String,
+            cause: Throwable?,
+            reason: Reason,
+            certificateChain: List<JavaCertificate>,
+            invalidCertificate: JavaCertificate?,
+        ) : this(message, cause, reason, certificateChain.map { it.toSignum() }, invalidCertificate?.toSignum())
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -326,6 +365,16 @@ sealed class RevocationException(message: String?, cause: Throwable? = null, val
     ) : RevocationException(message, cause, Reason.REVOKED) {
         /** Hosts the deprecated JCA factory on the JVM and Android. */
         companion object {}
+
+        /** For Java callers. */
+        @Deprecated("Pass Signum certificates instead of JCA certificates.")
+        internal constructor(
+            message: String?,
+            cause: Throwable?,
+            certificateChain: List<JavaCertificate>,
+            revokedCertificate: JavaCertificate,
+            entry: AndroidRevocationList.Entry,
+        ) : this(message, cause, certificateChain.map { it.toSignum() }, revokedCertificate.toSignum(), entry)
 
         private val encodedChain by lazy { certificateChain.map { it.asn1.toDer() }.toTypedArray() }
         private val encodedCertificate by lazy { revokedCertificate.asn1.toDer() }
