@@ -8,6 +8,7 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import java.math.BigInteger
 import java.time.YearMonth
+import kotlin.time.Clock
 
 /** Runs [RobotoFromJava]: the parts of the 1.2 API that only Java sees. */
 val JavaApiTest by matrixSuite {
@@ -65,5 +66,27 @@ val JavaApiTest by matrixSuite {
             it.invalidCertificate shouldBe root.toKmpCertificate()
             it.reason shouldBe CertificateInvalidException.Reason.TRUST
         }
+    }
+
+    "revocation list loaders" {
+        val loader = TEST_REVOCATION.single().createLoader()
+        RobotoFromJava.load(loader) shouldBe loader.load(Clock.System.now())
+    }
+
+    "YAML" {
+        RobotoFromJava.yamlRoundTrip(roboto.attestationConfiguration) shouldBe roboto.attestationConfiguration
+    }
+
+    "JCA getters" {
+        val signum = root.toKmpCertificate()
+        val entry = AndroidRevocationList.Entry(AndroidRevocationList.RevocationStatus.REVOKED)
+        RobotoFromJava.jcaGetters(
+            TrustedRoot.Certificate(signum),
+            TrustedRoot.PublicKey(signum.publicKey, signum.tbsCertificate.subjectName),
+            RobotoFromJava.exceptions(chain, root).first(),
+            RobotoFromJava.revoked(chain, root, entry),
+        ) shouldBe listOf(
+            root, root.publicKey.encoded, root, root.publicKey.encoded, root.subjectX500Principal, chain, root, chain, root,
+        )
     }
 }

@@ -1,6 +1,4 @@
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
-import at.asitplus.attestation.fromYamlString
-import at.asitplus.attestation.toYamlString
 import at.asitplus.attestation.android.AndroidAttestationConfiguration.TrustedRootOverrides
 import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS

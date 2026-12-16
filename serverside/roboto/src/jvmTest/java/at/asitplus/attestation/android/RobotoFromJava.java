@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Everything here is Java code written for Warden Supreme 1.2. It must keep compiling: Kotlin does not see the constructors and methods
- * it uses, so only this class notices when one of them goes missing. Called by {@code JavaApiTest}.
+ * Java code as written for Warden Supreme 1.2, plus the {@code jca} getters that came later. It must keep compiling: Kotlin does not see
+ * most of the constructors and methods it uses, so only this class notices when one of them goes missing. Called by {@code JavaApiTest}.
  */
 @SuppressWarnings("deprecation")
 public class RobotoFromJava {
@@ -96,5 +96,29 @@ public class RobotoFromJava {
             List<X509Certificate> chain, X509Certificate revoked, AndroidRevocationList.Entry entry
     ) {
         return new RevocationException.Revoked("m", null, chain, revoked, entry);
+    }
+
+    public static AndroidRevocationList load(AndroidRevocationList.Loader loader) {
+        try {
+            return loader.loadBlocking(kotlin.time.Instant.Companion.fromEpochMilliseconds(System.currentTimeMillis()));
+        } catch (Throwable e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    public static AndroidAttestationConfiguration yamlRoundTrip(AndroidAttestationConfiguration configuration) {
+        return AndroidAttestationConfiguration.Companion.fromYamlString(configuration.toYamlString());
+    }
+
+    /** The JCA view of the root, and of the exceptions about it. */
+    public static List<Object> jcaGetters(
+            TrustedRoot.Certificate root, TrustedRoot.PublicKey key, CertificateInvalidException invalid, RevocationException.Revoked revoked
+    ) {
+        return List.of(
+                root.getJcaCertificate(), root.getJcaPublicKey().getEncoded(), root.getJcaTrustAnchor().getTrustedCert(),
+                key.getJcaPublicKey().getEncoded(), key.getJcaCaName(),
+                invalid.getJcaCertificateChain(), invalid.getJcaInvalidCertificate(),
+                revoked.getJcaCertificateChain(), revoked.getJcaRevokedCertificate()
+        );
     }
 }
