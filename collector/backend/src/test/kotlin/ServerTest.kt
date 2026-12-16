@@ -75,6 +75,26 @@ val ServerTest by matrixSuite {
         }
     }
 
+    "concurrent collections never leave an outdated report behind" {
+        val outputDir = createTempDirectory("collector-report-race-test").toFile()
+        try {
+            CollectorStore(outputDir).use { store ->
+                repeat(25) { round ->
+                    coroutineScope {
+                        List(8) { number ->
+                            async(Dispatchers.IO) {
+                                store.collect(round * 8L + number, null, "test", false, null, byteArrayOf(1))
+                            }
+                        }.awaitAll()
+                    }
+                    store.indexHtml.readText() shouldContain ">${(round + 1) * 8} collected<"
+                }
+            }
+        } finally {
+            outputDir.deleteRecursively()
+        }
+    }
+
     "collection updates the debug index and startup replays the stored typed proof" {
         val outputDir = createTempDirectory("collector-index-test").toFile()
         try {

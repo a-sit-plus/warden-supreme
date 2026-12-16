@@ -23,7 +23,7 @@ import java.security.interfaces.ECPublicKey
 import kotlin.time.ExperimentalTime
 import at.asitplus.attestation.AttestationException as AttException
 
-abstract class AttestationService {
+abstract class AttestationService: AutoCloseable {
 
 
     internal abstract suspend fun verifyAttestation(
@@ -441,6 +441,8 @@ value class AssertionData private constructor(private val pair: Pair<ByteArray, 
 
 @DisabledAttestation
 object NoopAttestationService : AttestationService() {
+    //NOOP; who would've though…
+    override fun close() {}
 
     @DisabledAttestation
     override suspend fun verifyAttestation(

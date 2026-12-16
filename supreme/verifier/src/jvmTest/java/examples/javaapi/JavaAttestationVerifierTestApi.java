@@ -72,7 +72,7 @@ public final class JavaAttestationVerifierTestApi {
         );
     }
 
-    public static final class Harness {
+    public static final class Harness implements AutoCloseable {
         private final JavaAttestationVerifier verifier;
 
         public Harness(SupremeConfiguration configuration) {
@@ -90,8 +90,9 @@ public final class JavaAttestationVerifierTestApi {
             return verifier.verifyAttestation(proof, callbacks);
         }
 
-        public void shutdown() {
-            verifier.shutdown();
+        @Override
+        public void close() {
+            verifier.close();
         }
     }
 
