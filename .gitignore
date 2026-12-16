@@ -19,6 +19,7 @@ local.properties
 /docs/docs/examples/
 /docs/docs/downloads/
 /supreme/common/src/jvmTest/resources/DebugStatements.csv
+/serverside/makoto/src/jvmTest/resources/DebugStatements.csv
 */*/.classpath
 */*/.project
 */*/.settings/
