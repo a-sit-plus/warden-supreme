@@ -50,10 +50,8 @@ Each configuration type exposes:
 * **Deserialisation (companion object as `Reader`):**
     * `fromJsonString()`
     * `fromJsonObject()`
-* **YAML (JVM only, extension functions in `at.asitplus.attestation`):**
+* **YAML (JVM only):**
     * `toYamlString()` on a configuration, `fromYamlString(...)` on its companion object
-    * Java: `AttestationConfigurationYaml.toYamlString(config)` and
-      `AttestationConfigurationYaml.fromYamlString(AndroidAttestationConfiguration.Companion, yaml)`
 * **JVM file helpers (extension functions):**
     * `toJsonFile(...)` / `toYamlFile(...)`
     * `fromJsonFile(...)` / `fromYamlFile(...)`

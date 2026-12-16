@@ -5,7 +5,6 @@ import at.asitplus.attestation.data.SecurityLevel
 import at.asitplus.attestation.data.attestationCertChain
 import at.asitplus.attestation.generator.Provisioning
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException
-import at.asitplus.attestation.android.exceptions.invoke
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.toKmpCertificate
 import at.asitplus.testballoon.matrix.matrixSuite

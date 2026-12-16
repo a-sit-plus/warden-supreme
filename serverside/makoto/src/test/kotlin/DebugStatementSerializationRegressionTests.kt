@@ -12,7 +12,6 @@ import kotlin.random.Random
 import kotlin.random.nextUInt
 import kotlin.time.Duration
 import kotlin.time.Instant
-import at.asitplus.attestation.android.loadBlocking
 import at.asitplus.signum.indispensable.toPublicKey
 
 val DebugStatementSerializationRegressionTests by matrixSuite {

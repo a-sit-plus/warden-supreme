@@ -1,6 +1,5 @@
 package at.asitplus.warden
 
-import at.asitplus.attestation.fromYamlString
 import at.asitplus.attestation.data.FakeAttestations
 import at.asitplus.attestation.supreme.AttestationVerifier
 import at.asitplus.attestation.supreme.SupremeConfiguration

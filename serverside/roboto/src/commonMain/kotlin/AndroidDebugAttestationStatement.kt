@@ -76,7 +76,8 @@ class AndroidDebugAttestationStatement(
     }
 
     //Reader<D, R : DebugStatement<R>>
-    companion object : DebugStatement.Reader<KmmResult<CertificateChain>, AndroidDebugAttestationStatement> {
+    companion object : DebugAttestationStatementJavaFactories(),
+        DebugStatement.Reader<KmmResult<CertificateChain>, AndroidDebugAttestationStatement> {
 
         @JvmName("fromCertificateChain")
         suspend operator fun invoke(

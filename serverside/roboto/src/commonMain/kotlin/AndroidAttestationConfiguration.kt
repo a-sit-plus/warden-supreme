@@ -1,7 +1,7 @@
 package at.asitplus.attestation.android
-
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.Signum
+
 
 
 import at.asitplus.attestation.AttestationConfiguration
@@ -23,7 +23,6 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.*
 import kotlinx.serialization.modules.plus
 import kotlin.io.encoding.Base64
-import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
 import kotlin.math.absoluteValue
 
@@ -43,22 +42,18 @@ data class PatchLevel @JvmOverloads constructor(
     val year: Int,
     val month: Int,
     val maxFuturePatchLevelMonths: Int? = 1
-) {
+) : PatchLevelJavaApi() {
     /** For Java callers. */
     @JvmOverloads
     internal constructor(yearMonth: JavaYearMonth, maxFuturePatchLevelMonths: Int? = 1) :
         this(yearMonth.yearNumber, yearMonth.monthNumber, maxFuturePatchLevelMonths)
-
-    /** For Java callers. */
-    @get:JvmName("getAsYearMonth")
-    internal val javaYearMonth: JavaYearMonth get() = javaYearMonth(year, month)
 
     /** `yyyyMM`, e.g. `202407` for July 2024. */
     val asSingleInt: Int by lazy {
         (year.absoluteValue * 100 + month).let { if (year < 0) -it else it }
     }
 
-    companion object {
+    companion object : PatchLevelJavaFactories() {
 
         fun fromSingleInt(yearMothInt: Int, maxFuturePatchLevelMonths: Int? = 1): PatchLevel {
             val year = yearMothInt / 100
@@ -895,7 +890,8 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
          * production play store releases.
          * Being able to specify multiple digests makes it easy to use development builds and production builds in parallel
          */
-        class Builder(private val packageName: String, private val signerFingerprints: Collection<ByteArray>) {
+        class Builder(private val packageName: String, private val signerFingerprints: Collection<ByteArray>) :
+            AppDataBuilderJavaApi() {
 
             /**
              * Builder for more java-friendliness
@@ -953,13 +949,6 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
 
             /** @see AppData.trustedRootOverrides */
             fun trustedRootOverrides(overrides: TrustedRootOverrides) = apply { trustedRootOverrides = overrides }
-
-            /** For Java callers. */
-            @Deprecated("Use trustedRootOverrides with explicit hardware or software roots.")
-            @Suppress("DEPRECATION")
-            @JvmName("overrideTrustedRootKeys")
-            internal fun overrideTrustedRootKeys(trustedRoots: Set<JavaPublicKey>) =
-                trustedRootOverrides(trustedRoots.toTrustedRoots())
 
             /**
              * [Mandates Remote Key Provisioning (RKP)](https://source.android.com/docs/core/ota/modular-system/remote-key-provisioning)
@@ -1089,7 +1078,7 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
      * @param applications applications to be attested
      */
     @Suppress("unused")
-    class Builder(private val applications: List<AppData>) {
+    class Builder(private val applications: List<AppData>) : ConfigurationBuilderJavaApi() {
 
         /**
          * convenience constructor to attest a [singleApp]
@@ -1164,15 +1153,6 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
          */
         fun addHardwareTrustedRoot(anchor: TrustedRoot) = apply { hardwareTrustedRoots += anchor }
 
-        /** For Java callers. */
-        @JvmName("hardwareAttestationTrustAnchorPublicKeys")
-        internal fun hardwareTrustAnchorsForJava(anchors: Set<JavaPublicKey>) = hardwareTrustedRoots(anchors.toTrustedRoots())
-
-        /** For Java callers. */
-        @JvmName("addHardwareAttestationTrustAnchorPublicKey")
-        internal fun addHardwareTrustAnchorForJava(anchor: JavaPublicKey) =
-            addHardwareTrustedRoot(TrustedRoot.PublicKey(anchor.toSignum()))
-
         /**
          * @see AndroidAttestationConfiguration.softwareTrustedRoots
          */
@@ -1184,15 +1164,6 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
          * @see AndroidAttestationConfiguration.softwareTrustedRoots
          */
         fun addSoftwareTrustedRoot(anchor: TrustedRoot) = apply { softwareTrustedRoots += anchor }
-
-        /** For Java callers. */
-        @JvmName("softwareAttestationTrustAnchorPublicKeys")
-        internal fun softwareTrustAnchorsForJava(anchors: Set<JavaPublicKey>) = softwareTrustedRoots(anchors.toTrustedRoots())
-
-        /** For Java callers. */
-        @JvmName("addSoftwareAttestationTrustAnchorPublicKey")
-        internal fun addSoftwareTrustAnchorForJava(anchor: JavaPublicKey) =
-            addSoftwareTrustedRoot(TrustedRoot.PublicKey(anchor.toSignum()))
 
         /**
          * @see AndroidAttestationConfiguration.verificationSecondsOffset
@@ -1525,4 +1496,3 @@ object ByteArrayB64HexSerializer : KSerializer<ByteArray> {
     }
 }
 
-private fun Set<JavaPublicKey>.toTrustedRoots(): Set<TrustedRoot> = mapTo(linkedSetOf()) { TrustedRoot.PublicKey(it.toSignum()) }

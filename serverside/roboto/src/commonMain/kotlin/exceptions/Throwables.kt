@@ -151,10 +151,9 @@ open class CertificateInvalidException(
     val invalidCertificate: Certificate?,
     val reason: Reason
 ) :
-    AndroidAttestationException(message, cause) {
+    AndroidAttestationException(message, cause), CertificateInvalidExceptionJavaApi {
 
-    /** Hosts the deprecated JCA factory on the JVM and Android. */
-    companion object {}
+    companion object : CertificateInvalidExceptionJavaFactories()
 
     /** For Java callers. */
     @Deprecated("Pass Signum certificates instead of JCA certificates.")
@@ -213,8 +212,7 @@ open class CertificateInvalidException(
         invalidCertificate: Certificate?,
         val rootCertStage: Stage
     ) : CertificateInvalidException(message, cause, certificateChain, invalidCertificate, reason = Reason.TRUST) {
-        /** Hosts the deprecated JCA factory on the JVM and Android. */
-        companion object {}
+        companion object : OtherMatchingRootJavaFactories()
 
         /** For Java callers. */
         @Deprecated("Pass Signum certificates instead of JCA certificates.")
@@ -255,8 +253,7 @@ open class CertificateInvalidException(
         certificateChain: CertificateChain,
         invalidCertificate: Certificate?,
     ) : CertificateInvalidException(message, cause, certificateChain, invalidCertificate, reason = Reason.TRUST) {
-        /** Hosts the deprecated JCA factory on the JVM and Android. */
-        companion object {}
+        companion object : NoMatchingRootJavaFactories()
 
         /** For Java callers. */
         @Deprecated("Pass Signum certificates instead of JCA certificates.")
@@ -282,8 +279,7 @@ open class CertificateInvalidException(
         certificateChain: CertificateChain,
         invalidCertificate: Certificate?,
     ) : CertificateInvalidException(message, cause, certificateChain, invalidCertificate, reason) {
-        /** Hosts the deprecated JCA factory on the JVM and Android. */
-        companion object {}
+        companion object : InvalidRootJavaFactories()
 
         /** For Java callers. */
         @Deprecated("Pass Signum certificates instead of JCA certificates.")
@@ -362,9 +358,8 @@ sealed class RevocationException(message: String?, cause: Throwable? = null, val
         val certificateChain: CertificateChain,
         val revokedCertificate: Certificate,
         val entry: AndroidRevocationList.Entry,
-    ) : RevocationException(message, cause, Reason.REVOKED) {
-        /** Hosts the deprecated JCA factory on the JVM and Android. */
-        companion object {}
+    ) : RevocationException(message, cause, Reason.REVOKED), RevokedJavaApi {
+        companion object : RevokedJavaFactories()
 
         /** For Java callers. */
         @Deprecated("Pass Signum certificates instead of JCA certificates.")

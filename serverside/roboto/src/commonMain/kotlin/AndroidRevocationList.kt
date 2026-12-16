@@ -43,7 +43,6 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.modules.plus
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmField
-import kotlin.jvm.JvmName
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -69,13 +68,9 @@ data class AndroidRevocationList(
     val date: Instant? = null,
     val expires: Instant? = null,
     val lastModified: Instant? = null
-) {
+) : RevocationListJavaApi() {
 
     fun isExpired(now: Instant): Boolean = expires?.let { now > it } ?: false
-
-    /** For Java callers. */
-    @JvmName("isExpired")
-    internal fun isExpiredForJava(now: JavaInstant): Boolean = isExpired(now.toKotlin())
 
     /**
      * Represents a revocation entry containing information about the status,
@@ -94,12 +89,9 @@ data class AndroidRevocationList(
         @Serializable(with = Iso8601YyyMmDdSerializer::class)
         val expires: Instant? = null,
         val comment: String? = null
-    ) {
+    ) : RevocationEntryJavaApi() {
         fun isExpired(now: Instant): Boolean = expires?.let { now > it } ?: false
 
-        /** For Java callers. */
-        @JvmName("isExpired")
-        internal fun isExpiredForJava(now: JavaInstant): Boolean = isExpired(now.toKotlin())
         }
 
     @Serializable
@@ -136,10 +128,6 @@ data class AndroidRevocationList(
      */
     fun isRevokedOrSuspended(serialNumber: BigInteger): Boolean = isRevokedOrSuspended(serialNumber.normalize())
 
-    /** For Java callers. */
-    @JvmName("isRevokedOrSuspended")
-    internal fun isRevokedOrSuspendedForJava(serialNumber: JavaBigInteger): Boolean = isRevokedOrSuspended(serialNumber.toHex())
-
 
     /**
      * Retrieves a revocation entry corresponding to the provided serial number.
@@ -158,10 +146,6 @@ data class AndroidRevocationList(
      * @return The corresponding [Entry] from the revocation list if it exists, or `null` if no match is found.
      */
     fun find(serialNumber: BigInteger): Entry? = entries[serialNumber.normalize()]
-
-    /** For Java callers. */
-    @JvmName("find")
-    internal fun findForJava(serialNumber: JavaBigInteger): Entry? = find(serialNumber.toHex())
 
 
     fun serialize() = json.encodeToString(this)
@@ -259,7 +243,7 @@ data class AndroidRevocationList(
      * Implementing classes are expected to be configured with any
      * parameters needed for loading, s.t. loading itself requires no parameters
      */
-    interface Loader : AutoCloseable {
+    interface Loader : RevocationListLoaderJavaApi, AutoCloseable {
         val fallbackRevocationListValiditySeconds: Long
 
         @OptIn(ExperimentalSerializationApi::class)

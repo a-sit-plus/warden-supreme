@@ -106,9 +106,7 @@ Signum types are first-class, JCA types are second-class. The deprecated JCA var
 Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
 `AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
 `AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
-`TrustedRootJca.getJcaPublicKey(root)` / `getJcaTrustAnchor(root)`, and `ThrowablesJca.getJcaCertificateChain(exception)`.
-Roboto is a Kotlin Multiplatform module, so its JCA accessors are JVM-only extensions: Java calls them as static methods
-of the `…Jca` classes, passing the receiver first.
+`TrustedRoot#getJcaPublicKey()`, `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
 Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.
 
@@ -125,6 +123,6 @@ Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java 
 * `collectDebugInfo(List<X509Certificate>, byte[], java.util.Date)`
 * `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
 
-Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)` and
-`new PatchLevel(YearMonth)`, exist for Java callers only. Kotlin callers use extensions of the same name. `RobotoKt` holds such
-Kotlin-facing functions. They use Kotlin time types and are not intended as the Java entry point.
+Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
+`new PatchLevel(YearMonth)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` holds blocking
+functions for Kotlin callers. They use Kotlin time types and are not intended as the Java entry point.

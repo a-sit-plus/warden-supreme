@@ -56,18 +56,12 @@
       Google's parser (`RtgAttestationEngine`, `JcaCertChainValidator`) stays JVM-only
     * **`supremeParser` now defaults to `true`.** Set it to `false` (`supremeParser: false` in YAML or JSON) to keep using Google's parser.
       Configurations without the property switch parsers. Targets other than the JVM always use the Supreme parser
-    * JCA- and `java.time`-typed API is made of JVM/Android extensions. Kotlin callers need imports, including for the
-      deprecated JCA constructors of `TrustedRoot` and of Roboto's exceptions, `PatchLevel(YearMonth)`, `PatchLevel.asYearMonth`,
-      and the functions of `AndroidRevocationList` taking `java.time.Instant` or `java.math.BigInteger`
-    * Java callers keep these constructors and methods, as well as `Roboto`'s `verifyBlocking`, `collectDebugInfo`, and
-      `collectDebugInfoBlocking`. The `jca`-prefixed accessors are static methods of `TrustedRootJca` and `ThrowablesJca`,
-      and `loadBlocking` of revocation list loaders is one of `AndroidRevocationListBlocking`
-    * Blocking functions are JVM-only. Kotlin callers import `loadBlocking` and the deprecated JCA overloads of `verify` and `collectDebugInfo`
+    * Constructors, functions and properties using JCA or `java.time` types, and `loadBlocking`, exist on the JVM and Android only. Kotlin
+      and Java callers use them as before, without additional imports
+    * `Roboto`'s `verifyBlocking` and `collectDebugInfoBlocking` with Kotlin time types, and `DebugStatement.replayBlocking` are JVM-only
     * **RKP migration:** `getRkpData()` returns the typed, multiplatform `RkpProvisioningInfo`. The former generic `co.nstant.in:cbor` map
       is available on the JVM as `getRkpCborMap()`
-    * YAML is JVM-only: `toYamlString()` and `fromYamlString()` are extension functions in `at.asitplus.attestation`
-      (Kotlin: import them; Java: `AttestationConfigurationYaml.toYamlString(config)` and
-      `AttestationConfigurationYaml.fromYamlString(AndroidAttestationConfiguration.Companion, yaml)`). This applies to
+    * YAML is JVM-only: `toYamlString()` and `fromYamlString()` are not available to common code and on other targets. This applies to
       `AndroidAttestationConfiguration`, `IosAttestationConfiguration` and `SupremeConfiguration`.
       `AttestationConfiguration` implements the JSON functions for all configurations; implementations provide their `reader`,
       `serializer` and `serializersModule` through the opt-in `ConfigurationSerializationApi`

@@ -1,8 +1,6 @@
 package at.asitplus.attestation.supreme
 
 import at.asitplus.attestation.IosAttestationConfiguration
-import at.asitplus.attestation.fromYamlString
-import at.asitplus.attestation.toYamlString
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.testballoon.matrix.matrixSuite

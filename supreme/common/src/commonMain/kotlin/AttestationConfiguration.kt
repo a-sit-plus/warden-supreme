@@ -23,10 +23,9 @@ annotation class ConfigurationSerializationApi
 
 /**
  * An attestation configuration with a canonical JSON form.
- * On the JVM, the YAML form is available through the `toYamlString` and `fromYamlString` extensions
- * (Java: `AttestationConfigurationYaml`).
+ * On the JVM, it also has a YAML form: see `toYamlString` and [Reader]'s `fromYamlString`.
  */
-interface AttestationConfiguration {
+interface AttestationConfiguration : AttestationConfigurationYamlApi {
 
     /** The [Reader] of this configuration's type, usually its companion object. */
     @ConfigurationSerializationApi
@@ -45,7 +44,7 @@ interface AttestationConfiguration {
     fun toJsonElement(): JsonObject =
         configurationJson(reader.serializersModule).encodeToJsonElement(serializer, this).jsonObject
 
-    interface Reader<A : AttestationConfiguration> {
+    interface Reader<A : AttestationConfiguration> : ConfigurationReaderYamlApi<A> {
 
         /** The serializer of the configuration type this reader loads. */
         @ConfigurationSerializationApi

@@ -32,7 +32,7 @@ import kotlin.jvm.JvmStatic
  *  - A raw public key, optionally associated with a certificate authority's distinguished name.
  */
 @Serializable(with = TrustedRootSerializer::class)
-sealed interface TrustedRoot {
+sealed interface TrustedRoot : TrustedRootJavaApi {
     val value: WithSourceRepresentation
 
     /** The Signum trust anchor. An unnamed public-key pin has a null principal. */
@@ -53,7 +53,7 @@ sealed interface TrustedRoot {
     open class PublicKey @JvmOverloads constructor(
         value: SignumPublicKey,
         caName: Name? = null,
-    ) : TrustedRoot {
+    ) : TrustedRootPublicKeyJavaApi(), TrustedRoot {
         constructor(encoded: ByteArray) : this(SignumPublicKey.fromAsn1(encoded))
 
         /** For Java callers. */
@@ -94,11 +94,10 @@ sealed interface TrustedRoot {
             override fun toString() =
                 "[${super.toString()},  enforceFactoryProvisionedChainValidity=$enforceFactoryProvisionedChainValidity]"
 
-            /** Hosts the deprecated JCA factory on the JVM and Android. */
-            companion object {}
+            companion object : AndroidSpecificPublicKeyJavaFactories()
         }
 
-        companion object {
+        companion object : TrustedRootPublicKeyJavaFactories() {
             operator fun invoke(value: SignumPublicKey, caName: Name? = null,
                 enforceFactoryProvisionedChainValidity: Boolean): PublicKey =
                 AndroidSpecific(value, caName, enforceFactoryProvisionedChainValidity)
@@ -106,7 +105,7 @@ sealed interface TrustedRoot {
     }
 
     @Serializable(with = TrustedRootSerializer::class)
-    open class Certificate(value: SignumCertificate) : TrustedRoot {
+    open class Certificate(value: SignumCertificate) : TrustedRootCertificateJavaApi(), TrustedRoot {
         constructor(encoded: ByteArray) : this(SignumCertificate.fromAsn1(encoded))
 
         /** For Java callers. */
@@ -139,11 +138,10 @@ sealed interface TrustedRoot {
             override fun toString() =
                 "[${super.toString()},  enforceFactoryProvisionedChainValidity=$enforceFactoryProvisionedChainValidity]"
 
-            /** Hosts the deprecated JCA factory on the JVM and Android. */
-            companion object {}
+            companion object : AndroidSpecificCertificateJavaFactories()
         }
 
-        companion object {
+        companion object : TrustedRootCertificateJavaFactories() {
             operator fun invoke(value: SignumCertificate, enforceFactoryProvisionedChainValidity: Boolean): Certificate =
                 AndroidSpecific(value, enforceFactoryProvisionedChainValidity)
         }
@@ -158,7 +156,7 @@ sealed interface TrustedRoot {
             is Certificate -> value.asn1.toDer()
         }
 
-    companion object {
+    companion object : TrustedRootJavaFactories() {
         @JvmStatic
         @Throws(Throwable::class)
         fun decode(encoded: ByteArray): TrustedRoot = catchingUnwrapped { TrustedRoot.PublicKey(encoded) }.getOrElse {

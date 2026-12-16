@@ -27,7 +27,6 @@ import org.springframework.core.env.MapPropertySource
 import org.springframework.core.io.FileSystemResource
 import java.io.FileReader
 import java.nio.file.Files
-import at.asitplus.attestation.toYamlString
 
 @SpringBootApplication
 private open class ConfigSpringExampleApp

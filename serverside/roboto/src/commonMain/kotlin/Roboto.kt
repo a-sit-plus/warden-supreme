@@ -39,7 +39,7 @@ class Roboto
 constructor(
     val attestationConfiguration: AndroidAttestationConfiguration,
     private val verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean = { expected, actual -> expected contentEquals actual }
-) : AutoCloseable {
+) : RobotoJavaApi(), AutoCloseable {
     companion object Companion {
 
         /**
@@ -159,37 +159,6 @@ constructor(
                 ?: results.last().exceptionOrNull()!!
         } else certificates
     }
-
-    /** Blocking [verify] for Java callers. */
-    @JvmName("verifyBlocking")
-    @JvmOverloads
-    @Throws(AttestationValueException::class, CertificateInvalidException::class, RevocationException::class)
-    internal fun verifyBlockingForJava(
-        certificates: List<JavaCertificate>,
-        verificationDate: JavaInstant = javaInstantNow(),
-        expectedChallenge: ByteArray,
-    ): KmmResult<List<JavaCertificate>> = verifyForJava(certificates, verificationDate.toKotlin(), expectedChallenge)
-
-    /** Blocking [collectDebugInfo] for Java callers. */
-    @JvmName("collectDebugInfoBlocking")
-    @JvmOverloads
-    internal fun collectDebugInfoBlockingForJava(
-        certificates: List<JavaCertificate>,
-        expectedChallenge: ByteArray,
-        verificationDate: JavaInstant = javaInstantNow(),
-    ): AndroidDebugAttestationStatement = collectDebugInfoForJava(certificates, expectedChallenge, verificationDate.toKotlin())
-
-    /** Blocking [collectDebugInfo] for Java callers. */
-    @JvmName("collectDebugInfo")
-    internal fun collectDebugInfoForJavaAt(
-        certificates: List<JavaCertificate>, expectedChallenge: ByteArray, verificationDate: JavaInstant,
-    ): AndroidDebugAttestationStatement = collectDebugInfoForJava(certificates, expectedChallenge, verificationDate.toKotlin())
-
-    /** Blocking [collectDebugInfo] for Java callers. */
-    @JvmName("collectDebugInfo")
-    internal fun collectDebugInfoForJavaAt(
-        certificates: List<JavaCertificate>, expectedChallenge: ByteArray, verificationDate: JavaDate,
-    ): AndroidDebugAttestationStatement = collectDebugInfoForJava(certificates, expectedChallenge, verificationDate.toKotlin())
 }
 
 /**
