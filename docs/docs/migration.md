@@ -156,11 +156,14 @@ Spring Web has the same helper in *config-spring*. For any other framework, send
 ### Shutting Down
 
 The HTTP clients that load Android revocation lists were never closed in 1.2. `AttestationVerifier`,
-`JavaAttestationVerifier`, `Makoto` and `Roboto` now have a `shutdown()` that does. Create one instance per service, and shut it down with the service:
+`JavaAttestationVerifier`, `Makoto` and `Roboto` are `AutoCloseable` now, and `close()` closes these clients. Create one
+instance per service, and close it when the service stops:
 
 ```kotlin
 --8<-- "MigrationBackend.kt:migration-shutdown"
 ```
+
+If you create an `AndroidRevocationList.HttpLoader` yourself, its `shutdown()` is deprecated. Call `close()` instead.
 
 ### Challenge Versions
 
@@ -411,7 +414,7 @@ certificates. From Java, call the methods of `roboto` instead.
 
 `JavaAttestationVerifier` needs little work. It returns a `CompletableFuture` instead of blocking, so its methods keep their
 names. Only two types in its `Callbacks` changed: `onAttestationSuccess` receives a *Signum* `PublicKey`, and `certificateIssuer`
-returns a list of *Signum*'s `Certificate`. Call its new `shutdown()` when your service stops.
+returns a list of *Signum*'s `Certificate`. Call its new `close()` when your service stops.
 
 ### Converting Between JCA and Signum
 

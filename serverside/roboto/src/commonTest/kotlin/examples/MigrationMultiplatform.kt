@@ -33,7 +33,7 @@ val MigrationMultiplatform by matrixSuite {
 
     /* (2)! */ val securityLevel = verified.androidAttestationExtension?.keyMintSecurityLevel
     /* (3)! */ val provisionedCertificates = verified.getRkpData()?.certificatesIssued
-        roboto.shutdown()
+        roboto.close()
         // --8<-- [end:migration-roboto-multiplatform]
 
         securityLevel.toString() shouldBe "TRUSTED_ENVIRONMENT"

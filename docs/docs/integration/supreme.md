@@ -417,8 +417,8 @@ To supply your own nonce generator or challenge validator, pass them alongside t
 
 #### Shutting Down
 
-`AttestationVerifier`, `JavaAttestationVerifier`, `Makoto` and `Roboto` keep HTTP clients open to load revocation lists. Create one instance per
-service and call `shutdown()` when the service stops. A verifier must not be used after that.
+`AttestationVerifier`, `JavaAttestationVerifier`, `Makoto` and `Roboto` keep HTTP clients open to load revocation lists. Create
+one instance per service and call `close()` when the service stops. A verifier must not be used after that.
 
 #### Requesting Post-Quantum (ML-DSA) Keys
 
