@@ -3,9 +3,31 @@
 /*
  * The header and the page share one gradient, from a muted night blue to near-black. No large area is
  * turquoise: next to the neon logo, it would only look like a duller version of the same colour.
+ *
+ * The moon rises above a grid that rolls towards the reader. On wide screens, it rises next to the text, so it takes up no height
+ * of its own, and the grid runs on below the next section. On narrow screens, it rises behind the logo.
  */
+:root {
+  --ws-horizon: 9rem;
+  --ws-moon: 13.5rem;
+  --ws-moonrise: 7.8rem;
+  --ws-haze-height: 2.5rem;
+  --ws-moonglow: calc(var(--ws-horizon) - var(--ws-moonrise)); /* ends at the header, which would cut it off otherwise */
+}
+
+@media screen and (min-width: 901px) {
+  :root {
+    --ws-moon: min(27rem, 43vw);
+    --ws-moonrise: calc(0.875 * var(--ws-moon));
+    --ws-haze-height: 6rem;
+    --ws-moonglow: 2.4rem;
+  }
+}
+
 .md-main {
   position: relative;
+  isolation: isolate;
+  overflow: clip;
   --tw1: 0.18;
   --tw2: 0.16;
   --tw3: 0.2;
@@ -285,8 +307,220 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-main {
+  .md-main,
+  .md-main::after,
+  .ws-hero__panel::after {
     animation: none;
+  }
+}
+
+.md-main__inner,
+.md-content__inner {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.md-content__inner::before {
+  display: none;
+}
+
+/*
+ * The moon, rising --ws-moonrise above the horizon, whatever its size. Its disc fills the square image from edge to edge. The mask is
+ * twice as high as the moon, so that it does not cut off the glow. The image is grey, and the gradient tints it: bright and cool at
+ * the top, sky-blue further down. It dissolves in the haze before it touches the horizon.
+ */
+.md-main::before,
+.ws-hero__content::before {
+  --ws-haze: linear-gradient(
+    #000 calc(var(--ws-moon) + 0.45 * var(--ws-moonrise)),
+    rgba(0, 0, 0, 0.8) calc(var(--ws-moon) + 0.62 * var(--ws-moonrise)),
+    rgba(0, 0, 0, 0.42) calc(var(--ws-moon) + 0.76 * var(--ws-moonrise)),
+    rgba(0, 0, 0, 0.13) calc(var(--ws-moon) + 0.86 * var(--ws-moonrise)),
+    rgba(0, 0, 0, 0.03) calc(var(--ws-moon) + 0.91 * var(--ws-moonrise)),
+    transparent calc(var(--ws-moon) + 0.95 * var(--ws-moonrise))
+  );
+  background:
+    linear-gradient(#dcf2ff, #98cfee) center / cover no-repeat,
+    url("../assets/images/moon.webp") center / cover no-repeat;
+  background-blend-mode: multiply;
+  border-radius: 50%;
+  box-shadow: 0 0 var(--ws-moonglow) rgba(120, 190, 235, 0.35);
+  content: "";
+  height: var(--ws-moon);
+  -webkit-mask: var(--ws-haze) center bottom / 300% 200% no-repeat no-clip;
+  mask: var(--ws-haze) center bottom / 300% 200% no-repeat no-clip;
+  opacity: 0.95;
+  position: absolute;
+  width: var(--ws-moon);
+  z-index: -3;
+}
+
+.md-main::before {
+  left: calc(50% - var(--ws-moon) / 2);
+  top: calc(var(--ws-horizon) - var(--ws-moonrise));
+}
+
+.ws-hero__content::before {
+  bottom: calc(var(--ws-moonrise) - var(--ws-moon));
+  right: 0;
+}
+
+/* The grid, rolling almost unnoticeably. Its lines are bluer than the logo, because they get dark in the distance. */
+.md-main::after,
+.ws-hero__panel::after {
+  animation: ws-roll 60s linear infinite;
+  background:
+    linear-gradient(to right, rgba(0, 165, 222, 0.6) 1px, transparent 1px) 50% 0 / 3rem 100%,
+    linear-gradient(to bottom, rgba(0, 165, 222, 0.6) 1px, transparent 1px) 0 0 / 100% 2rem;
+  content: "";
+  height: 24rem;
+  left: 50%;
+  margin-left: -100vw;
+  -webkit-mask: linear-gradient(rgba(0, 0, 0, 0.3), #000 14%, rgba(0, 0, 0, 0.45) 45%, transparent 90%);
+  mask: linear-gradient(rgba(0, 0, 0, 0.3), #000 14%, rgba(0, 0, 0, 0.45) 45%, transparent 90%);
+  pointer-events: none;
+  position: absolute;
+  top: 100%;
+  transform: perspective(28rem) rotateX(68deg);
+  transform-origin: 50% 0;
+  width: 200vw;
+  z-index: -1;
+}
+
+.md-main::after {
+  top: var(--ws-horizon);
+}
+
+@keyframes ws-roll {
+  to { background-position: 50% 0, 0 2rem; }
+}
+
+/* An empty paragraph precedes the logo. Its margin would push the logo below the horizon. */
+.md-content__inner > p:first-child {
+  margin: 0;
+}
+
+.md-typeset h1 {
+  margin: 0;
+  padding: 1.7rem 0 1rem;
+}
+
+.md-typeset h1 img {
+  display: block;
+  filter: drop-shadow(0 0 0.9rem rgba(8, 20, 32, 0.85)) drop-shadow(0 0 0.3rem rgba(8, 20, 32, 0.7));
+  margin-left: -0.35rem;
+  width: 31rem;
+}
+
+/*
+ * The horizon is the same line with a glow as below the header of the other pages. Around the moon, the glow rises into a taller haze.
+ * The moonlight on the ground fades in below the line, so that the light does not end in a hard edge on either side.
+ */
+.md-typeset h1::before,
+.ws-hero__panel::before {
+  --ws-moon-x: calc(50% + min(29.7rem, 50vw - 0.8rem) - var(--ws-moon) / 2);
+  background:
+    linear-gradient(to right, transparent, #08bfda 20%, #c9f4ff var(--ws-moon-x), #08bfda 90%, transparent)
+    0 var(--ws-haze-height) / 100% 1px no-repeat,
+    linear-gradient(
+      to top,
+      rgba(0, 173, 223, 0.43) 0, rgba(0, 152, 218, 0.19) 0.25rem, rgba(0, 135, 213, 0.065) 0.55rem, transparent 0.95rem
+    )
+    0 calc(var(--ws-haze-height) - 0.95rem) / 100% 0.95rem no-repeat,
+    radial-gradient(
+      ellipse calc(0.85 * var(--ws-moon)) 100% at var(--ws-moon-x) 100%,
+      rgba(70, 175, 225, 0.4), rgba(40, 150, 215, 0.2) 35%, rgba(20, 130, 205, 0.06) 70%, transparent
+    )
+    0 0 / 100% var(--ws-haze-height) no-repeat,
+    linear-gradient(rgba(0, 165, 222, 0.22), rgba(0, 150, 216, 0.07) 0.5rem, transparent 1.4rem) 0 var(--ws-haze-height) no-repeat,
+    linear-gradient(#081320, rgba(8, 19, 32, 0.6) 1.2rem, transparent 3.5rem) 0 var(--ws-haze-height) no-repeat,
+    radial-gradient(
+      ellipse 15rem 11rem at var(--ws-moon-x) calc(var(--ws-haze-height) + 1rem),
+      rgba(165, 205, 232, 0.3), rgba(90, 150, 200, 0.08) 60%, transparent
+    )
+    0 var(--ws-haze-height) no-repeat,
+    linear-gradient(#081320, #0a121c 12rem, transparent) 0 var(--ws-haze-height) no-repeat;
+  content: "";
+  height: calc(31rem + var(--ws-haze-height));
+  left: 50%;
+  margin-left: -50vw;
+  position: absolute;
+  top: calc(100% - var(--ws-haze-height));
+  width: 100vw;
+  z-index: -2;
+}
+
+/* The reflections: the moon on wide screens, the logo on narrow ones */
+.ws-hero__content::after,
+.md-typeset h1::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+}
+
+.ws-hero__content::after {
+  --ws-below: calc(var(--ws-moon) - var(--ws-moonrise));
+  --ws-fade: linear-gradient(to top, transparent var(--ws-below), rgba(0, 0, 0, 0.15) calc(var(--ws-below) + 2.5rem), transparent calc(var(--ws-below) + 7rem));
+  background:
+    linear-gradient(#98cfee, #98cfee),
+    url("../assets/images/moon.webp") center / cover no-repeat;
+  background-blend-mode: multiply;
+  border-radius: 50%;
+  filter: blur(5px);
+  height: var(--ws-moon);
+  -webkit-mask: var(--ws-fade);
+  mask: var(--ws-fade);
+  right: 0;
+  top: calc(100% - var(--ws-below));
+  transform: scaleY(-1);
+  width: var(--ws-moon);
+}
+
+@media screen and (min-width: 901px) {
+  .md-main::before,
+  .md-main::after,
+  .md-typeset h1::before,
+  .md-typeset h1::after {
+    content: none;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .ws-hero__panel::before,
+  .ws-hero__panel::after,
+  .ws-hero__content::before,
+  .ws-hero__content::after {
+    content: none;
+  }
+
+  .md-typeset h1 {
+    display: grid;
+    height: var(--ws-horizon);
+    margin-bottom: 1.4rem;
+    padding: 0;
+    place-items: end center;
+    position: relative;
+  }
+
+  .md-typeset h1 img {
+    margin: 0;
+    width: min(31rem, 100%);
+  }
+
+  .md-typeset h1::before {
+    --ws-moon-x: 50%;
+  }
+
+  .md-typeset h1::after {
+    aspect-ratio: 605 / 76;
+    background: url("../assets/images/supreme-horz.png") center / 100% 100% no-repeat;
+    filter: blur(1px) saturate(1.3);
+    left: 50%;
+    -webkit-mask: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent 92%);
+    mask: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent 92%);
+    top: 100%;
+    transform: translateX(-50%) scaleY(-1);
+    width: min(31rem, 100%);
   }
 }
 
@@ -311,28 +545,22 @@ body.ws-header-scrolled .md-header {
   background-color: rgba(0, 0, 0, 0.28);
 }
 
+/* Its bottom edge is the horizon on wide screens */
 .ws-hero__panel {
-  border-radius: 22px;
-  background: rgba(9, 13, 19, 0.5);
-  border: 1px solid rgba(0, 165, 222, 0.2);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
-  padding: 0.5rem;
+  position: relative;
 }
 
-.ws-hero__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 2rem;
-  align-items: center;
-  position: relative;
-  z-index: 1;
-  padding: 1.5rem 1.75rem 1.75rem;
-  border-radius: 18px;
+.ws-hero__panel > h2 {
+  margin-bottom: 0.8rem;
+}
+
+.ws-hero__content {
+  max-width: min(31.5rem, 53%);
+  padding: 0.6rem 0 1.3rem;
 }
 
 .ws-hero__content p {
   font-size: 0.95rem;
-  max-width: 38rem;
   opacity: 0.9;
 }
 
@@ -340,7 +568,6 @@ body.ws-header-scrolled .md-header {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-bottom: 0.6rem;
 }
 
 .ws-badge {
@@ -365,7 +592,6 @@ body.ws-header-scrolled .md-header {
 }
 
 .ws-card__icon .ws-icon,
-.ws-cred__item .ws-icon,
 .ws-proof .ws-icon {
   width: 1.25rem;
   height: 1.25rem;
@@ -379,7 +605,7 @@ body.ws-header-scrolled .md-header {
 }
 
 .ws-proof {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8rem;
@@ -395,87 +621,15 @@ body.ws-header-scrolled .md-header {
   margin: 0;
 }
 
-.ws-hero__art {
-  display: flex;
-  justify-content: center;
-}
-
-.ws-art {
-  position: relative;
-  width: min(300px, 80vw);
-}
-
-.ws-art__glow {
-  position: absolute;
-  width: 150%;
-  height: 110%;
-  left: -30%;
-  top: -5%;
-  background: radial-gradient(
-    ellipse closest-side,
-    rgba(0, 165, 222, 0.24) 0,
-    rgba(0, 150, 218, 0.13) 40%,
-    rgba(0, 135, 213, 0.05) 72%,
-    transparent 100%
-  );
-  filter: blur(20px);
-  z-index: 0;
-}
-
-.ws-art img {
-  position: relative;
-  z-index: 1;
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
-}
-
-.ws-art__card {
-  position: absolute;
-  left: 0;
-  width: 62%;
-  padding: 0.7rem 0.9rem;
-  border-radius: 14px;
-  background: rgba(14, 20, 26, 0.9);
-  border: 1px solid rgba(0, 165, 222, 0.25);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.6rem;
-  align-items: center;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.ws-art__card:nth-child(1) {
-  top: 18%;
-}
-
-.ws-art__card:nth-child(2) {
-  top: 44%;
-  left: 4%;
-}
-
-.ws-art__card:nth-child(3) {
-  top: 68%;
-  left: 8%;
-}
-
-.ws-cred__item {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.6rem;
-  align-items: center;
-  padding: 0.8rem 1rem;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .ws-section {
   padding: 2rem 0 0;
+}
+
+/* Brighter and bolder than other headings, with a dark halo: the grid runs on behind the first one */
+.md-typeset .ws-section h2 {
+  color: #eaf7ff;
+  font-weight: 400;
+  text-shadow: 0 0 0.15rem #081320, 0 0 0.35rem #081320, 0 0 0.7rem #081320;
 }
 
 .ws-cards {
@@ -608,19 +762,18 @@ body.ws-header-scrolled .md-header {
 }
 
 @media screen and (max-width: 900px) {
-  .ws-hero__grid {
-    grid-template-columns: 1fr;
-    padding: 1.5rem 1.5rem 1.75rem;
-  }
-
-  .ws-hero__art {
-    order: -1;
-  }
-
   .ws-hero__panel {
+    background: rgba(9, 14, 21, 0.88);
+    border: 1px solid rgba(0, 165, 222, 0.28);
+    border-radius: 22px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
     padding: 0.35rem;
   }
 
+  .ws-hero__content {
+    max-width: none;
+    padding: 0.6rem 0 1rem;
+  }
 }
 
 [data-md-color-scheme="asp"] .ws-badge {
@@ -629,8 +782,7 @@ body.ws-header-scrolled .md-header {
 }
 
 [data-md-color-scheme="asp"] .ws-card,
-[data-md-color-scheme="asp"] .ws-step,
-[data-md-color-scheme="asp"] .ws-cred__item {
+[data-md-color-scheme="asp"] .ws-step {
   background: rgba(255, 255, 255, 0.9);
   border-color: rgba(0, 92, 117, 0.12);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);

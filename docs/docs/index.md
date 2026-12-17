@@ -21,13 +21,6 @@ hide:
 <span class="ws-badge">{{ icon(icon_name, label) }}<span>{{ label }}</span></span>
 {%- endmacro %}
 
-{% macro hero_card(icon_name, label) -%}
-<div class="ws-art__card">
-    {{ icon(icon_name, label) }}
-    <span>{{ label }}</span>
-</div>
-{%- endmacro %}
-
 {% macro feature_card(icon_name, title, body) -%}
 <div class="ws-card">
     <div class="ws-card__header">
@@ -46,13 +39,6 @@ hide:
     </div>
     <p>{{ body }}</p>
     <a class="md-button md-button--primary ws-cta ws-card__cta" href="{{ href }}">{{ link_label }}</a>
-</div>
-{%- endmacro %}
-
-{% macro mini_card(icon_name, body) -%}
-<div class="ws-cred__item">
-    {{ icon(icon_name) }}
-    <p>{{ body }}</p>
 </div>
 {%- endmacro %}
 
@@ -102,43 +88,34 @@ hide:
             {{ badge('code-tags', 'Open-Source') }}
         </div>
 
-        <div class="ws-hero__grid">
-            <div class="ws-hero__content">
-                <p>
-                Need your backend to remotely verify device and app integrity?<br>
-                Services like Play Protect reduce risk, but don’t provide proof.
-                </p>
-                <p>
-                Attestation does&hairsp;&mdash;&hairsp;and Warden Supreme makes it effortless,
-                covering Android and delivering iOS assurance beyond App Attest through a single,
-                unified API across your stack.
-                </p>
-                <p>
-                Android-only or iOS-only today? You still benefit from sane defaults,
-                quirk workarounds, and externalised policy configuration.
-                </p>
+        <div class="ws-hero__content">
+            <p>
+            Need your backend to remotely verify device and app integrity?<br>
+            Services like Play Protect reduce risk, but don’t provide proof.
+            </p>
+            <p>
+            Attestation does&hairsp;&mdash;&hairsp;and Warden Supreme makes it effortless,
+            covering Android and delivering iOS assurance beyond App Attest through a single,
+            unified API across your stack.
+            </p>
+            <p>
+            Android-only or iOS-only today? You still benefit from sane defaults,
+            quirk workarounds, and externalised policy configuration.
+            </p>
 
-                <div class="ws-cta-row">
-                    <a class="md-button md-button--primary ws-cta" href="overview/">Learn more</a>
-                    <a class="md-button ws-cta" href="integration/supreme/">Start integrating</a>
-                    <a class="md-button ws-cta" href="services/">Services</a>
-                </div>
-
-                <div class="ws-proof">
-                    {{ icon('chart-line', 'Stats') }}
-                    <p>Millions of devices attested in production – and counting.</p>
-                </div>
-                <div class="ws-proof">
-                    {{ icon('package-variant-closed', 'Supply chain') }}
-                    <p><a href="sbom/">Signed supply-chain metadata for every release.</a></p>
-                </div>
+            <div class="ws-cta-row">
+                <a class="md-button md-button--primary ws-cta" href="overview/">Learn more</a>
+                <a class="md-button ws-cta" href="integration/supreme/">Start integrating</a>
+                <a class="md-button ws-cta" href="services/">Services</a>
             </div>
 
-            <div class="ws-hero__art" aria-hidden="true">
-                <div class="ws-art">
-                    <div class="ws-art__glow"></div>
-                    <img src="assets/images/supreme-hero.svg" alt="Warden Supreme hero"/>
-                </div>
+            <div class="ws-proof">
+                {{ icon('chart-line', 'Stats') }}
+                <p>Millions of devices attested in production – and counting.</p>
+            </div>
+            <div class="ws-proof">
+                {{ icon('package-variant-closed', 'Supply chain') }}
+                <p><a href="sbom/">Signed supply-chain metadata for every release.</a></p>
             </div>
         </div>
     </div>
