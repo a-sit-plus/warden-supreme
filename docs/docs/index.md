@@ -7,18 +7,10 @@ hide:
 
 <link rel="stylesheet" href="stylesheets/landing.css">
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        document.body.classList.add("ws-landing-page");
-        const onScroll = () => {
-            if (window.scrollY > 0) {
-                document.body.classList.add("ws-header-scrolled");
-            } else {
-                document.body.classList.remove("ws-header-scrolled");
-            }
-        };
-        onScroll();
-        window.addEventListener("scroll", onScroll, {passive: true});
-    });
+    // Only for the shadow below the header, see landing.css. The page works without it.
+    const markScrolled = () => document.body.classList.toggle("ws-header-scrolled", window.scrollY > 0);
+    markScrolled();
+    window.addEventListener("scroll", markScrolled, {passive: true});
 </script>
 
 {% macro icon(name, alt='') -%}
