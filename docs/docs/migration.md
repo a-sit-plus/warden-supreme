@@ -168,7 +168,7 @@ If you create an `AndroidRevocationList.HttpLoader` yourself, its `shutdown()` i
 ### Challenge Versions
 
 A client rejects challenges newer than it understands, so the challenge version decides which client releases you can
-serve. 1.2 derived it from the features you requested. Now you choose it:
+serve. Warden Supreme 1.2 derived it from the features you requested. Now you choose it:
 
 ```kotlin
 --8<-- "MigrationBackend.kt:migration-challenge-version"
@@ -176,7 +176,7 @@ serve. 1.2 derived it from the features you requested. Now you choose it:
 
 1. Also available as `challengeVersion: 4` in configuration files. Every client older than 2.0 rejects these challenges.
 
-| Version | Accepted by clients | Choose it when |
+| Challenge Version | Accepted by clients (Warden Supreme Version) | Choose it when |
 | --- | --- | --- |
 | `V2` | 1.0.x and newer | 1.0.x clients are still in the field |
 | `V3` (default) | 1.1.x and newer | you need hash authentication or requested attributes, but no 1.0.x clients |
