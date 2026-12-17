@@ -1,11 +1,18 @@
 package examples.docs.migration
 
 import at.asitplus.attestation.supreme.AttestationChallenge
+import at.asitplus.attestation.supreme.AttestationChallengeValidator
+import at.asitplus.attestation.supreme.AttestationProof
 import at.asitplus.attestation.supreme.AttestationResponse
 import at.asitplus.attestation.supreme.AttestationVerifier
+import at.asitplus.attestation.supreme.ChallengeValidationResult
+import at.asitplus.attestation.supreme.ChallengeValidationResult.Failure
+import at.asitplus.attestation.supreme.ChallengeValidationResult.Success
 import at.asitplus.attestation.supreme.ChallengeVersion
+import at.asitplus.attestation.supreme.PreAttestationError
 import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.attestation.supreme.decodeAttestationProof
+import at.asitplus.attestation.supreme.nonce
 import at.asitplus.attestation.supreme.respondAttestation
 import at.asitplus.attestation.supreme.tbsCsr
 import at.asitplus.awesn1.Asn1Integer
@@ -34,7 +41,9 @@ import io.ktor.server.testing.*
 import kotlinx.coroutines.runBlocking
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 // Counterpart of docs/migration-legacy/src/jvmTest/kotlin/examples/LegacyBackend.kt. Keep both in step.
 
@@ -47,6 +56,25 @@ private val caKey = runBlocking {
 
 private fun name(commonName: String) =
     Name(listOf(RelativeDistinguishedName(X500AttributeTypeAndValue.CommonName(commonName))))
+
+/** Stands in for a database that all instances of a service share. */
+private interface ChallengeTable {
+    suspend fun insert(challenge: AttestationChallenge)
+
+    /** Deletes the challenge with this [nonce], and returns it if it had not expired by [validAt]. */
+    suspend fun take(nonce: ByteArray, validAt: Instant): AttestationChallenge?
+}
+
+private class FakeTable : ChallengeTable {
+    private val challenges = mutableListOf<AttestationChallenge>()
+
+    override suspend fun insert(challenge: AttestationChallenge) {
+        challenges += challenge
+    }
+
+    override suspend fun take(nonce: ByteArray, validAt: Instant): AttestationChallenge? =
+        challenges.find { it.nonce contentEquals nonce }?.also { challenges -= it }?.takeIf { it.validUntil > validAt }
+}
 
 private object Backend {
     // --8<-- [start:migration-issue-certificate]
@@ -82,6 +110,50 @@ private object Backend {
         }
     }
     // --8<-- [end:migration-backend]
+
+    suspend fun verifyCsr(verifier: AttestationVerifier, requestBody: ByteArray, caCertificate: Certificate): AttestationResponse {
+        // --8<-- [start:migration-signed-csr]
+    /* (1)! */ val proof = verifier.decodeAttestationProof(requestBody).getOrThrow()
+        val response = verifier.verifyAttestation(
+            proof,
+            onPreAttestationError = {
+                when (this) {
+                /* (2)! */ is PreAttestationError.AugmentedAttestationStatementExtraction -> "Not attested"
+                    else -> null
+                }
+            },
+    /* (3)! */ ) { received ->
+            listOf(issueCertificate(received.tbsCsr.publicKey), caCertificate)
+        }
+        // --8<-- [end:migration-signed-csr]
+        return response
+    }
+
+    // --8<-- [start:migration-challenge-validator]
+    class DatabaseChallenges(
+        private val table: ChallengeTable,
+        private val clock: Clock,
+        private val offset: Duration,
+    ) : AttestationChallengeValidator {
+
+        override suspend fun store(challenge: AttestationChallenge) = table.insert(challenge)
+
+    /* (1)! */ override suspend fun validate(attestationProof: AttestationProof): ChallengeValidationResult {
+            val nonce = attestationProof.tbsCsr.nonce.getOrElse { return Failure.NonceExtraction(it) }
+            val challenge = table.take(nonce, validAt = clock.now() + offset)
+                ?: return Failure.Other(NoSuchElementException("Unknown or expired challenge"))
+            return Success(challenge)
+        }
+    }
+
+    fun createVerifier(
+        configuration: SupremeConfiguration,
+        table: ChallengeTable,
+    ) = AttestationVerifier(
+        configuration,
+    /* (2)! */ attestationChallengeValidator = { clock, offset -> DatabaseChallenges(table, clock, offset) },
+    )
+    // --8<-- [end:migration-challenge-validator]
 
     // --8<-- [start:migration-shutdown]
     fun Application.shutDownWith(verifier: AttestationVerifier) {
@@ -144,5 +216,31 @@ val MigrationBackend by matrixSuite {
             response.shouldBeInstanceOf<AttestationResponse.Success>()
                 .info shouldBe mapOf("enrolmentId" to "c1f4", "remainingDevices" to 2)
         }
+    }
+
+    "verifies a signed CSR" {
+        val device = FakeAndroidDevice()
+        val verifier = AttestationVerifier(SupremeConfiguration(android = configurationTrusting(device.root)))
+        val caCertificate = Backend.issueCertificate(caKey.publicKey)
+
+        val csr = device.respondTo(verifier.issueChallenge("$publicEndpoint/attest")) { Signer.Ephemeral { ec { } } }
+        Backend.verifyCsr(verifier, csr.asn1.toDer(), caCertificate).shouldBeInstanceOf<AttestationResponse.Success>()
+
+        val unattested = device.respondTo(verifier.issueChallenge("$publicEndpoint/attest"), attested = false) {
+            Signer.Ephemeral { ec { } }
+        }
+        Backend.verifyCsr(verifier, unattested.asn1.toDer(), caCertificate)
+            .shouldBeInstanceOf<AttestationResponse.Failure>().explanation shouldBe "Not attested"
+    }
+
+    "keeps challenges in a database" {
+        val device = FakeAndroidDevice()
+        val configuration = SupremeConfiguration(android = configurationTrusting(device.root))
+        val verifier = Backend.createVerifier(configuration, FakeTable())
+        val caCertificate = Backend.issueCertificate(caKey.publicKey)
+
+        val csr = device.respondTo(verifier.issueChallenge("$publicEndpoint/attest")) { Signer.Ephemeral { ec { } } }.asn1.toDer()
+        Backend.verifyCsr(verifier, csr, caCertificate).shouldBeInstanceOf<AttestationResponse.Success>()
+        Backend.verifyCsr(verifier, csr, caCertificate).shouldBeInstanceOf<AttestationResponse.Failure>()
     }
 }

@@ -1,6 +1,7 @@
 package examples.docs.legacy
 
 import at.asitplus.attestation.AttestationResult
+import at.asitplus.attestation.IosAttestationConfiguration
 import at.asitplus.attestation.Makoto
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidAttestationConfiguration.AppData
@@ -8,6 +9,7 @@ import at.asitplus.attestation.android.Roboto
 import at.asitplus.attestation.android.TrustedRoot
 import at.asitplus.attestation.android.androidAttestationExtension
 import at.asitplus.attestation.android.closestToRootOrNull
+import at.asitplus.attestation.android.parsedAttestationRecord
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.AttestationVerifier
 import at.asitplus.attestation.supreme.DataAuthentication
@@ -70,6 +72,45 @@ class LegacyVerification {
         // --8<-- [end:legacy-roboto]
 
         statement?.attestationChallenge shouldBe challenge
+    }
+
+    @Test
+    fun googleRecord() {
+        val certificateChain = device.attest(challenge).jcaCertificateChain
+
+        // --8<-- [start:legacy-attestation-record]
+    /* (1)! */ val record = certificateChain.parsedAttestationRecord
+    /* (2)! */ val attestedChallenge = record?.attestationChallenge()?.toByteArray()
+        val securityLevel = record?.attestationSecurityLevel()
+        // --8<-- [end:legacy-attestation-record]
+
+        attestedChallenge shouldBe challenge
+        securityLevel?.name shouldBe "TRUSTED_ENVIRONMENT"
+    }
+
+    @Test
+    fun assertion() = runTest {
+        val device = FakeIosDevice()
+        val makoto = Makoto(iosAttestationConfiguration = IosAttestationConfiguration(device.app))
+        val validatedAttestation = device.validatedAttestation
+        val expectedChallenge = challenge
+        val previousCounter = 5L
+
+        suspend fun verify(counter: Int) = device.assert(expectedChallenge, counter).let { assertionFromDevice ->
+            // --8<-- [start:legacy-ios-assertion]
+            val assertion = makoto.ios.verifyAssertion(
+                validatedAttestation = validatedAttestation,
+                assertion = assertionFromDevice,
+                expectedChallenge = expectedChallenge,
+            /* (1)! */ validCounters = previousCounter..previousCounter + 2,
+            )
+            // --8<-- [end:legacy-ios-assertion]
+            assertion
+        }
+
+        verify(counter = 5).isSuccess shouldBe false
+        verify(counter = 6).isSuccess shouldBe true
+        verify(counter = 7).isSuccess shouldBe false
     }
 
     @Test

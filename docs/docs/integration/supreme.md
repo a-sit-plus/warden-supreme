@@ -1,3 +1,5 @@
+{% from 'annotations.jinja' import annotated %}
+
 # Warden Supreme Integration
 [![A-SIT Plus Official](https://img.shields.io/badge/A--SIT_Plus-official-005b79?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDMuNzYyODYgMTg0LjgxOTk5Ij48ZGVmcz48Y2xpcFBhdGggaWQ9ImEiIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNMCA1OTUuMjhoODQxLjg5VjBIMFoiLz48L2NsaXBQYXRoPjwvZGVmcz48ZyBjbGlwLXBhdGg9InVybCgjYSkiIHRyYW5zZm9ybT0ibWF0cml4KDEuMzMzMzMzMyAwIDAgLTEuMzMzMzMzMyAtNDgyLjI1IDUxNy41MykiPjxwYXRoIGZpbGw9IiMwMDViNzkiIGQ9Ik00MTUuNjcgMjQ5LjUzYy03LjE1LjA4LTEzLjk0IDEtMjAuMTcgMi43NWE1Mi4zMyA1Mi4zMyAwIDAgMC0xNy40OCA4LjQ2IDQwLjQzIDQwLjQzIDAgMCAwLTExLjk2IDE0LjU2Yy0yLjY4IDUuNDEtNC4xNCAxMS44NC00LjM1IDE5LjA5bC0uMDIgNi4xMnYyLjE3YS43MS43MSAwIDAgMCAuNy43M2gxNi41MmMuMzkgMCAuNy0uMzIuNzEtLjdsLjAxLTIuMmMwLTIuNi4wMi01LjgyLjAzLTYuMDcuMi00LjYgMS4yNC04LjY2IDMuMDgtMTIuMDZhMjguNTIgMjguNTIgMCAwIDEgOC4yMy05LjU4IDM1LjI1IDM1LjI1IDAgMCAxIDExLjk2LTUuNTggNTUuMzggNTUuMzggMCAwIDEgMTIuNTgtMS43NmM0LjMyLjEgOC42LjcgMTIuNzQgMS44YTM1LjA3IDM1LjA3IDAgMCAxIDExLjk2IDUuNTcgMjguNTQgMjguNTQgMCAwIDEgOC4yNCA5LjU3YzEuOTYgMy42NCAzIDguMDIgMy4xMiAxMy4wMnYyNC4wOUgzNjIuNGEuNy43IDAgMCAwLS43MS43VjMzNWMwIDguNDMuMDEgOC4wNS4wMSA4LjE0LjIgNy4zIDEuNjcgMTMuNzcgNC4zNiAxOS4yMmE0MC40MyA0MC40MyAwIDAgMCAxMS45NiAxNC41N2M1IDMuNzYgMTAuODcgNi42MSAxNy40OCA4LjQ2YTc3LjUgNzcuNSAwIDAgMCAyMC4wMiAyLjc3YzcuMTUtLjA3IDEzLjk0LTEgMjAuMTctMi43NGE1Mi4zIDUyLjMgMCAwIDAgMTcuNDgtOC40NiA0MC40IDQwLjQgMCAwIDAgMTEuOTUtMTQuNTdjMS42Mi0zLjI2IDMuNzctMTAuMDQgMy43Ny0xNC42OCAwLS4zOC0uMTctLjc0LS41NC0uODJsLTE2Ljg5LS40Yy0uMi0uMDQtLjM0LjM0LS4zNC41NCAwIC4yNy0uMDMuNC0uMDYuNi0uNSAyLjgyLTEuMzggNS40LTIuNjEgNy42OWEyOC41MyAyOC41MyAwIDAgMS04LjI0IDkuNTggMzUuMDEgMzUuMDEgMCAwIDEtMTEuOTYgNS41NyA1NS4yNSA1NS4yNSAwIDAgMS0xMi41NyAxLjc3Yy00LjMyLS4xLTguNjEtLjcxLTEyLjc1LTEuOGEzNS4wNSAzNS4wNSAwIDAgMS0xMS45Ni01LjU3IDI4LjUyIDI4LjUyIDAgMCAxLTguMjMtOS41OGMtMS44Ni0zLjQ0LTIuOS03LjU1LTMuMDktMTIuMmwtLjAxLTcuNDdoODkuMTZhLjcuNyAwIDAgMCAuNy0uNzJ2LTM5LjVjLS4xLTcuNjUtMS41OC0xNC40LTQuMzgtMjAuMDZhNDAuNCA0MC40IDAgMCAwLTExLjk1LTE0LjU2IDUyLjM3IDUyLjM3IDAgMCAwLTE3LjQ4LTguNDcgNzcuNTYgNzcuNTYgMCAwIDAtMjAuMDEtMi43N1oiLz48cGF0aCBmaWxsPSIjY2U0OTJlIiBkPSJNNDE5LjM4IDI4MC42M2gtNy41N2EuNy43IDAgMCAwLS43MS43MXYxNS40MmE4LjE3IDguMTcgMCAwIDAtMy43OCA2LjkgOC4yOCA4LjI4IDAgMCAwIDE2LjU0IDAgOC4yOSA4LjI5IDAgMCAwLTMuNzYtNi45di0xNS40MmEuNy43IDAgMCAwLS43Mi0uNzEiLz48L2c%2BPC9zdmc%2B&logoColor=white&labelColor=white)](https://a-sit-plus.github.io)
 [![GitHub license](https://img.shields.io/badge/license-Apache%20License%202.0-brightgreen.svg?style=flat)](http://www.apache.org/licenses/LICENSE-2.0)
@@ -175,6 +177,7 @@ property; the expandable example below shows them together.
     
     **Be sure to check the annotations!**
     
+{% call annotated() %}
     ```kotlin
     --8<-- "Readme-Config.kt:makoto-config"
     ```
@@ -232,6 +235,7 @@ property; the expandable example below shows them together.
     29. Account for clock drift throughout the integrated configuration. iOS checks use the clock plus this offset.
         Android checks use the clock plus this offset **and** the Android-specific offset in seconds; the offsets
         are added together.
+{% endcall %}
 
     Be sure to check out [Externalising Configuration](config.md#config-serialized) for serialized (YAML + JSON) configuration examples!
 
@@ -377,6 +381,7 @@ Create an `AttestationVerifier` from a `SupremeConfiguration`:
     authentication mode, and requested attributes. You can also load it from YAML or JSON
     (see [Externalising Configuration](config.md)).
 
+{% call annotated() %}
     ```kotlin
     --8<-- "Readme-Verifier-config.kt:verifier-config-supreme"
     ```
@@ -405,6 +410,7 @@ Create an `AttestationVerifier` from a `SupremeConfiguration`:
     11. Checking and invalidating challenges is handled by a Redis-backed `AttestationChallengeValidator` (not shown here;
         roll your own). This is the recommended approach when multiple verifier instances issue challenges. Omit this
         trailing lambda to use the default bounded in-memory challenge validator.
+{% endcall %}
 
 To supply your own nonce generator or challenge validator, pass them alongside the configuration:
 
@@ -437,8 +443,9 @@ profiled for X.509 by RFC 9881). Configure them as the default key constraints:
     client does not fall back to another algorithm.
 
 The client creates an attested ML-DSA key and proves possession with an ML-DSA-signed CSR (or sends a hashed TBS CSR).
-Warden's client and verifier install the providers from Signum's `supreme-mldsa` via `Signum.installSupremeMlDsa()`.
-Direct Signum callers can import the installer from `at.asitplus.signum.supreme`.
+Warden's client and verifier install the providers from Signum's `supreme-mldsa` automatically via `Signum.installSupremeMlDsa()`
+when used through default code paths with configurations loaded externally.  
+Direct Signum callers can import the installer from `at.asitplus.signum.supreme` and call it manually.
 
 | Parameter set | Android Keystore              | iOS (CryptoKit)                           | Verifier (JVM)  |
 |---------------|-------------------------------|-------------------------------------------|-----------------|
@@ -496,6 +503,7 @@ server-controlled context sent to the client; it is not client evidence to valid
 
 Use `additionalVerifications` for such checks:
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend-additional-verifications.kt:additional-verifications"
 ```
@@ -510,6 +518,7 @@ Use `additionalVerifications` for such checks:
 4. Return an `AttestationResponse.Failure` to stop the flow with your own failure kind and explanation.
 5. Return `null` to continue to certificate issuance.
 6. Certificate issuance only runs if generic attestation and all additional checks succeed.
+{% endcall %}
 
 Do not throw from this lambda; if an exception escapes, Warden Supreme maps it to an `INTERNAL` failure and does not call
 the certificate issuer.
@@ -530,6 +539,7 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
     size of the payload and refuses to decode anything larger than the configured `maxAttestationPayloadBytes`, which
     defaults to 1MB.
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend.kt:backend-server"
 ```
@@ -552,6 +562,7 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
 12. Finally, respond with the result, always with status `200 OK`:
     * On success, the certificate chain produced above will be returned.
     * On failure, an explanation about what failed will be returned.
+{% endcall %}
 
 #### Sending Challenges and Responses
 
@@ -624,6 +635,7 @@ constraints:
     supplied Ktor client where appropriate. The initial challenge fetch is unauthenticated; a malicious or compromised
     endpoint must be treated as a compromise of the attestation flow.
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-client-min.kt:minimal-client-flow"
 ```
@@ -643,6 +655,7 @@ constraints:
    preserving the exact order of the challenge's requested-attribute schema.
 5. If everything worked out, store the received certificate chain using whatever storage approach you choose
 6. The kind of error tells you what went wrong. An `AttestationResponse.Failure` **may** also contain a string explaining further details.
+{% endcall %}
 
 This really is it! If you've made it this far, you have successfully issued certificates to mobile clients that fulfil your policy.
 The `AttestationClient` doesn't even come with any configuration options.
@@ -713,6 +726,7 @@ This avoids exposing back-end internals to clients.
 The back-end still needs enough information to analyse failures. The Supreme attestation verifier therefore provides
 four side-effect-free callbacks for challenge validation, attestation errors, and successful verification:
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend-callbacks.kt:verifier-callbacks"
 ```
@@ -736,6 +750,7 @@ four side-effect-free callbacks for challenge validation, attestation errors, an
    In contrast to `onAttestationSuccess`, it is not side-effect-free, but is expected to return a certificate chain, whose
    leaf certifies the attested key. It receives the fully verified `AttestationProof`; extract its TBS CSR from the
    signed or hashed subtype as needed.
+{% endcall %}
 
 
 The step-by-step guide [above](#warden-supreme-step-by-step-guide) covers most use cases. Warden Supreme also permits

@@ -126,6 +126,16 @@ source, so an API change that breaks an example breaks the build instead of sile
   markers.
 * **Annotation indentation:** a rendered marker takes four columns. So an annotated line is indented **four spaces less** in
   the source than its code requires. Don't let the IDE reformat examples.
+* **Listing all annotations:** readers can open only one annotation at a time. Wrap the fence and its list in
+  `{% call annotated() %}` and `{% endcall %}` to repeat the list in a collapsed box below the code. The box states the number of
+  annotations.
+    * Use it where the annotations are worth reading in one go: they explain a sequence, serve as a lookup table, or are too long
+      for a popup.
+    * Don't use it for four or fewer annotations, or for annotations that only label steps.
+    * Comparison tabs are the exception: use it there, whatever the number, if the annotations explain how the two versions differ beyond
+      what the code shows. Then both tabs get a box.
+    * Both tags start at column 0, even if the fence is indented. The page needs
+      `{% from 'annotations.jinja' import annotated %}` at the top. The macro lives in `docs/macros`.
 * **Generated examples:** `ConfigGen.kt`, `GeneratorConfigGen.kt` and `DebugStatements.kt` write to `docs/docs/examples`, which is
   not checked in. Pages include these files as a whole.
 * Never change an existing region to suit a new page in a way that breaks the page using it. Add a new region. Delete

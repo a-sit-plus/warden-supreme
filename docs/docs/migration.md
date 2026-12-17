@@ -1,3 +1,5 @@
+{% from 'annotations.jinja' import annotated %}
+
 # Migration from Warden Supreme 1.x
 
 ## Overview
@@ -86,7 +88,7 @@ covers the rest of *Signum*.
 | *Warden Supreme* 1.2 (*Signum* 3) | *Warden Supreme* 2.0 (*Signum* 4) | Where you meet it |
 | --- | --- | --- |
 | `at.asitplus.signum.indispensable.CryptoPublicKey` | `at.asitplus.signum.indispensable.PublicKey` | `onAttestationSuccess`, TBS CSRs, `KeyAttestation` |
-| `at.asitplus.signum.indispensable.pki.X509Certificate` | `at.asitplus.signum.indispensable.pki.Certificate` | `CertificateIssuer`, `AttestationResponse.Success` |
+| `at.asitplus.signum.indispensable.pki.X509Certificate` | `at.asitplus.signum.indispensable.pki.Certificate` | The certificate issuer passed to `verifyAttestation`, `AttestationResponse.Success` |
 | `at.asitplus.signum.indispensable.pki.Pkcs10CertificationRequest` | `at.asitplus.signum.indispensable.pki.CertificationRequest` | `AttestationProof.Signed` |
 | `at.asitplus.signum.indispensable.pki.Pkcs10CertificationRequestAttribute` | `at.asitplus.signum.indispensable.pki.CsrAttribute` | `performAttestationFlow`, `createAttestationProof` |
 | `at.asitplus.signum.indispensable.pki.X509CertificateExtension` | `at.asitplus.signum.indispensable.pki.CertificateExtension` | `performAttestationFlow`, `createAttestationProof` |
@@ -105,6 +107,7 @@ their own JSON representation, so you can delete the plugin unless other endpoin
 
 === "Warden Supreme 1.2"
 
+{% call annotated() %}
     ```kotlin
     --8<-- "LegacyBackend.kt:legacy-backend"
     ```
@@ -112,20 +115,29 @@ their own JSON representation, so you can delete the plugin unless other endpoin
     1. The `Json` instance installed above serializes the challenge. A naming strategy or another class discriminator
        breaks the wire format.
     2. The response goes through the same plugin.
+{% endcall %}
 
 === "Warden Supreme 2.0"
 
+{% call annotated() %}
     ```kotlin
     --8<-- "MigrationBackend.kt:migration-backend"
     ```
 
     1. `respondAttestation` always sends the wire format and bypasses an installed `ContentNegotiation`.
     2. The response goes out with status `200 OK`, also for a failed attestation: clients read the failure from the body.
+{% endcall %}
 
 Spring Web has the same helper in *config-spring*. For any other framework, send the result of `toJsonString()`.
 [Sending Challenges and Responses](integration/supreme.md#sending-challenges-and-responses) has the details.
 
 ### Issuing Certificates
+
+Your back-end signs the certificate for the attested key with *Signum*, so this code changes with *Signum* 4, not
+with *Warden Supreme*. Apart from the new type names in [Renamed Types](#renamed-types), it needs fewer conversions: the
+serial number is a `BigInteger`, the signature algorithm and the validity dates go in as they are, and signing returns
+the certificate instead of a `KmmResult`. What the certificate issuer receives from the verifier is covered in
+[Signed CSRs](#signed-csrs).
 
 === "Warden Supreme 1.2"
 
@@ -207,15 +219,116 @@ If you create challenges yourself, replace the constructor with the factory for 
 
 We announced these removals in earlier releases. All of them break.
 
-| 1.2 | 2.0 |
-| --- | --- |
-| `AttestationVerifier.verifyAttestation(csr, …)` | `verifyAttestation(attestationProof, …)`. Wrap a CSR in `AttestationProof.Signed`, or decode the request body with `decodeAttestationProof`. |
-| `ChallengeValidator` | `AttestationChallengeValidator`, whose `validate` takes an `AttestationProof` |
-| `PreAttestationError.AttestationStatementExtraction` | `PreAttestationError.AugmentedAttestationStatementExtraction` |
-| `makoto.ios.verifyAssertion(…, validCounters)` | `validateAssertionOverChallenge(…, lastSeenCounter, maxCounterAdvance)`, or `validateAssertion(…)` on an `AssertionChallengeValidator`. For `validCounters = a..b`, pass `lastSeenCounter = a` and `maxCounterAdvance = b - 1 - a`. |
-| `AttestationResult.Android.attestationCertificate` | `attestationCertificateClosestToRoot` |
-| `List<X509Certificate>.androidAttestationExtension` (JCA) | `CertificateChain.androidAttestationExtension` |
-| `List<X509Certificate>.parsedAttestationRecord` (JCA) | `CertificateChain.androidAttestationExtension` |
+#### Signed CSRs
+
+`verifyAttestation` takes an `AttestationProof` now, which is either a signed CSR or hash-authenticated data:
+
+=== "Warden Supreme 1.2"
+
+{% call annotated() %}
+    ```kotlin
+    --8<-- "LegacyBackend.kt:legacy-signed-csr"
+    ```
+
+    1. You decoded the CSR yourself, so nothing limited the size of the request body.
+    2. The error had the CSR in its property `csr`.
+    3. The certificate issuer received the CSR. Its type was `CertificateIssuer`.
+{% endcall %}
+
+=== "Warden Supreme 2.0"
+
+{% call annotated() %}
+    ```kotlin
+    --8<-- "MigrationBackend.kt:migration-signed-csr"
+    ```
+
+    1. Decodes both kinds of proof and refuses oversized ones. If you already have a CSR, wrap it in
+       `AttestationProof.Signed`.
+    2. The error has the proof in its property `clientData`.
+    3. The certificate issuer receives the proof, and `tbsCsr` works on both kinds. Its type is `ProofToChain`.
+{% endcall %}
+
+#### Custom Challenge Validators
+
+`ChallengeValidator` is now part of `AttestationChallengeValidator`:
+
+=== "Warden Supreme 1.2"
+
+    ```kotlin
+    --8<-- "LegacyBackend.kt:legacy-challenge-validator"
+    ```
+
+    1. Only signed CSRs could be matched to a challenge.
+    2. The parameter was called `challengeValidator`.
+
+=== "Warden Supreme 2.0"
+
+    ```kotlin
+    --8<-- "MigrationBackend.kt:migration-challenge-validator"
+    ```
+
+    1. `validate` takes every kind of proof. There is still an overload for CSRs, which calls this one.
+    2. The parameter is called `attestationChallengeValidator`.
+
+#### iOS Assertions
+
+`makoto.ios.verifyAssertion` is gone. Its range of valid counters was easy to get wrong: `a..b` accepted the counters from `a + 1` to
+`b - 1`. Now you pass the last counter you have seen, and how far it may have advanced:
+
+=== "Warden Supreme 1.2"
+
+    ```kotlin
+    --8<-- "LegacyVerification.kt:legacy-ios-assertion"
+    ```
+
+    1. Accepted only the counter following the previous one.
+
+=== "Warden Supreme 2.0"
+
+    ```kotlin
+    --8<-- "MigrationVerification.kt:migration-ios-assertion"
+    ```
+
+    1. The start of the old range, `a`.
+    2. Accepts only the counter following the previous one. For `a..b`, pass `b - 1 - a`.
+
+The overload for arbitrary client data is called `validateAssertion`. It no longer takes the `AssertionChallengeValidator` as a
+parameter, but as a context: `with(validator) { … }`.
+
+#### Google's Attestation Record
+
+The extension `parsedAttestationRecord` returned the result of Google's parser. Use the parsed attestation extension instead:
+
+=== "Warden Supreme 1.2"
+
+{% call annotated() %}
+    ```kotlin
+    --8<-- "LegacyVerification.kt:legacy-attestation-record"
+    ```
+
+    1. Worked on a list of JCA certificates.
+    2. Returned Google's types, such as a protobuf `ByteString`.
+{% endcall %}
+
+=== "Warden Supreme 2.0"
+
+{% call annotated() %}
+    ```kotlin
+    --8<-- "MigrationVerification.kt:migration-attestation-record"
+    ```
+
+    1. Works on a `CertificateChain`, which is a list of *Signum* certificates.
+    2. Returns Kotlin types.
+{% endcall %}
+
+#### Coming From Before 1.0
+
+Two more names are gone, but no 1.x release compiled code using them. You only meet them if you come from WARDEN or a version before 1.0:
+
+* `AttestationResult.Android.attestationCertificate` returned the first certificate of the chain. That is `leafCertificate`. To get the
+  certificate whose attestation was verified, use `attestationCertificateClosestToRoot`.
+* `androidAttestationExtension` on a `List<X509Certificate>` of JCA certificates. Use the property of the same name on a
+  `CertificateChain`.
 
 ## Client
 
@@ -231,7 +344,7 @@ CSRs. Now, it follows whatever authentication the challenge asks for. The lambda
 back-end requests, so you only need it if there are any. Without it, the client refuses such a challenge before it creates
 a key.
 
-| 1.2 | 2.0 | Status |
+| Warden Supreme 1.2 | Warden Supreme 2.0 | Status |
 | --- | --- | --- |
 | `performAttestationFlow(…)` without a lambda | The same call. It supports hash authentication now. | Compiles |
 | `createAttestationProof(…)` without a lambda | Returns an `AttestationProof` instead of a CSR. Pass it to `attest` as before. | Compiles, unless you use the CSR yourself |
@@ -242,6 +355,7 @@ a key.
 
 === "Warden Supreme 1.2"
 
+{% call annotated() %}
     ```kotlin
     --8<-- "LegacyVerification.kt:legacy-makoto"
     ```
@@ -249,9 +363,11 @@ a key.
     1. The attested key was a JCA key.
     2. Getting a *Signum* key took a conversion.
     3. Certificates were JCA certificates.
+{% endcall %}
 
 === "Warden Supreme 2.0"
 
+{% call annotated() %}
     ```kotlin
     --8<-- "MigrationVerification.kt:migration-makoto"
     ```
@@ -259,13 +375,14 @@ a key.
     1. The attested key is a *Signum* key.
     2. `toJcaKeyAttestation()` converts the whole result, should you need a JCA key.
     3. Certificates are *Signum* certificates. `jcaAttestationCertificateChain` has the JCA ones.
+{% endcall %}
 
 The rule behind all of this: names without a prefix hold *Signum* types, and JCA types carry the prefix `jca`. JCA
 variants of functions take their parameters in a different order, which keeps the overloads apart.
 
 ??? abstract "All renamed members"
 
-    | JCA in 1.2 | JCA in 2.0 | Status of the old code |
+    | JCA in Warden Supreme 1.2 | JCA in Warden Supreme 2.0 | Status of the old code |
     | --- | --- | --- |
     | `verifyKeyAttestation(proof, challenge)` | `verifyKeyAttestation(challenge, proof)` | Compiles, returns a *Signum* key |
     | `verifyKeyAttestationBlocking(proof, challenge)` | `verifyKeyAttestationBlocking(challenge, proof)` | Compiles, returns a *Signum* key |
@@ -318,15 +435,18 @@ Parsed iOS versions are of type `io.github.z4kn4fein.semver.Version` instead of 
 
 === "Warden Supreme 1.2"
 
+{% call annotated() %}
     ```kotlin
     --8<-- "LegacyVerification.kt:legacy-roboto"
     ```
 
     1. Took and returned JCA certificates.
     2. You had to find the certificate carrying the attestation yourself. Only the one closest to the root counts.
+{% endcall %}
 
 === "Warden Supreme 2.0"
 
+{% call annotated() %}
     ```kotlin
     --8<-- "MigrationVerification.kt:migration-roboto"
     ```
@@ -334,11 +454,12 @@ Parsed iOS versions are of type `io.github.z4kn4fein.semver.Version` instead of 
     1. Takes and returns *Signum* certificates. The result is still a `KmmResult`, and **ignoring it means ignoring a
        failed verification**.
     2. On a chain, `androidAttestationExtension` already picks the certificate closest to the root.
+{% endcall %}
 
 Calls that pass JCA certificates still compile on the JVM, and verification still returns JCA certificates. They are deprecated
 though, as are the JCA helpers for remote key provisioning:
 
-| JCA in 1.2 | 2.0 | Status of the old code |
+| JCA in Warden Supreme 1.2 | Warden Supreme 2.0 | Status of the old code |
 | --- | --- | --- |
 | `roboto.verify(List<X509Certificate>, …)` | `roboto.verify(CertificateChain, …)` | Deprecated |
 | `roboto.verifyBlocking(List<X509Certificate>, …)` | `roboto.verifyBlocking(CertificateChain, …)` | Deprecated |
@@ -391,7 +512,7 @@ These keep working as they are:
 Methods that block where Kotlin has a suspending function are called `…Blocking` throughout. The names that lacked the suffix still
 exist, but are deprecated, and a future release will hide them:
 
-| Deprecated in 2.0 | Use instead |
+| Deprecated in Warden Supreme 2.0 | Use instead |
 | --- | --- |
 | `makoto.verifyKeyAttestation(…)` | `makoto.verifyKeyAttestationBlocking(…)` |
 | `roboto.collectDebugInfo(…, java.time.Instant)` | `roboto.collectDebugInfoBlocking(…, java.time.Instant)` |
@@ -468,7 +589,7 @@ attestations are the same in 1.0 and 1.2. The largest change is the one to `robo
     same exceptions, so an existing `catch` block compiles but is never reached. **If you ignore the result, you accept every
     attestation.** Check `isSuccess()` and `exceptionOrNull()`, or call `getOrThrow()`.
 
-| 1.0 | 2.0 |
+| Warden Supreme 1.0 | Warden Supreme 2.0 |
 | --- | --- |
 | `roboto.verifyAttestation(certificates, date, challenge)` returning a `ParsedAttestationRecord` | `roboto.verifyBlocking(certificates, date.toInstant(), challenge)` returning the certificates. To read the attestation, convert them to *Signum* certificates and pass the list to `AttestationExtensionKt.getAndroidAttestationExtension(…)`. |
 | `RobotoKt.verifyBlocking(roboto, …)`, `RobotoKt.collectDebugInfoBlocking(roboto, …)` with a `kotlin.time.Instant` | `roboto.verifyBlocking(…)`, `roboto.collectDebugInfoBlocking(…)` with a `java.time.Instant`. The old calls compile, but are deprecated. |
@@ -484,7 +605,7 @@ Every old call in this table breaks, because it returns another type or takes ot
 
 ??? abstract "All members that changed, as seen from Java"
 
-    | 1.2 | 2.0 |
+    | Warden Supreme 1.2 | Warden Supreme 2.0 |
     | --- | --- |
     | `makoto.verifyKeyAttestation(Attestation, byte[])` returning a JCA key | `makoto.verifyKeyAttestationBlocking(Attestation, byte[])` returns a *Signum* key, and so does the deprecated old name. `makoto.verifyKeyAttestationBlocking(byte[], Attestation)` returns a JCA key, but is deprecated as well. |
     | `AttestationResult.Android`: `getAttestationCertificateChain()`, `getAttestationCertificateClosestToRoot()`, `getLeafCertificate()` as JCA types | `getJcaAttestationCertificateChain()`, `getJcaAttestationCertificateClosestToRoot()`, `getJcaLeafCertificate()` |

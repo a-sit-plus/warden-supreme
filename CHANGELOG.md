@@ -34,8 +34,8 @@ evaluation. After that, 1.x no longer receives any updates.
       without a lambda for requested attributes still compile, because the lambda is optional now. They follow the
       authentication the challenge asks for, and `createAttestationProof` returns an `AttestationProof` instead of a CSR
     * Verifier: `verifyAttestation(csr, …)`, `ChallengeValidator` (use `AttestationChallengeValidator`) and the
-      `AttestationVerifier` factory taking it, and `PreAttestationError.AttestationStatementExtraction` (use
-      `AugmentedAttestationStatementExtraction`)
+      `AttestationVerifier` factory taking it, `PreAttestationError.AttestationStatementExtraction` (use
+      `AugmentedAttestationStatementExtraction`), and the type alias `CertificateIssuer` (use `ProofToChain`)
     * Makoto: `ios.verifyAssertion(…)` (use `validateAssertionOverChallenge` or `validateAssertion`),
       `AttestationResult.Android.attestationCertificate`
     * Roboto: `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`

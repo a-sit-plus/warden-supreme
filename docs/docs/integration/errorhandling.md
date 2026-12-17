@@ -1,3 +1,5 @@
+{% from 'annotations.jinja' import annotated %}
+
 # Error Handling
 
 !!! tip inline end "Project Structure"
@@ -52,6 +54,7 @@ The snippet below shows the attestation exceptions that may be thrown. Its annot
 Note that the `onAttestationError` callback is side-effect-free except that it allows for returning a (nullable) string
 to customise the error message/error code conveyed to the client.
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend-errorhandling.kt:attestation-error-handling"
 ```
@@ -86,6 +89,7 @@ to customise the error message/error code conveyed to the client.
 20. This usually indicates a structural error in the attestation statement and therefore requires manual debugging to make sense of.
 21. This is usually triggered by structurally invalid input, such as an empty proof or CSR or misencoded certificates,
     and requires manual debugging. It has not occurred in production with a legitimate client app.
+{% endcall %}
 
 !!! tip inline end "Debugging"
     Refer to [Debugging](debugging.md) for detailed information and guidance on debugging.
@@ -103,6 +107,7 @@ Arbitrary input can fail any of these steps. The following snippet shows how to 
 Note that the `onPreAttestationError` callback is side-effect-free except that it allows for returning a (nullable) string
 to customise the error message/error code conveyed to the client.
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend-preerrorhandling.kt:pre-attestation-error-handling"
 ```
@@ -115,6 +120,7 @@ to customise the error message/error code conveyed to the client.
    throwable. Reasons cover authentication-mode mismatch, duplicate attribute/extension OIDs, malformed extension
    requests, non-canonical attribute order, hash binding, public-key mismatch, and requested-attribute extraction/matching.
 5. An operational step failed on the back-end, through no fault of the client.
+{% endcall %}
 
 The callback's non-null return value becomes the client-facing explanation. Exceptions thrown by this observation callback
 are ignored and the verifier uses its safe fallback explanation.

@@ -35,7 +35,8 @@ copyright: Copyright &copy; 2025-2026 A-SIT Plus GmbH &bull; <a href="https://pl
 plugins:
   - social
   - search
-  - macros
+  - macros:
+      include_dir: macros
   - open-in-new-tab
 
 # Pages reachable by link only: the landing page and the release announcement (linked from the banner).

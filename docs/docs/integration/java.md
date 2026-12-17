@@ -1,3 +1,5 @@
+{% from 'annotations.jinja' import annotated %}
+
 # Using Warden Supreme from Java
 
 Warden Supreme is written in Kotlin, but its server-side JVM modules can also be used from Java. The regular data model
@@ -21,6 +23,7 @@ For a new integration, use `JavaAttestationVerifier`. It wraps the Kotlin-first 
 
 The following complete example is compiled as part of the JVM test suite:
 
+{% call annotated() %}
 ```java
 --8<-- "SupremeVerifierJavaApi.java:java-example-verifier"
 ```
@@ -34,6 +37,7 @@ The following complete example is compiled as part of the JVM test suite:
 6. Return the certificate chain issued for the attested key. An empty list is useful only when exercising an error path,
    as this test example does.
 7. Keep one verifier instance and compose the returned futures at the application's asynchronous boundary.
+{% endcall %}
 
 !!! tip "Working with `CompletableFuture`"
     Use `thenApply`, `thenCompose`, or `exceptionally` to continue asynchronously. `join()` is convenient at a genuinely

@@ -90,7 +90,7 @@ We release the alpha to give you time. Breaking changes in a library that decide
 should not be rushed, so we want you to have an upgrade path well before you need it. 1.x and 2.0 will overlap for many
 weeks:
 
-| | 1.x | 2.0 |
+| | Warden Supreme 1.x | Warden Supreme 2.0 |
 | --- | --- | --- |
 | **Until the final 2.0.0** | Critical security fixes only, each backported after individual evaluation | All new features and fixes |
 | **From the final 2.0.0 on** | No updates | All new features and fixes |
@@ -108,7 +108,7 @@ We test against attestations recorded from real devices, and every example in th
 no test suite can give us is the variety of devices out there. Post-quantum keys in particular are new on every
 platform, so this is where we expect surprises.
 
-!!! tip "Found one? Tell us"
+!!! tip "Found a bug? Tell us!"
     Open an [issue on GitHub]({{ links.github_bug_report }}). If an attestation fails, attach a
     [debug statement](integration/debugging.md), so that we can replay the failed check.
 

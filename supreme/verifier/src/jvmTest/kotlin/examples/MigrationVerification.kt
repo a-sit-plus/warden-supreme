@@ -1,6 +1,7 @@
 package examples.docs.migration
 
 import at.asitplus.attestation.AttestationResult
+import at.asitplus.attestation.IosAttestationConfiguration
 import at.asitplus.attestation.Makoto
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidAttestationConfiguration.AppData
@@ -66,6 +67,44 @@ val MigrationVerification by matrixSuite {
         // --8<-- [end:migration-roboto]
 
         statement?.attestationChallenge shouldBe challenge
+    }
+
+    "parsed attestation" {
+        val certificateChain = device.attest(challenge).certificateChain
+
+        // --8<-- [start:migration-attestation-record]
+    /* (1)! */ val statement = certificateChain.androidAttestationExtension
+    /* (2)! */ val attestedChallenge = statement?.attestationChallenge
+        val securityLevel = statement?.attestationSecurityLevel
+        // --8<-- [end:migration-attestation-record]
+
+        attestedChallenge shouldBe challenge
+        securityLevel?.name shouldBe "TRUSTED_ENVIRONMENT"
+    }
+
+    "iOS assertion" {
+        val iosDevice = FakeIosDevice()
+        val makoto = Makoto(iosAttestationConfiguration = IosAttestationConfiguration(iosDevice.app))
+        val validatedAttestation = iosDevice.validatedAttestation
+        val expectedChallenge = challenge
+        val previousCounter = 5L
+
+        suspend fun verify(counter: Int) = iosDevice.assert(expectedChallenge, counter).let { assertionFromDevice ->
+            // --8<-- [start:migration-ios-assertion]
+            val assertion = makoto.ios.validateAssertionOverChallenge(
+                validatedAttestation = validatedAttestation,
+                assertion = assertionFromDevice,
+                expectedChallenge = expectedChallenge,
+            /* (1)! */ lastSeenCounter = previousCounter,
+            /* (2)! */ maxCounterAdvance = 1,
+            )
+            // --8<-- [end:migration-ios-assertion]
+            assertion
+        }
+
+        verify(counter = 5).isSuccess shouldBe false
+        verify(counter = 6).isSuccess shouldBe true
+        verify(counter = 7).isSuccess shouldBe false
     }
 
     "trusted roots for a test app" {
