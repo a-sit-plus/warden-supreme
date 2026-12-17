@@ -163,7 +163,7 @@ the certificate instead of a `KmmResult`. What the certificate issuer receives f
 
 !!! warning "Creating a signer before the verifier?"
     *Signum* 4 needs its providers installed before it can create or load keys. *Warden Supreme* installs them, but not
-    before you create a configuration or a verifier. Call `Signum.installSupreme()` first if your signer comes earlier.
+    before you create a configuration or a verifier. Call `Warden.init()` first if your signer comes earlier.
 
 ### Shutting Down
 

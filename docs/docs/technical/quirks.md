@@ -57,21 +57,21 @@ Cryptographic hardware still uses the device clock, outside the control of the a
 badly configured clock can therefore produce a certificate chain or attestation statement that fails temporal checks.
 
 ### Clock Drifts and Temporal Validity
-!!! danger "Time is relative (literally)!"
-    Three components require a time source (irrespective of Warden Supreme's implementation):
-        
-    * iOS attestation verification
-    * Android attestation verification
-    * The component ensuring freshness, guarding both of the above
-    
-    Two independent system clocks remain:
-    
-    * The back-end, verifying attestation proofs (CSRs)
-    * Mobile clients, issuing those proofs to begin with
-    
-    This complexity is inherent. Warden Supreme's defaults accommodate the usual drift and hide it for most
-    deployments. Changing them requires understanding how certificate validity, attestation creation time, and nonce
-    expiry interact.
+
+Time is relative (literally!) and three components require a time source (irrespective of Warden Supreme's implementation):
+      
+* iOS attestation verification
+* Android attestation verification
+* The component ensuring freshness, guarding both of the above
+  
+Two independent system clocks remain:
+  
+* The back-end, verifying attestation proofs (CSRs)
+* Mobile clients, issuing those proofs to begin with
+  
+This complexity is inherent. Warden Supreme's defaults accommodate the usual drift and hide it for most
+deployments. Changing them requires understanding how certificate validity, attestation creation time, and nonce
+expiry interact.
 
 Warden Supreme's verifier allows for setting a global verification clock offset through the parameter `verificationTimeOffset`.
 

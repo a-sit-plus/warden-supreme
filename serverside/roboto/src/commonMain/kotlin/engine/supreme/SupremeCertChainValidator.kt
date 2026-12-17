@@ -4,7 +4,6 @@ package at.asitplus.attestation.android.engine
 
 import at.asitplus.attestation.android.*
 import at.asitplus.awesn1.encoding.decodeToString
-import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
@@ -16,7 +15,7 @@ import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.signum.indispensable.pki.validate.AnchoredCertificateChain
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.attestation.Warden
 import kotlin.time.Instant
 
 /** Validates the supplied leaf-first Android chain without path building or Java certificate conversion. */
@@ -30,7 +29,7 @@ class SupremeCertChainValidator : CertChainValidator {
     ) : super(attestationConfiguration, revocationCheckers)
 
     init {
-        Signum.installSupreme()
+        Warden.init()
     }
 
     override fun Certificate.checkValidityAt(date: Instant) {

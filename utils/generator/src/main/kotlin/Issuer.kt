@@ -2,7 +2,6 @@
 
 package at.asitplus.attestation.generator
 
-import at.asitplus.signum.Signum
 import kotlinx.serialization.encodeToByteArray
 
 import at.asitplus.attestation.android.AttestationKeyDescription
@@ -25,7 +24,7 @@ import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.signerFor
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.attestation.Warden
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.encoding.parse
 import at.asitplus.awesn1.toBigInteger
@@ -102,7 +101,7 @@ class AndroidAttestationIssuer private constructor(
         issue(AttestationSpecBuilder().apply(block).build())
 
     companion object {
-        init { Signum.installSupreme() }
+        init { Warden.init() }
 
         fun from(spec: IssuerSpec): AndroidAttestationIssuer {
             val validity = spec.issuedAt.validFor(spec.validity)

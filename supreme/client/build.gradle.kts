@@ -65,7 +65,7 @@ kotlin {
             api(ktor("client-content-negotiation"))
             api(ktor("client-encoding"))
             api(ktor("serialization-kotlinx-json"))
-            api(libs.supreme)
+            api(libs.mldsa.operations)
         }
 
         getByName("androidDeviceTest").dependencies {

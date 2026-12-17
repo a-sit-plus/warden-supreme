@@ -72,6 +72,8 @@ evaluation. After that, 1.x no longer receives any updates.
 * **Split `supreme-verifier` into common and JVM code.** It still targets only the JVM, under the same coordinates
     * Java: `SupremeConfiguration` can be created with a `SupremeConfiguration.Clock`, such as `Clock.Fixed`. Without any clock, it can
       be serialized now
+* Add `Warden.init()`, which installs all required *Signum* providers: operations, ML-DSA, and typed X.509 extensions and names.
+  Configurations, verifiers, and clients call it automatically. Call it first if you use *Signum* before creating one of them
 * **Add post-quantum ML-DSA (FIPS 204) key attestation** for ML-DSA-65 and ML-DSA-87
     * Request it through `WardenDefaults.KeyConstraints.mlDsa65Signer` or `KeyConstraints.AlgorithmParameters.MLDSA(…)`.
       Requires version 4 challenges

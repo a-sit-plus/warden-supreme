@@ -5,8 +5,6 @@ package at.asitplus.attestation
 
 
 import at.asitplus.signum.indispensable.asn1
-import at.asitplus.signum.Signum
-import at.asitplus.signum.supreme.installSupremeMlDsa
 
 
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
@@ -57,7 +55,7 @@ class Makoto
 
     init {
         // ML-DSA keys (iOS ClientData v2, Android leaf keys) decode through Signum's providers
-        Signum.installSupremeMlDsa()
+        Warden.init()
         require(androidAttestationConfiguration != null || iosAttestationConfiguration != null) { "At least one attestation configuration (iOS or Android) must be provided" }
     }
 

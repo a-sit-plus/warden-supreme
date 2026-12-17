@@ -40,7 +40,7 @@ kotlin {
             implementation(ktor("serialization-kotlinx-json"))
             implementation(ktor("server-content-negotiation"))
             implementation(ktor("server-test-host"))
-            implementation(libs.supreme)
+            implementation(libs.mldsa.operations)
         }
 
         commonMain.dependencies {

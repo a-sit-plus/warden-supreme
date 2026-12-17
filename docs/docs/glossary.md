@@ -90,6 +90,6 @@ This glossary defines the terminology used throughout the documentation and link
 - **Warden Supreme** — Unified server‑side verifier for Android and iOS attestations, with unified format support for iOS key binding (this project).
 - **Warden roboto** — Android‑focused attestation verification utilities used by Warden; previously a dedicated project, now integrated.
 - **Warden makoto** — Server‑side Android+iOS attestation library; previously a dedicated project, now integrated.
-- **[Signum]({{ links.signum_home }})** — Kotlin Multiplatform crypto/PKI toolkit. Its Supreme KMP crypto provider implements unified attestation flows in Warden Supreme.
+- **[Signum]({{ links.signum_home }})** — Kotlin Multiplatform crypto/PKI toolkit. Warden Supreme uses its data types and its Supreme KMP crypto provider on clients and back-ends.
 - **[`google/android-key-attestation`]({{ links.github_google_android_key_attestation }})** — Google’s original parser and low‑level Android attestation check library; deprecated but still used inside Warden roboto due to limitations of the newer parser.
 - **[`android/keyattestation`]({{ links.github_android_keyattestation }})** — Google’s newer attestation parser and PKIX cert path validator; Warden roboto uses the cert path validator but not the parser due to inherent limitations.

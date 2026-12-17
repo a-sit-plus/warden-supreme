@@ -1,7 +1,6 @@
-import at.asitplus.signum.Signum
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.attestation.Warden
 import de.infix.testBalloon.framework.core.TestSession
 
 class ModuleTestSession : TestSession() {
-    init { Signum.installSupreme() }
+    init { Warden.init() }
 }

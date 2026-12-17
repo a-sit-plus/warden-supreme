@@ -19,9 +19,9 @@ _Warden Supreme_ is a fully integrated key and app attestation suite with three 
     Several devices and OS versions in the field come with bugs and quirks. [Quirks and Hints](../technical/quirks.md) discusses them.
     Be sure to read up on them **before** integrating attestation into your services.
 
-Warden Supreme combines the server-side lineage of [WARDEN](https://github.com/a-sit-plus/warden) with Signum's
-[_Supreme_ KMP crypto provider](https://a-sit-plus.github.io/signum/supreme/) to provide a common KMP client on Android
-and iOS, plus a native Swift façade for Xcode projects.
+Warden Supreme combines the server-side lineage of [WARDEN](https://github.com/a-sit-plus/warden) with Signum's data types and its
+[_Supreme_ KMP crypto provider](https://a-sit-plus.github.io/signum/supreme/), on the back-end and on clients. Clients get a common
+KMP library for Android and iOS, plus a native Swift façade for Xcode projects.
 The original server-side-only key and app attestation library is still available and actively maintained, as it is one
 of the pillars supporting Warden Supreme.
 It now lives on as [Warden makoto](https://github.com/a-sit-plus/warden-supreme/tree/main/serverside/makoto) and continues to be published to Maven Central.
@@ -42,8 +42,8 @@ Upgrading from an earlier release? Read [Migration from Warden Supreme 1.x](../m
 
 ### Signum Initialisation
 
-Signum's cryptographic providers must be installed before their first use. Warden Supreme installs them on a best-effort
-basis. No separate call is needed if one of these comes first:
+Signum's cryptographic providers must be installed before their first use, so call `Warden.init()` at startup.
+You can skip this call entirely if one of these actions happen before you try to parse, create, or process any data:
 
 * creating or deserialising a `SupremeConfiguration`, `AndroidAttestationConfiguration`, or `IosAttestationConfiguration`,
   and hence also creating a `Makoto` or `Roboto`
@@ -51,7 +51,7 @@ basis. No separate call is needed if one of these comes first:
 * creating an `AttestationClient`, or calling `createAttestationProof`
 * creating an `AndroidAttestationIssuer`
 
-When in doubt, call `Signum.installSupreme()` at startup. Repeated calls are harmless.
+This auto-install is provided on a best-effort basis.
 
 ## High-Level Attestation Flow
 
@@ -118,8 +118,10 @@ The server must be configured before it can evaluate a client. Android and iOS u
 verifier, while their client façades and policy configuration remain platform-specific.
 
 ## Warden Supreme Step-by-Step Guide
-!!! note
-    The Warden Supreme verifier does not ship with a crypto provider! Still, this example assumes [Signum Supreme](https://a-sit-plus.github.io/signum/supreme/) for brevity.
+!!! note "Signum Is Included"
+    Since 2.0, *Warden Supreme* uses *Signum*'s data types and its [_Supreme_ crypto provider]({{ links.signum_supreme }}) on clients and
+    back-ends alike. Both come as transitive dependencies, so you do not need to add a crypto provider. The examples use *Supreme*
+    to create signing keys and sign certificates.
 
 Warden Supreme integrates server-side and client-side logic into a lean interface.
 
@@ -135,9 +137,6 @@ setup uses a Ktor back-end and a KMP client; the verifier itself is not tied to 
     1. Wire the verifier to the HTTPS endpoints in an `AttestationClient`.
     2. Call the endpoints.
     3. Store the received certificate chain after a successful attestation.
-
-!!! tip inline end "Migration Info"
-    Warden Supreme 0.9.99 revamped trust anchor management and thus changed configuration parameters.
 
 ### Attestation Policy Configuration
 Since Android and iOS attestation require different configuration parameters, distinct configuration classes exist.
@@ -357,9 +356,7 @@ The in-memory loader, on the other hand, will only ever serve a single, static p
 
 ### Attestation Verifier Setup
 
-Create an `AttestationVerifier` from a `SupremeConfiguration`:
-
-??? info inline end "Important Nonce Info"
+!!! info "Important Nonce Info"
     Under the hood, the attestation verifier needs a source to generate attestation challenges, track them, invalidate them, and match them against incoming attestation requests.
     Warden Supreme provides a secure nonce generation service and uses a bounded in-memory challenge cache by default.
     The default cache allows up to `100_000` unexpired in-flight challenges per verifier instance. Once full, it prunes expired entries and then throws `InMemoryChallengeCache.ChallengeCacheFullException` instead of evicting active challenges.
@@ -368,6 +365,10 @@ Create an `AttestationVerifier` from a `SupremeConfiguration`:
     The cache deliberately does not implement backoff; caller-aware rate limiting needs IP, account, tenant, or device context and should live outside Warden Supreme.
     For horizontally scaled or high-volume deployments, provide a distributed TTL-backed `AttestationChallengeValidator`
     instead (Redis, for example). Its `validate(AttestationProof)` method handles both signed and hash-based proofs.
+
+
+Create an `AttestationVerifier` from a `SupremeConfiguration`:
+
 
 ```kotlin
 --8<-- "Readme-Verifier-min.kt:minimal-verifier"
@@ -443,9 +444,8 @@ profiled for X.509 by RFC 9881). Configure them as the default key constraints:
     client does not fall back to another algorithm.
 
 The client creates an attested ML-DSA key and proves possession with an ML-DSA-signed CSR (or sends a hashed TBS CSR).
-Warden's client and verifier install the providers from Signum's `supreme-mldsa` automatically via `Signum.installSupremeMlDsa()`
-when used through default code paths with configurations loaded externally.  
-Direct Signum callers can import the installer from `at.asitplus.signum.supreme` and call it manually.
+The client and the verifier install the required *Signum* providers automatically. If you use *Signum* directly before creating
+either, call `Warden.init()` first (see [Signum Initialisation](#signum-initialisation)).
 
 | Parameter set | Android Keystore              | iOS (CryptoKit)                           | Verifier (JVM)  |
 |---------------|-------------------------------|-------------------------------------------|-----------------|

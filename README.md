@@ -22,7 +22,7 @@ _Warden Supreme_ is a fully integrated key and app attestation suite consisting 
 3. Agnostic communication logic that handles process flows and wire format
 
 Put differently, Warden Supreme is the evolution of the battle-tested [WARDEN](https://github.com/a-sit-plus/warden) server-side key and app attestation library,
-augmented by Signum's [_Supreme_ KMP crypto provider](https://a-sit-plus.github.io/signum/supreme/) for a consistent UX across Android and iOS.
+built on Signum's data types and its [_Supreme_ KMP crypto provider](https://a-sit-plus.github.io/signum/supreme/), on the back-end as well as on Android and iOS.
 
 The original server-side-only key and app attestation library is still available and actively maintained, as it is one
 of the pillars supporting Warden Supreme. It now lives on as [Warden makoto](serverside/makoto) and continues to be

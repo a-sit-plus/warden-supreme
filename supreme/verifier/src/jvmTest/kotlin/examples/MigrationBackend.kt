@@ -18,7 +18,6 @@ import at.asitplus.attestation.supreme.tbsCsr
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.toBigInteger
-import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.asn1
@@ -28,7 +27,7 @@ import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName
 import at.asitplus.signum.indispensable.pki.TbsCertificate
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.sign
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.attestation.Warden
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -50,7 +49,7 @@ import kotlin.time.Instant
 private const val publicEndpoint = "https://example.com"
 
 private val caKey = runBlocking {
-    Signum.installSupreme()
+    Warden.init()
     Signer.Ephemeral { ec { } }
 }
 

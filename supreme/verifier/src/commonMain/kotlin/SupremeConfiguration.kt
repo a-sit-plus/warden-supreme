@@ -1,7 +1,5 @@
 package at.asitplus.attestation.supreme
 
-import at.asitplus.signum.supreme.installSupreme
-import at.asitplus.signum.Signum
 import at.asitplus.attestation.*
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidRevocationList
@@ -73,7 +71,7 @@ private constructor(
     val challengeVersion: ChallengeVersion = ChallengeVersion.V3,
 ) : AttestationConfiguration {
 
-    init { Signum.installSupreme() }
+    init { Warden.init() }
 
     @Throws(AttestationException.Configuration::class, IllegalArgumentException::class)
     constructor(
@@ -239,7 +237,7 @@ private constructor(
 
     companion object : AttestationConfiguration.Reader<SupremeConfiguration> {
 
-        init { Signum.installSupreme() }
+        init { Warden.init() }
 
         @ConfigurationSerializationApi
         override val serializer get() = serializer()

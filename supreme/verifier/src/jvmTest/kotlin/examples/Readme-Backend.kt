@@ -3,11 +3,10 @@ package examples.docs.service
 import at.asitplus.attestation.supreme.decodeAttestationProof
 import at.asitplus.attestation.supreme.respondAttestation
 import at.asitplus.attestation.supreme.tbsCsr
-import at.asitplus.signum.Signum
 
 import at.asitplus.signum.indispensable.pki.*
 import at.asitplus.signum.indispensable.sign.sign
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.attestation.Warden
 import at.asitplus.signum.dsl.ec
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.awesn1.toBigInteger
@@ -28,7 +27,7 @@ val PATH_ATTEST = "/api/v1/attest"
 
 val publicEndpoint: String = ""
 val signer = kotlinx.coroutines.runBlocking {
-    at.asitplus.signum.Signum.installSupreme()
+    Warden.init()
     Signer.Ephemeral { ec { } }
 }
 

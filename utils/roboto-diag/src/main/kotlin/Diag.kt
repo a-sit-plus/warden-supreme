@@ -1,9 +1,8 @@
 package at.asitplus.attestation.android
 
-import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
-import at.asitplus.signum.indispensable.installIndispensable
+import at.asitplus.attestation.Warden
 import kotlin.io.encoding.Base64
 import kotlinx.serialization.decodeFromByteArray
 import org.bouncycastle.jce.provider.BouncyCastleProvider
@@ -11,7 +10,7 @@ import java.security.Security
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
-    Signum.installIndispensable()
+    Warden.init()
     Security.addProvider(BouncyCastleProvider())
     if (args.isEmpty()) {
         System.err.println("Certificate neither specified in a file (-f <path to PEM/Base64 cert>) nor as parameter <Base64 cert>!")
