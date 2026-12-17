@@ -149,11 +149,7 @@ sealed class AttestationResult {
                     append(androidAttestationExtension.attestationSecurityLevel.name)
                     append(", ")
                     val key = attestationCertificateClosestToRoot.publicKey
-                    append(when (key) {
-                        is EcdsaPublicKey -> "EC"
-                        is RsaPublicKey -> "RSA"
-                        else -> key::class.simpleName
-                    })
+                    append(key.algorithmName)
                     append(" public key: ")
                     append(key.asn1.toDer().encodeBase64())
                     append(
@@ -170,6 +166,12 @@ sealed class AttestationResult {
                         }
                     )
                 }
+
+            private val SignumPublicKey.algorithmName: String? get() = when (this) {
+                is EcdsaPublicKey -> "EC"
+                is RsaPublicKey -> "RSA"
+                else -> this::class.simpleName
+            }
         }
 
         override fun equals(other: Any?): Boolean {

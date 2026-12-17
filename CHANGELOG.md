@@ -35,6 +35,7 @@
         * `WardenDebugAttestationStatement.replayKeyAttestation()` returns a Signum public key
         * `KeyAttestation`'s type parameter is no longer bound to `java.security.PublicKey` (binary-incompatible)
         * `AttestationResult.Android` can no longer be subclassed outside Warden
+        *  `ByteArray.parseToPublicKey` is not part of the public API any more. It was cursed anyway, and is only relevant for legacy paths.
         * Java: `new AttestationResult.Android.Verified(List<X509Certificate>)` becomes `Verified.fromJcaCertificateChain(...)`, and
           `getAndroid().verifyKeyAttestation[Blocking](List<X509Certificate>, byte[])` becomes `(byte[], List<X509Certificate>)`
     * `CertChainValidator` is now an abstract class fixing the order of checks; `JcaCertChainValidator` (formerly `JvmCertChainValidator`) and the new

@@ -10,6 +10,7 @@ import at.asitplus.signum.indispensable.sign.*
 import at.asitplus.signum.indispensable.misc.ANSIECPrefix
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.encoding.*
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.io.ByteArrayBase64Serializer
 import at.asitplus.signum.indispensable.io.X509CertificateBase64Serializer
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
@@ -262,29 +263,22 @@ internal fun Clock.toJavaClock(): java.time.Clock =
 
 internal fun kotlin.time.Instant.toJavaDate() = Date.from(toJavaInstant())
 
-fun ByteArray.parseToPublicKey(): PublicKey =
-    try {
-        SignumPublicKey.fromAsn1(this).toJcaPublicKey()
-    } catch (e: Throwable) {
-        when (firstOrNull()?.toUByte()) {
-            ANSIECPrefix.UNCOMPRESSED.prefixUByte -> EcdsaPublicKey.fromAnsiX963Bytes(
-                ECCurve.fromIosEncodedPublicKeyLength(size)
-                    ?: throw IllegalArgumentException("Unknown curve in iOS raw key"),
-                this,
-            )
-            (BERTags.SEQUENCE or BERTags.CONSTRUCTED) -> RsaPublicKey.fromAsn1.PKCS1(this)
-            else -> throw IllegalArgumentException("Unknown iOS key type")
-        }.toJcaPublicKey()
-    }
-
 /**
- * Drops or adds zero bytes at the start until the [size] is reached
+ * Parses a public key from X.509 SubjectPublicKeyInfo DER, or from either of the raw formats iOS exports:
+ * uncompressed ANSI X9.63 (EC) and PKCS#1 DER (RSA).
  */
-private fun ByteArray.ensureSize(size: Int): ByteArray = when {
-    this.size > size -> this.drop(1).toByteArray().ensureSize(size)
-    this.size < size -> (byteArrayOf(0) + this).ensureSize(size)
-    else -> this
-}
+internal fun ByteArray.parseToPublicKey(): PublicKey = when (firstOrNull()) {
+    ANSIECPrefix.UNCOMPRESSED.prefixByte -> EcdsaPublicKey.fromAnsiX963Bytes(
+        ECCurve.fromIosEncodedPublicKeyLength(size)
+            ?: throw IllegalArgumentException("Unknown curve in iOS raw key"),
+        this,
+    )
+
+    else -> catchingUnwrapped { SignumPublicKey.fromAsn1(this) }.getOrElse { spkiError ->
+        catchingUnwrapped { RsaPublicKey.fromAsn1.PKCS1(this) }
+            .getOrElse { throw IllegalArgumentException("Unknown public key encoding", spkiError) }
+    }
+}.toJcaPublicKey() // outside the fallback, so that an unsupported algorithm is reported as such
 
 // taken from https://github.com/Kotlin/kotlinx-datetime/pull/249/
 fun java.time.Clock.toKotlinClock(): Clock = let {
