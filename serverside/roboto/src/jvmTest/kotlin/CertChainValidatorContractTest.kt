@@ -124,6 +124,11 @@ val CertChainValidatorContractTest by matrixSuite {
             trustFailure.copy(certificateIndex = 1)))
         add(ChainCase("reject reordered intermediates", listOf(factory.chain[0], factory.chain[2], factory.chain[1], root),
             trustFailure.copy(certificateIndex = 2)))
+        // Shapes no device produces are rejected before any signature is verified.
+        add(ChainCase("reject eleven certificates", listOf(factory.chain.first()) + List(10) { root }, trustFailure))
+        add(ChainCase("reject a certificate that appears twice", factory.chain + root, trustFailure.copy(certificateIndex = 3)))
+        add(ChainCase("reject a self-signed certificate below the root", factory.chain.dropLast(1) + renewedRoot + root,
+            trustFailure.copy(certificateIndex = 3)))
         add(ChainCase("reject missing root", factory.chain.dropLast(1),
             ChainOutcome(failure = CertificateInvalidException.NoMatchingRoot::class, reason = "TRUST", certificateIndex = 2),
             roots = roots))
@@ -140,7 +145,9 @@ val CertChainValidatorContractTest by matrixSuite {
                 extensions = factory.chain[1].extensions() + factory.chain.first().extensions().single { it.extnId == attestationOid })),
             trustFailure))
         for (withExtension in listOf(false, true)) {
-            val child = factory.chain.first().reissue(factory.leafKey,
+            // a key of its own: with the target's key, the child would be self-signed, which is rejected earlier
+            val childKey = KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair().public
+            val child = factory.chain.first().reissue(factory.leafKey, publicKey = childKey,
                 issuer = factory.chain.first().subjectX500Principal,
                 subject = X500Principal("CN=Signed Child"),
                 extensions = if (withExtension) factory.chain.first().extensions() else emptyList())

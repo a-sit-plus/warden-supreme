@@ -116,6 +116,23 @@ evaluation. After that, 1.x no longer receives any updates.
     * Return the ID of the stored proof in `info`, which requires version 4 challenges
     * Show the key type and platform in the report, and store each attested key as `key.der`
     * Add an API to query statements within a timeframe
+* **Harden App Attest verification against crafted ASN.1** (**breaking**)
+    * Makoto parses all certificates and the receipt of an attestation statement with BouncyCastle before the App Attest
+      library reads them. Deeply nested BER in a certificate overflowed the stack in the JDK's `CertificateFactory`, and
+      the `StackOverflowError` escaped verification. This relies on BouncyCastle's nesting limit
+      (`org.bouncycastle.asn1.max_cons_depth`, 64 by default); don't raise it
+    * `x5c` must hold 1 to 10 certificates. A statement that breaks this or does not parse fails with
+      `AttestationException.Content` instead of a later error
+    * Remove `ByteArray.parseToCertificate()` from Makoto (**breaking**). Use `CertificateFactory` or Signum's
+      `Certificate.fromAsn1(…)`
+* **Android certificate chains are checked for their shape before any signature is verified** (**breaking**): at most 10
+  certificates (`CertChainValidator.MAX_CHAIN_LENGTH`), none of them twice, and only the root signed by its own key
+* **Bound ASN.1 collections from clients before decoding them** (**breaking**): `decodeAttestationProof` and Makoto's
+  Android verification reject DER in which a constructed element, or an OCTET STRING that encapsulates DER, has more
+  than 128 children (`Asn1InputLimits.MAX_CHILDREN`, new in Roboto). Crafted `SET OF` members with colliding hashes
+  made decoding quadratic. A rejected proof fails to decode; a rejected certificate makes the chain unparsable
+* `JavaAttestationVerifier` completes its futures for every throwable. Fatal errors and a `CancellationException` thrown by a
+  callback left them pending, so that `join()` blocked forever. Fatal errors are still rethrown
 * Fixes:
     * Load non-default key constraints from YAML through Hoplite
     * Load camelCase properties of polymorphic configuration values with relaxed property names

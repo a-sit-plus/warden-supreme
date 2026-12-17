@@ -6,12 +6,14 @@ import at.asitplus.attestation.AttestationResult
 import at.asitplus.attestation.WardenDebugAttestationStatement
 import at.asitplus.attestation.android.*
 import at.asitplus.attestation.appAttestOsVersions
-import at.asitplus.attestation.parseToCertificate
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.signum.indispensable.asn1
+import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.toJcaCertificateBlocking
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.leaf
 import at.asitplus.warden.collector.shared.AppAttestObject
@@ -446,7 +448,7 @@ private fun androidDerivedValues(attestation: AndroidKeystoreAttestation): Deriv
 private fun iosDerivedValues(attestation: IosHomebrewAttestation, verified: AttestationResult.IOS.Verified?): DerivedValues {
     val parsed = catchingUnwrapped { AppAttestObject.parse(attestation.attestation) }.getOrNull()
     val credentialCertificate = verified?.attestation?.certificate
-        ?: parsed?.let { catchingUnwrapped { it.credentialCertificate.parseToCertificate() }.getOrNull() }
+        ?: parsed?.let { catchingUnwrapped { Certificate.fromAsn1(it.credentialCertificate).toJcaCertificateBlocking() }.getOrNull() }
     val receipt = verified?.attestation?.receipt?.payload
     return DerivedValues(
         chain = parsed?.x5c?.fold(byteArrayOf()) { acc, it -> acc + it },

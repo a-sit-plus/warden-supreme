@@ -537,7 +537,8 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
 !!! danger "Bound Attestation Proof Reads!"
     Always decode received attestation proofs using `attestationVerifier.decodeAttestationProof(…)` as it checks the total
     size of the payload and refuses to decode anything larger than the configured `maxAttestationPayloadBytes`, which
-    defaults to 1MB.
+    defaults to 1MB. It also refuses ASN.1 collections of more than `Asn1InputLimits.MAX_CHILDREN` elements, before
+    decoding builds sets of them.
 
 {% call annotated() %}
 ```kotlin

@@ -145,8 +145,9 @@ private class JvmIosAttestationVerifier(private val iosSetup: IosSetup?) : IosAt
         )
         log.debug("Verifying iOS attestation")
 
+        // Before the App Attest library hands anything to the JDK, which parses BER recursively and without a limit
         val parsedAttestationCert =
-            X509CertificateHolder(appAttestReader.readValue<AttestationObject>(attestationObject).attStmt.x5c.first())
+            AppAttestPreParser.preParse(appAttestReader.readValue<AttestationObject>(attestationObject))
 
         val results = iosSetup.attestationValidators.map { (app, validators) ->
 
