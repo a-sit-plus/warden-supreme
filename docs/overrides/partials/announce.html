@@ -1,9 +1,7 @@
-{% if page and page.url and page.url.startswith('services/') %}
-  <style>
-    [data-md-component="announce"] { display: none !important; }
-  </style>
-{% else %}
-  <div class="md-announce__inner">
-    Need help tailored to your needs? See our <a href="{{ config.site_url }}/services/">&ensp;💎 Services</a>.
-  </div>
-{% endif %}
+{%- set announcement = config.extra.announcement -%}
+{%- if announcement and page and page.url != announcement.url -%}
+<div class="md-announce__inner">
+    <span>{{ announcement.text }}</span>
+    <a href="{{ announcement.url | url }}">{{ announcement.link }}</a>
+</div>
+{%- endif -%}

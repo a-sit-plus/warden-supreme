@@ -35,7 +35,7 @@ import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.toJcaPublicKey
 import at.asitplus.signum.indispensable.toPublicKey
-import at.asitplus.signum.supreme.installSupremeMlDsa
+import at.asitplus.attestation.Warden
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -240,7 +240,7 @@ internal object LeafKeyBindingScenarios {
     }
 
     private fun verifyLeafKey() = runBlocking {
-        at.asitplus.signum.Signum.installSupremeMlDsa()
+        Warden.init()
         val key = mlDsaSigner(MlDsaParameterSet.ML_DSA_65)
         val challenge = Random.nextBytes(16)
         val packageName = "com.example.fake.android"

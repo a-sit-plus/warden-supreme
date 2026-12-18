@@ -37,6 +37,14 @@ Use GitHub's [**private vulnerability reporting**](https://docs.github.com/en/co
 Response and remediation time depends on the scope of the issue, maintainer availability, and whether a coordinated
 upstream release is required.
 
+### Supported Versions
+
+* **2.0** receives all fixes. This includes the alpha releases.
+* **1.x** receives critical security fixes only, and only until the final 2.0.0 is released. We evaluate each fix individually
+  before we backport it. Once 2.0.0 is released, 1.x no longer receives any updates.
+
+See [Migration from Warden Supreme 1.x](migration.md) for how to upgrade.
+
 
 ## Hardening
 

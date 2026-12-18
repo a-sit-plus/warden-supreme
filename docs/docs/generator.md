@@ -20,11 +20,7 @@ is a useful feature.
 
     [:material-download: attestation-generator.jar](downloads/attestation-generator.jar){ .md-button }
 
-To build statements from Kotlin instead, add the generator as a test dependency:
-
-```kotlin
-testImplementation("at.asitplus.warden:generator:$version")
-```
+To build statements from Kotlin instead, add `at.asitplus.warden:generator` as a test dependency.
 
 ## Issuing an Attestation
 
@@ -42,6 +38,9 @@ attested leaf key, mirroring the key hierarchy produced by a device:
 3. Certificate chains are returned leaf first and root last. Pass the chain to `verify()` and configure its root as a
    trust anchor.
 4. The attested private key is returned as well, ready to sign a CSR or another payload covered by the test.
+
+To attest a key you already hold, pass its public key to `issueChain` instead of calling `issue`. It returns the
+certificate chain only, and works with any key _Signum_ supports, including ML-DSA keys.
 
 ## A Complete Device Statement
 
@@ -104,8 +103,9 @@ The DSL can export an issuer and its statements to the JSON understood by the
 
 1. `configuration()` returns a serialisable description of the issuer.
 2. A configuration may contain any number of statements; each gets its own certificate chain.
-3. Generated root material is included in the configuration. Re-running the command therefore keeps the same trust
-   anchor instead of quietly inventing a new PKI.
+
+Generated root material is included in the configuration. Re-running the command therefore keeps the same trust
+anchor instead of quietly inventing a new PKI.
 
 Configurations are plain JSON. Authorization-list properties contain the complete DER encoding of each property, which
 also accommodates invalid values. Warden Supreme's test suite generates and verifies all four examples on every build:
@@ -115,7 +115,7 @@ also accommodates invalid values. Warden Supreme's test suite generates and veri
     --8<-- "generator-minimal.json"
     ```
 
-    You can download this example [here](examples/generator-minimal.json).
+    Download it as [`generator-minimal.json`](examples/generator-minimal.json).
 
 ??? example "What a TEE-Backed Device Attests to"
     A factory-provisioned TEE chain containing application identity, key parameters, root of trust, OS version, and
@@ -124,7 +124,7 @@ also accommodates invalid values. Warden Supreme's test suite generates and veri
     --8<-- "generator-tee-factory.json"
     ```
 
-    You can download this example [here](examples/generator-tee-factory.json).
+    Download it as [`generator-tee-factory.json`](examples/generator-tee-factory.json).
 
 ??? example "StrongBox, Provisioned Remotely"
     A remotely provisioned chain with a device-unique attestation and module hash, valid for half an hour.
@@ -132,7 +132,7 @@ also accommodates invalid values. Warden Supreme's test suite generates and veri
     --8<-- "generator-strongbox-rkp.json"
     ```
 
-    You can download this example [here](examples/generator-strongbox-rkp.json).
+    Download it as [`generator-strongbox-rkp.json`](examples/generator-strongbox-rkp.json).
 
 ??? example "Two Statements That Must Be Rejected"
     One statement replaces `keySize` with valid but unexpected ASN.1. The other reports failed verified boot and carries
@@ -141,7 +141,7 @@ also accommodates invalid values. Warden Supreme's test suite generates and veri
     --8<-- "generator-negative-vectors.json"
     ```
 
-    You can download this example [here](examples/generator-negative-vectors.json).
+    Download it as [`generator-negative-vectors.json`](examples/generator-negative-vectors.json).
 
 Run the generator with any of these files to write the root certificate and one certificate chain and private key per
 statement to `outputDirectory`:

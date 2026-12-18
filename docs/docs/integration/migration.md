@@ -21,8 +21,8 @@ Warden Supreme enforces unified flows and a unified data model. Migration mostly
 
 
 !!! tip "TL;DR: What do I use now?"
-    - **If you used WARDEN-roboto:** use **Warden roboto** (`at.asitplus.warden:roboto`) and the `Roboto` entry point.
-    - **If you used WARDEN:** use **Warden makoto** (`at.asitplus.warden:makoto`) and the `Makoto` entry point.
+    - **If you used WARDEN-roboto:** use **Warden roboto** (`at.asitplus.warden:roboto-jvm`, or `at.asitplus.warden:roboto` in Kotlin Multiplatform builds) and the `Roboto` entry point.
+    - **If you used WARDEN:** use **Warden makoto** (`at.asitplus.warden:makoto-jvm`, or `at.asitplus.warden:makoto` in Kotlin Multiplatform builds) and the `Makoto` entry point.
     - **If you want the recommended end-to-end flow (client + verifier + unified wire format):** start with the [Integration Guide](supreme.md) (and its [data model](datamodel.md)).
     
     Cross-references:
@@ -30,27 +30,9 @@ Warden Supreme enforces unified flows and a unified data model. Migration mostly
     [Usage without Integrated Clients](raw.md) (Makoto/Roboto directly),
     and [Externalising Configuration](config.md) (canonical config loading).
 
-## Migrating to Warden Supreme 1.1+
-
-!!! note 
-    This section targets integrators coming from Warden Supreme 1.0.x.
-
-The integrated transport is no longer unconditionally a signed CSR. New code uses `AttestationProof` end to end:
-
-- `AttestationProof.Signed` wraps the existing complete CSR and preserves proof-of-possession behaviour.
-- `AttestationProof.Hashed` wraps an unsigned TBS CSR whose canonical non-key, non-proof contents are authenticated
-  through the platform attestation nonce.
-- `AttestationChallenge.dataAuth` selects the required mode independently of optional `keyConstraints`.
-- `AttestationChallenge.toBeAttestedAttributes` can request ordered required/optional client-provided values.
-
-Update `AttestationClient.attest`, `AttestationVerifier.verifyAttestation`, `onChallengeValidated`,
-`additionalVerifications`, and the certificate issuer to accept `AttestationProof`. The old CSR-only overloads are
-deprecated compatibility paths: they continue to support signature authentication without requested attributes and reject
-new semantics explicitly.
-
-Use `AttestationVerifier.decodeAttestationProof(…)` at HTTP boundaries. It infers complete CSR versus TBS CSR from the ASN.1 shape,
-without accepting a hash algorithm from the caller. The verifier obtains the expected mode and digest algorithm from the
-matched challenge and rejects a submitted shape that does not match it.
+!!! note "Already on Warden Supreme?"
+    This page covers the move away from the standalone WARDEN and WARDEN-roboto projects. To upgrade an existing Warden
+    Supreme integration, see [Migration from Warden Supreme 1.x](../migration.md).
 
 ## Changes (Makoto + Roboto APIs)
 This section focuses on upgrades that keep using `Makoto` / `Roboto` directly, without adopting the integrated model.
@@ -60,13 +42,13 @@ This section focuses on upgrades that keep using `Makoto` / `Roboto` directly, w
     - `Warden` → `Makoto`
     - `AndroidAttestationChecker` → `Roboto`.
 - `Roboto` is now the primary Android verifier. It can validate hardware and/or software attestations depending on configuration (`disableHardwareAttestation`, `enableSoftwareAttestation`).
-    - Legacy `HardwareAttestationVerifier` / `SoftwareAttestationVerifier` remain as deprecated compatibility factories that return a `Roboto` instance.
+    - The legacy `HardwareAttestationVerifier` / `SoftwareAttestationVerifier` are gone.
 - Makoto can be configured for Android‑only or iOS‑only verification; attestations received from non‑configured platforms are treated as configuration errors. See [Error Handling](errorhandling.md).
 - Roboto exposes a `KmmResult`-based verification API:
-    - use `verify(...)` (suspending) or `verifyBlocking(...)` (blocking), and optionally chain `getOrThrow()`. The legacy `verifyAttestation(...)` API (returning `ParsedAttestationRecord`) is deprecated.
+    - use `verify(...)` (suspending) or `verifyBlocking(...)` (blocking), and optionally chain `getOrThrow()`. The legacy `verifyAttestation(...)` API (returning `ParsedAttestationRecord`) is gone.
     - On success the result will contain the full certificate chain, on failure, it will contain an  `AndroidAttestationException`.
     - **Be sure to deal with the result. This function does not throw!!!**
-- The parameters `iosAttestationConfigurationJ` and `androidAttestationConfigurationJ` in `Makoto`'s Java-oriented constructor have been swapped to disambiguate it from the Kotlin constructors.
+- The parameters `iosAttestationConfigurationJ` and `androidAttestationConfigurationJ` of the Java-oriented way to create a `Makoto` have been swapped to disambiguate it from the Kotlin constructors.
 
 
 ### Results and Exceptions
@@ -81,9 +63,9 @@ This section focuses on upgrades that keep using `Makoto` / `Roboto` directly, w
 - `AttestationResult.Error` always carries a `cause`.
 - `AttestationValueException.Reason.TIME` is renamed to `STATEMENT_TIME`.
 - Non-configured platforms return `AttestationResult.Error` with a configuration cause. See [Error Handling](errorhandling.md).
-- Roboto verification now returns the verified certificate chain (`List<X509Certificate>`) wrapped in `KmmResult`. Downstream code should parse the extension from the resulting chain via `androidAttestationExtension` (preferred).
+- Roboto verification now returns the verified certificate chain (a Signum `CertificateChain`) wrapped in `KmmResult`. Downstream code should read the extension from the resulting chain via `androidAttestationExtension`.
     - **Be sure to deal with the result. This function does not throw!!!**
-- `ParsedAttestationRecord` is considered legacy: it is still accessible via deprecated helpers (e.g. `AttestationResult.Android.attestationRecord`), but new code should use `AttestationResult.Android.attestationExtension` / `androidAttestationExtension`.
+- `ParsedAttestationRecord` is considered legacy: it is still accessible via the deprecated `AttestationResult.Android.attestationRecord`, but new code should use `AttestationResult.Android.androidAttestationExtension`.
 - The `supremeParser` flag selects which verification engine/parser is used internally; it no longer changes the public return type.
 
 ### Time Handling and Validity
@@ -137,7 +119,7 @@ WARDEN-roboto releases and Warden Supreme 1.0.0.
 
 - **Android:**
     * Trust anchors are now `TrustedRoot`s and are split into `hardwareTrustedRoots` / `softwareTrustedRoots`. See [Externalising Configuration](config.md) and [Android technical notes](../technical/android.md).
-    * Per‑app trust anchor overrides moved to `AppData.trustedRootOverrides`.
+    * Per‑app trust anchor overrides moved to `AppData.trustedRootOverrides`, with separate roots for `hardware` and `software`.
     * `signatureDigests` is now `signerFingerprints`.
     * `attestationStatementValiditySeconds` uses `Long` and can be `null`.
 - **iOS:**

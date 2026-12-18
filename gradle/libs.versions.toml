@@ -6,7 +6,7 @@ kotlin = "2.4.10"
 guava = "33.5.0-jre"
 autovalue = "1.11.0"
 signum = "4.0.0-alpha"
-supreme = "1.0.0-alpha"
+mldsa = "0.1.0"
 # Signum 4 requires KmmResult 2; the conventions plugin would otherwise default to 1.9.3, which breaks the
 # KmmResult export from the WardenSupreme XCFramework (export and link classpath must resolve the same version).
 kmmresult = "2.0.0"
@@ -72,10 +72,8 @@ spring-boot-dependencies = { group = "org.springframework.boot", name = "spring-
 spring-web = { group = "org.springframework", name = "spring-web" }
 
 yamltk = {module = "net.mamoe.yamlkt:yamlkt", version.ref = "yamlkt"}
-signum = { group = "at.asitplus.signum", name = "indispensable-pkix", version.ref = "signum" }
-supreme = { group = "at.asitplus.signum", name = "supreme", version.ref = "supreme" }
-mldsa-data = { group = "at.asitplus.signum", name = "indispensable-mldsa", version.ref = "signum" }
-mldsa-operations = { group = "at.asitplus.signum", name = "supreme-mldsa", version.ref = "supreme" }
+signum-pkix = { group = "at.asitplus.signum", name = "indispensable-pkix", version.ref = "signum" }
+mldsa-operations = { group = "at.asitplus.signum", name = "supreme-mldsa", version.ref = "mldsa" }
 devicecheck = { group = "ch.veehait.devicecheck", name = "devicecheck-appattest", version.ref = "devicecheck" }
 jackson-cbor = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-cbor", version.ref = "jackson" }
 jackson-kotlin = { group = "com.fasterxml.jackson.module", name = "jackson-module-kotlin", version.ref = "jackson" }

@@ -62,7 +62,7 @@ This glossary defines the terminology used throughout the documentation and link
     - `Software` — No hardware root of trust; unsuitable for production. Useful for automated tests.
 - **Rollback Resistance** — Hardware‑enforced guarantee preventing recovery of deleted keys after OS/firmware downgrade; indicated via `rollbackResistant`. Few devices set this flag even if supported (see [Rollback Resistance]({{ links.android_implementer_ref_rollback_resistance }})).
 - **Remote Key Provisioning (RKP)** — Cloud‑backed provisioning of attestation/identity keys on newer Android devices (officially supported on devices launched with Android 12, mandated with Android 13, revised with Android 14). Offline devices may exhaust provisioned pools and temporarily fail to attest (see [Remote Key Provisioning]({{ links.android_rkp_docs }})).
-- **Nougat / Hybrid Attestation** — Legacy, partially software‑based path for some devices upgraded from Android 7.0; acceptable for key attestation, not for app/OS attestation.
+- **Nougat / Hybrid Attestation** — Legacy, partially software‑based path for some devices upgraded from Android 7.0. WARDEN supported it, Warden Supreme does not.
 - **Software Attestation** — No hardware root of trust; suitable for tests only.
 - **ID Attestation** — Optional attestation of device identifiers; limited availability and low practical relevance.
 
@@ -90,6 +90,6 @@ This glossary defines the terminology used throughout the documentation and link
 - **Warden Supreme** — Unified server‑side verifier for Android and iOS attestations, with unified format support for iOS key binding (this project).
 - **Warden roboto** — Android‑focused attestation verification utilities used by Warden; previously a dedicated project, now integrated.
 - **Warden makoto** — Server‑side Android+iOS attestation library; previously a dedicated project, now integrated.
-- **[Signum]({{ links.signum_home }})** — Kotlin Multiplatform crypto/PKI toolkit. Its Supreme KMP crypto provider implements unified attestation flows in Warden Supreme.
+- **[Signum]({{ links.signum_home }})** — Kotlin Multiplatform crypto/PKI toolkit. Warden Supreme uses its data types and its Supreme KMP crypto provider on clients and back-ends.
 - **[`google/android-key-attestation`]({{ links.github_google_android_key_attestation }})** — Google’s original parser and low‑level Android attestation check library; deprecated but still used inside Warden roboto due to limitations of the newer parser.
 - **[`android/keyattestation`]({{ links.github_android_keyattestation }})** — Google’s newer attestation parser and PKIX cert path validator; Warden roboto uses the cert path validator but not the parser due to inherent limitations.

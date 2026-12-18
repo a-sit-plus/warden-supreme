@@ -100,6 +100,5 @@
 </header>
 {% endblock %}
 
-{% block announce %}
-{% include "partials/announce.html" %}
-{% endblock %}
+{#- No whitespace around the include: the theme hides the banner only if this block is empty. -#}
+{% block announce %}{% include "partials/announce.html" %}{% endblock %}

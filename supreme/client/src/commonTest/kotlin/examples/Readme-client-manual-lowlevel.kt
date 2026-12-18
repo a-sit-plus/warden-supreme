@@ -11,8 +11,7 @@ import at.asitplus.attestation.supreme.createCsr
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.dsl.*
-import at.asitplus.signum.Signum
-import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.attestation.Warden
 import at.asitplus.signum.supreme.os.PlatformSigningProvider
 import io.ktor.client.*
 import io.ktor.http.*
@@ -31,7 +30,7 @@ suspend fun lowlevel() {
 
 
     // --8<-- [start:manual-client-flow]
-    Signum.installSupreme()
+    Warden.init()
  /*(1)!*/val client = AttestationClient(ktorClient)
  /*(2)!*/val serverChallenge = client.getChallenge(Url(ENDPOINT_CHALLENGE)).getOrThrow()
     require(serverChallenge.dataAuth == DataAuthentication.Signature) {

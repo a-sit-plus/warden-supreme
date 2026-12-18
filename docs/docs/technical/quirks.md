@@ -57,21 +57,21 @@ Cryptographic hardware still uses the device clock, outside the control of the a
 badly configured clock can therefore produce a certificate chain or attestation statement that fails temporal checks.
 
 ### Clock Drifts and Temporal Validity
-!!! danger "Time is relative (literally)!"
-    Three components require a time source (irrespective of Warden Supreme's implementation):
-        
-    * iOS attestation verification
-    * Android attestation verification
-    * The component ensuring freshness, guarding both of the above
-    
-    Two independent system clocks remain:
-    
-    * The back-end, verifying attestation proofs (CSRs)
-    * Mobile clients, issuing those proofs to begin with
-    
-    This complexity is inherent. Warden Supreme's defaults accommodate the usual drift and hide it for most
-    deployments. Changing them requires understanding how certificate validity, attestation creation time, and nonce
-    expiry interact.
+
+Time is relative (literally!) and three components require a time source (irrespective of Warden Supreme's implementation):
+      
+* iOS attestation verification
+* Android attestation verification
+* The component ensuring freshness, guarding both of the above
+  
+Two independent system clocks remain:
+  
+* The back-end, verifying attestation proofs (CSRs)
+* Mobile clients, issuing those proofs to begin with
+  
+This complexity is inherent. Warden Supreme's defaults accommodate the usual drift and hide it for most
+deployments. Changing them requires understanding how certificate validity, attestation creation time, and nonce
+expiry interact.
 
 Warden Supreme's verifier allows for setting a global verification clock offset through the parameter `verificationTimeOffset`.
 
@@ -148,18 +148,17 @@ DER decoder, this might trip it.
 
 #### Duplicate `AuthorizationList` Tags on Android 16
 Some Android 16 devices emit non-compliant attestation `AuthorizationList` structures containing multiple singleton
-entries with the same tag. The tried-and-true legacy Google parser, which Warden Supreme currently uses by default,
-rejects repeated singleton tags and therefore cannot verify affected devices.
+entries with the same tag. Google's parser rejects repeated singleton tags and therefore cannot verify affected devices.
 
-Warden Supreme's own _Supreme parser_ handles repeated tags without silently choosing one value:
+Warden Supreme's own _Supreme parser_, which is the default, handles repeated tags without silently choosing one value:
 
 - If every entry with the same singleton tag has the same value, the parser reports that value.
 - If the entries disagree, reading that property returns an error instead of trusting an arbitrary entry.
 
 This behaviour prevents conflicting security-relevant values from overriding one another, as described in
 [GHSA-rxrw-2p38-wfmr](https://github.com/a-sit-plus/warden-supreme/security/advisories/GHSA-rxrw-2p38-wfmr), and
-was fixed in Warden Supreme 1.0.3. The Supreme parser is the default; configurations that set `supremeParser = false`
-use Google's parser instead (JVM only).
+was fixed in Warden Supreme 1.0.3. Configurations that set `supremeParser = false` use Google's parser instead (JVM only),
+and reject affected devices.
 
 #### Patch Level Misencoding
 Date encoding should be unremarkable. Production certificates prove otherwise.
@@ -250,7 +249,7 @@ when trying to create an attestation statement.
 #### PKIX Certificate Path Quirks
 Especially older Android versions deliberately botched the certificate path leading from the leaf certificate to a Google root certificate.
 This prevents attestation certificate chains from being used for TLS certificates (which you should not do, anyway).
-Warden Supreme includes a manual check **and** Google's custom PKIX certificate path validator introduced with the new upstream attestation library.
+Warden Supreme's own certificate chain validator takes this into account. With `supremeParser = false`, Google's custom PKIX certificate path validator does.
 If you need a certificate chain that works for TLS, issue your own for an attested key (see [Integration Guide](../integration/supreme.md)).
 
 ## iOS

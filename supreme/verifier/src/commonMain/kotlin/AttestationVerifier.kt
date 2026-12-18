@@ -1,8 +1,6 @@
 package at.asitplus.attestation.supreme
 
-import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.equalsCryptographically
-import at.asitplus.signum.supreme.installSupremeMlDsa
 
 import at.asitplus.awesn1.encoding.encodeToDer
 import at.asitplus.signum.indispensable.pki.*
@@ -106,7 +104,7 @@ private constructor(
 
     init {
         // ML-DSA: ASN.1 everywhere, BouncyCastle-backed JCA mapping and verification on the JVM (also installs Supreme)
-        Signum.installSupremeMlDsa()
+        Warden.init()
         // fail early on a configuration that contradicts the challenge version
         challengeVersion.requireSupports(dataAuth, toBeAttestedAttributes, defaultKeyConstraints)
     }

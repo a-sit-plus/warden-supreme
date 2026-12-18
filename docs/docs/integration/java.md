@@ -1,3 +1,5 @@
+{% from 'annotations.jinja' import annotated %}
+
 # Using Warden Supreme from Java
 
 Warden Supreme is written in Kotlin, but its server-side JVM modules can also be used from Java. The regular data model
@@ -16,9 +18,12 @@ For a new integration, use `JavaAttestationVerifier`. It wraps the Kotlin-first 
 * regular methods instead of suspending functions
 * an ordinary `Callbacks` interface instead of Kotlin receiver lambdas and `FunctionN` types
 * `CompletableFuture` results for challenge issuance and attestation verification
+* `close()`, which closes the HTTP clients that load revocation lists. Call it when the service stops, once all futures
+  have completed
 
 The following complete example is compiled as part of the JVM test suite:
 
+{% call annotated() %}
 ```java
 --8<-- "SupremeVerifierJavaApi.java:java-example-verifier"
 ```
@@ -32,6 +37,7 @@ The following complete example is compiled as part of the JVM test suite:
 6. Return the certificate chain issued for the attested key. An empty list is useful only when exercising an error path,
    as this test example does.
 7. Keep one verifier instance and compose the returned futures at the application's asynchronous boundary.
+{% endcall %}
 
 !!! tip "Working with `CompletableFuture`"
     Use `thenApply`, `thenCompose`, or `exceptionally` to continue asynchronously. `join()` is convenient at a genuinely
@@ -76,40 +82,68 @@ wire format and calls [_Warden makoto_ or _Warden roboto_ directly](raw.md).
 
 ### _Warden makoto_
 
-Makoto is a Kotlin Multiplatform module that targets the JVM; its JVM artifact is `makoto-jvm`. `Makoto` provides Java
-constructors for combined, Android-only, and iOS-only policies:
+_Makoto_ is a Kotlin Multiplatform module that targets the JVM; its JVM artifact is `makoto-jvm`.
 
-* `Makoto(IosAttestationConfiguration, AndroidAttestationConfiguration, java.time.Duration, java.time.Clock)`
-* `Makoto(AndroidAttestationConfiguration, java.time.Duration, java.time.Clock)`
-* `Makoto(IosAttestationConfiguration, java.time.Duration, java.time.Clock)`
+Create an instance for both platforms, for Android only, or for iOS only:
 
-All three use `@JvmOverloads`; the trailing duration and clock can therefore be omitted. The combined constructor
-requires both policies, while the platform-specific constructors configure only their named platform.
+* `new Makoto(IosAttestationConfiguration, AndroidAttestationConfiguration)`, or with a single policy, uses the system
+  clock and the default verification-time offset of five minutes
+* `new Makoto(IosAttestationConfiguration, AndroidAttestationConfiguration, java.time.Duration, java.time.Clock)`, or
+  with a single policy, sets the offset and the clock. The clock can be omitted.
 
-The most useful synchronous Java methods are:
+The following example verifies an Android attestation and continues with JCA types:
 
-* `verifyKeyAttestationBlocking(Attestation, byte[])` for the unified key-attestation representation. `verifyKeyAttestation` without the
-  suffix is deprecated
-* `getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
-* `getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
-* `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
+```java
+--8<-- "MigrationJava.java:migration-java-makoto"
+```
+
+1. `verifyKeyAttestationBlocking` returns a _Signum_ public key. Skip the conversion if you can work with that.
+2. Likewise, `details.getAttestationCertificateChain()` returns _Signum_ certificates.
+
+Methods that block where Kotlin has a suspending function are called `…Blocking`. The names without this suffix, which 1.2 had in
+places, are deprecated, and a future release will hide them. The most useful synchronous methods are:
+
+* `makoto.verifyKeyAttestationBlocking(Attestation, byte[])` for the unified key-attestation representation
+* `makoto.getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android chain of _Signum_
+  certificates
+* `makoto.getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
+* `makoto.getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
 * the `collectDebugInfo(...)` overload matching the failed verification call
 
 The two key-attestation methods return a `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`:
-on success, `getAttestedPublicKey()` holds the attested Signum public key, and `getDetails()` holds the `AttestationResult`.
+on success, `getAttestedPublicKey()` holds the attested _Signum_ public key, and `getDetails()` holds the `AttestationResult`.
 On failure, the key is `null` and `getDetails()` is an `AttestationResult.Error`. The iOS methods return an `AttestationResult`.
-`keyAttestation.toJcaKeyAttestation()` converts a Signum key attestation into the legacy
-`KeyAttestation<java.security.PublicKey>`.
 
-Signum types are first-class, JCA types are second-class. The deprecated JCA variants therefore take the challenge
-**first**: `verifyKeyAttestationBlocking(byte[], Attestation)` and
-`getAndroid().verifyKeyAttestationBlocking(byte[], List<X509Certificate>)` return a JCA public key. On `getAndroid()`, the parameter
-order of 1.2 works as well: `verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`.
-Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
-`AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
-`TrustedRoot#getJcaPublicKey()`, `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
-Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
-and should only be used while migrating an existing integration.
+### Working with JCA Types
+
+_Signum_ types are the default, and their getters carry no prefix. The JCA counterparts carry the prefix `jca`:
+
+| Type | JCA counterparts |
+| --- | --- |
+| `KeyAttestation` | `toJcaKeyAttestation()` converts the whole result |
+| `AttestationResult.Android` | `getJcaAttestationCertificateChain()`, `getJcaAttestationCertificateClosestToRoot()`, `getJcaLeafCertificate()` |
+| `TrustedRoot` | `getJcaPublicKey()`, `getJcaTrustAnchor()`; `getJcaCertificate()` of a `Certificate`; `getJcaCaName()` of a `PublicKey` |
+| `CertificateInvalidException` | `getJcaCertificateChain()`, `getJcaInvalidCertificate()` |
+| `RevocationException.Revoked` | `getJcaCertificateChain()`, `getJcaRevokedCertificate()` |
+
+To convert keys and certificates in either direction, use _Signum_'s `JcaExtensionsKt`. The conversions throw if they fail:
+
+```java
+--8<-- "MigrationJava.java:migration-java-conversions"
+```
+
+1. `toPublicKey` converts a JCA key to a _Signum_ key, `toJcaPublicKey` converts it back.
+2. `toKmpCertificate` converts a JCA certificate, `toJcaCertificateBlocking` converts it back.
+
+!!! warning "A converted EC key may not equal the original"
+    _Signum_ converts EC keys to a BouncyCastle class whose `equals` accepts only its own kind. So `converted.equals(original)`
+    can be `false` for the same key, although `original.equals(converted)` is `true`. Compare `getEncoded()` of both, or
+    compare _Signum_ keys.
+
+Both methods that verify key attestations have a deprecated JCA variant, which returns a JCA public key. It takes the
+challenge **before** the `Attestation` or the `List<X509Certificate>`. On `makoto.getAndroid()`, the parameter order of 1.2 works
+as well. The overloads accepting the legacy `List<byte[]>`
+proof format are deprecated as well. Use them only while migrating an existing integration.
 
 ### _Warden roboto_
 
@@ -117,12 +151,20 @@ Construct `Roboto` with an `AndroidAttestationConfiguration`. A second construct
 visible on the JVM, but the one-argument overload provides the intended Java experience and compares challenge bytes by
 content.
 
-Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java callers use these blocking methods:
+_Roboto_ is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java back-ends use its blocking methods:
 
 * `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
-* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant. The variants without the suffix
-  are deprecated.
+* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
+
+`verifyBlocking` returns a `KmmResult` and does not throw if the verification fails. **If you ignore the result, you accept every
+attestation.** Check `isSuccess()`, or call `getOrThrow()`.
+
+!!! note "IntelliJ IDEA flags these methods, but they compile"
+    Methods and constructors that exist for Java only are `internal` in Kotlin, which hides them from Kotlin callers. The Java
+    compiler ignores that, but IntelliJ IDEA reports the use of a Kotlin-internal declaration. They are part of the supported API
+    nonetheless, as are `JavaAttestationVerifier` and the constructors below. Put
+    `@SuppressWarnings("KotlinInternalInJava")` on the class that calls them, or disable this inspection for your project.
 
 Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
-`new PatchLevel(YearMonth)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` holds blocking
-functions for Kotlin callers. They use Kotlin time types and are not intended as the Java entry point.
+`new PatchLevel(YearMonth, Integer)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` and
+`MakotoKt` hold functions for Kotlin callers, which are not meant to be called from Java.

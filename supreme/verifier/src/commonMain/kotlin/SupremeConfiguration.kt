@@ -1,7 +1,5 @@
 package at.asitplus.attestation.supreme
 
-import at.asitplus.signum.supreme.installSupreme
-import at.asitplus.signum.Signum
 import at.asitplus.attestation.*
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidRevocationList
@@ -48,7 +46,7 @@ import kotlin.time.Instant
  * CSRs and certificate chains.
  * @property challengeVersion The [AttestationChallenge] version issued challenges carry, which sets the oldest Warden
  * Supreme client release that accepts them. Defaults to [ChallengeVersion.V3] (clients from 1.1.x on). Set
- * [ChallengeVersion.V2] to serve 1.0.x clients, and [ChallengeVersion.V4] (clients from 1.3.x on) to request ML-DSA keys
+ * [ChallengeVersion.V2] to serve 1.0.x clients, and [ChallengeVersion.V4] (clients from 2.0.x on) to request ML-DSA keys
  * or to set `AttestationResponse.info`. A configuration that contradicts its version (e.g. [ChallengeVersion.V2] with
  * hash authentication, or ML-DSA [defaultKeyConstraints] below [ChallengeVersion.V4]) is rejected at construction.
  */
@@ -73,7 +71,7 @@ private constructor(
     val challengeVersion: ChallengeVersion = ChallengeVersion.V3,
 ) : AttestationConfiguration {
 
-    init { Signum.installSupreme() }
+    init { Warden.init() }
 
     @Throws(AttestationException.Configuration::class, IllegalArgumentException::class)
     constructor(
@@ -239,7 +237,7 @@ private constructor(
 
     companion object : AttestationConfiguration.Reader<SupremeConfiguration> {
 
-        init { Signum.installSupreme() }
+        init { Warden.init() }
 
         @ConfigurationSerializationApi
         override val serializer get() = serializer()

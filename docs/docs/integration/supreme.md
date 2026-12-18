@@ -1,3 +1,5 @@
+{% from 'annotations.jinja' import annotated %}
+
 # Warden Supreme Integration
 [![A-SIT Plus Official](https://img.shields.io/badge/A--SIT_Plus-official-005b79?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDMuNzYyODYgMTg0LjgxOTk5Ij48ZGVmcz48Y2xpcFBhdGggaWQ9ImEiIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNMCA1OTUuMjhoODQxLjg5VjBIMFoiLz48L2NsaXBQYXRoPjwvZGVmcz48ZyBjbGlwLXBhdGg9InVybCgjYSkiIHRyYW5zZm9ybT0ibWF0cml4KDEuMzMzMzMzMyAwIDAgLTEuMzMzMzMzMyAtNDgyLjI1IDUxNy41MykiPjxwYXRoIGZpbGw9IiMwMDViNzkiIGQ9Ik00MTUuNjcgMjQ5LjUzYy03LjE1LjA4LTEzLjk0IDEtMjAuMTcgMi43NWE1Mi4zMyA1Mi4zMyAwIDAgMC0xNy40OCA4LjQ2IDQwLjQzIDQwLjQzIDAgMCAwLTExLjk2IDE0LjU2Yy0yLjY4IDUuNDEtNC4xNCAxMS44NC00LjM1IDE5LjA5bC0uMDIgNi4xMnYyLjE3YS43MS43MSAwIDAgMCAuNy43M2gxNi41MmMuMzkgMCAuNy0uMzIuNzEtLjdsLjAxLTIuMmMwLTIuNi4wMi01LjgyLjAzLTYuMDcuMi00LjYgMS4yNC04LjY2IDMuMDgtMTIuMDZhMjguNTIgMjguNTIgMCAwIDEgOC4yMy05LjU4IDM1LjI1IDM1LjI1IDAgMCAxIDExLjk2LTUuNTggNTUuMzggNTUuMzggMCAwIDEgMTIuNTgtMS43NmM0LjMyLjEgOC42LjcgMTIuNzQgMS44YTM1LjA3IDM1LjA3IDAgMCAxIDExLjk2IDUuNTcgMjguNTQgMjguNTQgMCAwIDEgOC4yNCA5LjU3YzEuOTYgMy42NCAzIDguMDIgMy4xMiAxMy4wMnYyNC4wOUgzNjIuNGEuNy43IDAgMCAwLS43MS43VjMzNWMwIDguNDMuMDEgOC4wNS4wMSA4LjE0LjIgNy4zIDEuNjcgMTMuNzcgNC4zNiAxOS4yMmE0MC40MyA0MC40MyAwIDAgMCAxMS45NiAxNC41N2M1IDMuNzYgMTAuODcgNi42MSAxNy40OCA4LjQ2YTc3LjUgNzcuNSAwIDAgMCAyMC4wMiAyLjc3YzcuMTUtLjA3IDEzLjk0LTEgMjAuMTctMi43NGE1Mi4zIDUyLjMgMCAwIDAgMTcuNDgtOC40NiA0MC40IDQwLjQgMCAwIDAgMTEuOTUtMTQuNTdjMS42Mi0zLjI2IDMuNzctMTAuMDQgMy43Ny0xNC42OCAwLS4zOC0uMTctLjc0LS41NC0uODJsLTE2Ljg5LS40Yy0uMi0uMDQtLjM0LjM0LS4zNC41NCAwIC4yNy0uMDMuNC0uMDYuNi0uNSAyLjgyLTEuMzggNS40LTIuNjEgNy42OWEyOC41MyAyOC41MyAwIDAgMS04LjI0IDkuNTggMzUuMDEgMzUuMDEgMCAwIDEtMTEuOTYgNS41NyA1NS4yNSA1NS4yNSAwIDAgMS0xMi41NyAxLjc3Yy00LjMyLS4xLTguNjEtLjcxLTEyLjc1LTEuOGEzNS4wNSAzNS4wNSAwIDAgMS0xMS45Ni01LjU3IDI4LjUyIDI4LjUyIDAgMCAxLTguMjMtOS41OGMtMS44Ni0zLjQ0LTIuOS03LjU1LTMuMDktMTIuMmwtLjAxLTcuNDdoODkuMTZhLjcuNyAwIDAgMCAuNy0uNzJ2LTM5LjVjLS4xLTcuNjUtMS41OC0xNC40LTQuMzgtMjAuMDZhNDAuNCA0MC40IDAgMCAwLTExLjk1LTE0LjU2IDUyLjM3IDUyLjM3IDAgMCAwLTE3LjQ4LTguNDcgNzcuNTYgNzcuNTYgMCAwIDAtMjAuMDEtMi43N1oiLz48cGF0aCBmaWxsPSIjY2U0OTJlIiBkPSJNNDE5LjM4IDI4MC42M2gtNy41N2EuNy43IDAgMCAwLS43MS43MXYxNS40MmE4LjE3IDguMTcgMCAwIDAtMy43OCA2LjkgOC4yOCA4LjI4IDAgMCAwIDE2LjU0IDAgOC4yOSA4LjI5IDAgMCAwLTMuNzYtNi45di0xNS40MmEuNy43IDAgMCAwLS43Mi0uNzEiLz48L2c%2BPC9zdmc%2B&logoColor=white&labelColor=white)](https://a-sit-plus.github.io)
 [![GitHub license](https://img.shields.io/badge/license-Apache%20License%202.0-brightgreen.svg?style=flat)](http://www.apache.org/licenses/LICENSE-2.0)
@@ -14,12 +16,12 @@ _Warden Supreme_ is a fully integrated key and app attestation suite with three 
 3. Agnostic communication logic for process flows and the wire format
 
 !!! bug inline end "Bugs Ahead!"
-    Several devices and OS versions in the field come with bugs and quirks. Warden Supreme's docs hub discusses them [here](../technical/quirks.md).
+    Several devices and OS versions in the field come with bugs and quirks. [Quirks and Hints](../technical/quirks.md) discusses them.
     Be sure to read up on them **before** integrating attestation into your services.
 
-Warden Supreme combines the server-side lineage of [WARDEN](https://github.com/a-sit-plus/warden) with Signum's
-[_Supreme_ KMP crypto provider](https://a-sit-plus.github.io/signum/supreme/) to provide a common KMP client on Android
-and iOS, plus a native Swift façade for Xcode projects.
+Warden Supreme combines the server-side lineage of [WARDEN](https://github.com/a-sit-plus/warden) with Signum's data types and its
+[_Supreme_ KMP crypto provider](https://a-sit-plus.github.io/signum/supreme/), on the back-end and on clients. Clients get a common
+KMP library for Android and iOS, plus a native Swift façade for Xcode projects.
 The original server-side-only key and app attestation library is still available and actively maintained, as it is one
 of the pillars supporting Warden Supreme.
 It now lives on as [Warden makoto](https://github.com/a-sit-plus/warden-supreme/tree/main/serverside/makoto) and continues to be published to Maven Central.
@@ -28,23 +30,20 @@ It now lives on as [Warden makoto](https://github.com/a-sit-plus/warden-supreme/
 ## Using Warden Supreme in Your Projects
 
 Warden Supreme targets Android and iOS clients and JVM-based back-ends.
-Warden Supreme currently uses HTTP for communication and [Ktor](https://ktor.io/) on mobile clients. The back-end can
+It uses HTTP for communication and [Ktor](https://ktor.io/) on mobile clients. The back-end can
 use [Spring](https://spring.io/), Ktor, or another HTTP framework.
 
-* On the back-end, add the `verifier` dependency:
-  ```kotlin
-  implementation("at.asitplus.warden:supreme-verifier:$version")
-  ```
-* In KMP mobile clients, add the `client` dependency:
-  ```kotlin
-  implementation("at.asitplus.warden:supreme-client:$version")
-  ```
+* On the back-end, add `at.asitplus.warden:supreme-verifier`.
+* In KMP mobile clients, add `at.asitplus.warden:supreme-client`.
+* In native iOS apps, add the [Swift package](ios.md#installing-the-swift-package).
+
+Upgrading from an earlier release? Read [Migration from Warden Supreme 1.x](../migration.md) first.
 
 
 ### Signum Initialisation
 
-Signum's cryptographic providers must be installed before their first use. Warden Supreme installs them on a best-effort
-basis. No separate call is needed if one of these comes first:
+Signum's cryptographic providers must be installed before their first use, so call `Warden.init()` at startup.
+You can skip this call entirely if one of these actions happen before you try to parse, create, or process any data:
 
 * creating or deserialising a `SupremeConfiguration`, `AndroidAttestationConfiguration`, or `IosAttestationConfiguration`,
   and hence also creating a `Makoto` or `Roboto`
@@ -52,7 +51,7 @@ basis. No separate call is needed if one of these comes first:
 * creating an `AttestationClient`, or calling `createAttestationProof`
 * creating an `AndroidAttestationIssuer`
 
-When in doubt, call `Signum.installSupreme()` at startup. Repeated calls are harmless.
+This auto-install is provided on a best-effort basis.
 
 ## High-Level Attestation Flow
 
@@ -119,8 +118,10 @@ The server must be configured before it can evaluate a client. Android and iOS u
 verifier, while their client façades and policy configuration remain platform-specific.
 
 ## Warden Supreme Step-by-Step Guide
-!!! note
-    The Warden Supreme verifier does not ship with a crypto provider! Still, this example assumes [Signum Supreme](https://a-sit-plus.github.io/signum/supreme/) for brevity.
+!!! note "Signum Is Included"
+    Since 2.0, *Warden Supreme* uses *Signum*'s data types and its [_Supreme_ crypto provider]({{ links.signum_supreme }}) on clients and
+    back-ends alike. Both come as transitive dependencies, so you do not need to add a crypto provider. The examples use *Supreme*
+    to create signing keys and sign certificates.
 
 Warden Supreme integrates server-side and client-side logic into a lean interface.
 
@@ -136,9 +137,6 @@ setup uses a Ktor back-end and a KMP client; the verifier itself is not tied to 
     1. Wire the verifier to the HTTPS endpoints in an `AttestationClient`.
     2. Call the endpoints.
     3. Store the received certificate chain after a successful attestation.
-
-!!! tip inline end "Migration Info"
-    Warden Supreme 0.9.99 revamped trust anchor management and thus changed configuration parameters.
 
 ### Attestation Policy Configuration
 Since Android and iOS attestation require different configuration parameters, distinct configuration classes exist.
@@ -178,6 +176,7 @@ property; the expandable example below shows them together.
     
     **Be sure to check the annotations!**
     
+{% call annotated() %}
     ```kotlin
     --8<-- "Readme-Config.kt:makoto-config"
     ```
@@ -235,6 +234,7 @@ property; the expandable example below shows them together.
     29. Account for clock drift throughout the integrated configuration. iOS checks use the clock plus this offset.
         Android checks use the clock plus this offset **and** the Android-specific offset in seconds; the offsets
         are added together.
+{% endcall %}
 
     Be sure to check out [Externalising Configuration](config.md#config-serialized) for serialized (YAML + JSON) configuration examples!
 
@@ -324,9 +324,8 @@ deserialise them before use.
 ??? note "A Note on Android Attestation"
     This library allows combining different flavours of Android attestation, ranging from full hardware attestation
     to (rather useless in practice) software-only attestation, which can be useful for testing using an Android emulator.
-    Hardware attestation is enabled by default, while hybrid and software-only attestation needs to be explicitly enabled.
-    Doing so will chain the corresponding
-    `AndroidAttestationChecker`s from the strictest (hardware) to the least strict (software-only).
+    Hardware attestation is enabled by default, while software-only attestation needs to be explicitly enabled.
+    Doing so checks an attestation against the hardware policy first, and against the software policy after that.
     Verification succeeds when any enabled checker accepts the attestation. Therefore, enabling software attestation
     makes software-only attestation an accepted fallback even when hardware attestation remains enabled; it does not
     require hardware backing as well. Enable it only in environments where software-only devices, such as emulators in
@@ -334,13 +333,11 @@ deserialise them before use.
     Hardware attestation can be disabled with `disableHardwareAttestation = true`, which is primarily useful for testing.
 
 #### Flexible Android Revocation Configuration
-Warden Supreme 1.0.0 and later completely revamp revocation handling.
-Instead of hardcoding a check against the official Google revocation list, it is now possible to configure an arbitrary number of
-revocation list loaders. To disable revocation checks, set `revocation` property to `DISABLED` under the `android` namespace:
+Warden Supreme checks against the official Google revocation list by default, and accepts any number of other revocation
+list loaders. To disable revocation checks, set the `revocation` property to `DISABLED` in the Android configuration:
 
 ```yaml
-android:
-  revocation: DISABLED
+--8<-- "ConfigFragments.kt:config-revocation-disabled"
 ```
 
 Omitting `revocation` does **not** disable checks; it retains the default Google revocation-list loader.
@@ -350,7 +347,7 @@ Warden Supreme ships with three loaders by default:
 2. `FileLoader`
 3. `InMemoryLoader`
 
-The first two handle caching by simply re-serving a previously loaded list until it expires.
+The first two cache: they re-serve a previously loaded list until it expires.
 The format conforms to the [revocation list schema specified by Google]({{ links.android_key_attestation }})
 with the addition of `date`, `expires`, and `lastModified` fields.
 This allows for encoding freshness information directly into the revocation list, which is relevant when serving from the
@@ -359,9 +356,7 @@ The in-memory loader, on the other hand, will only ever serve a single, static p
 
 ### Attestation Verifier Setup
 
-Create an `AttestationVerifier` from a `SupremeConfiguration`:
-
-??? info inline end "Important Nonce Info"
+!!! info "Important Nonce Info"
     Under the hood, the attestation verifier needs a source to generate attestation challenges, track them, invalidate them, and match them against incoming attestation requests.
     Warden Supreme provides a secure nonce generation service and uses a bounded in-memory challenge cache by default.
     The default cache allows up to `100_000` unexpired in-flight challenges per verifier instance. Once full, it prunes expired entries and then throws `InMemoryChallengeCache.ChallengeCacheFullException` instead of evicting active challenges.
@@ -370,6 +365,10 @@ Create an `AttestationVerifier` from a `SupremeConfiguration`:
     The cache deliberately does not implement backoff; caller-aware rate limiting needs IP, account, tenant, or device context and should live outside Warden Supreme.
     For horizontally scaled or high-volume deployments, provide a distributed TTL-backed `AttestationChallengeValidator`
     instead (Redis, for example). Its `validate(AttestationProof)` method handles both signed and hash-based proofs.
+
+
+Create an `AttestationVerifier` from a `SupremeConfiguration`:
+
 
 ```kotlin
 --8<-- "Readme-Verifier-min.kt:minimal-verifier"
@@ -383,6 +382,7 @@ Create an `AttestationVerifier` from a `SupremeConfiguration`:
     authentication mode, and requested attributes. You can also load it from YAML or JSON
     (see [Externalising Configuration](config.md)).
 
+{% call annotated() %}
     ```kotlin
     --8<-- "Readme-Verifier-config.kt:verifier-config-supreme"
     ```
@@ -411,6 +411,7 @@ Create an `AttestationVerifier` from a `SupremeConfiguration`:
     11. Checking and invalidating challenges is handled by a Redis-backed `AttestationChallengeValidator` (not shown here;
         roll your own). This is the recommended approach when multiple verifier instances issue challenges. Omit this
         trailing lambda to use the default bounded in-memory challenge validator.
+{% endcall %}
 
 To supply your own nonce generator or challenge validator, pass them alongside the configuration:
 
@@ -421,27 +422,30 @@ To supply your own nonce generator or challenge validator, pass them alongside t
 1. Default, secure nonce generator.
 2. Default bounded in-memory challenge validator.
 
+#### Shutting Down
+
+`AttestationVerifier`, `JavaAttestationVerifier`, `Makoto` and `Roboto` keep HTTP clients open to load revocation lists. Create
+one instance per service and call `close()` when the service stops. A verifier must not be used after that.
+
 #### Requesting Post-Quantum (ML-DSA) Keys
 
-!!! tip Post-Quantum Algorithms
-    Warden Supreme can request, attest and verify **ML-DSA** (FIPS 204, pure ML-DSA as profiled for X.509 by RFC 9881) keys
-    in addition to ECDSA and RSA keys.
-
-`SupremeConfiguration`'s default key constraints can be configured for ML-DSA. Note, however, that this is only supported by
-Android's KeyMint 5+ and iOS 26+!
+Warden Supreme can request, attest and verify **ML-DSA** keys in addition to ECDSA and RSA keys (FIPS 204, pure ML-DSA as
+profiled for X.509 by RFC 9881). Configure them as the default key constraints:
 
 ```kotlin
-SupremeConfiguration(
-    android, ios,
-    defaultKeyConstraints = WardenDefaults.KeyConstraints.mlDsa65Signer,
-    // or: KeyConstraints(KeyConstraints.AlgorithmParameters.MLDSA(MlDsaParameterSet.ML_DSA_87))
-    challengeVersion = ChallengeVersion.V4, // required for ML-DSA
-)
+--8<-- "MigrationPostQuantum.kt:migration-mldsa"
 ```
 
+1. For ML-DSA-87, pass `KeyConstraints(KeyConstraints.AlgorithmParameters.MLDSA(MlDsaParameterSet.ML_DSA_87))` instead.
+2. ML-DSA requires version 4 challenges.
+
+!!! warning "Not every device can do this"
+    ML-DSA needs Android 17 with KeyMint 5, or iOS 26 with a Secure Enclave. On older devices, key creation fails, and the
+    client does not fall back to another algorithm.
+
 The client creates an attested ML-DSA key and proves possession with an ML-DSA-signed CSR (or sends a hashed TBS CSR).
-Warden's client and verifier install the providers from Signum's `supreme-mldsa` via `Signum.installSupremeMlDsa()`.
-Direct Signum callers can import the installer from `at.asitplus.signum.supreme`.
+The client and the verifier install the required *Signum* providers automatically. If you use *Signum* directly before creating
+either, call `Warden.init()` first (see [Signum Initialisation](#signum-initialisation)).
 
 | Parameter set | Android Keystore              | iOS (CryptoKit)                           | Verifier (JVM)  |
 |---------------|-------------------------------|-------------------------------------------|-----------------|
@@ -456,7 +460,7 @@ Direct Signum callers can import the installer from `at.asitplus.signum.supreme`
 * Key constraints are advisory: the verifier checks the attestation and proof of possession, not that the client used the
   requested algorithm. Use an additional verification policy if you need to enforce ML-DSA.
 * Requesting ML-DSA keys requires `challengeVersion = ChallengeVersion.V4` (see
-  [Challenge Versions and Client Compatibility](#challenge-versions-and-client-compatibility)). Clients older than 1.3.x
+  [Challenge Versions and Client Compatibility](#challenge-versions-and-client-compatibility)). Clients older than 2.0.x
   reject version 4 challenges when fetching them. A configuration with ML-DSA default key constraints and a lower
   `challengeVersion` is rejected at construction.
 
@@ -470,14 +474,15 @@ older version never locks out newer clients, it only gives up the features added
 |-------------------------|----------------------------------------------|---------------------|-----------------------------------------------------------------------|
 | `2` (`V2`)              | `AttestationChallenge.SignatureOnlyV2`       | 1.0.x and newer     | signature-authenticated CSRs                                          |
 | `3` (`V3`), default     | `AttestationChallenge.HashCapableV3`         | 1.1.x and newer     | hash authentication and requested attributes                          |
-| `4` (`V4`)              | `AttestationChallenge.MlDsaAndInfoCapableV4` | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info`   |
+| `4` (`V4`)              | `AttestationChallenge.MlDsaAndInfoCapableV4` | 2.0.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info`   |
 
 `SupremeConfiguration.challengeVersion` (`ChallengeVersion.V2` in Kotlin; the plain number, e.g. `challengeVersion: 2`, in YAML/JSON, matching
 `AttestationChallenge.version` on the wire) selects the version `issueChallenge` produces. Pick the newest version that the oldest client you must support accepts:
 
 * The default, `V3`, keeps every client from 1.1.x on working.
 * Set `V2` if 1.0.x clients must still be served. Hash authentication and requested attributes are then unavailable.
-* Set `V4` to request ML-DSA keys or to return `AttestationResponse.info`. Only clients from 1.3.x on tolerate `info`, since
+  Back-ends older than 2.0.x issued version 2 on their own whenever neither was used; now you have to ask for it.
+* Set `V4` to request ML-DSA keys or to return `AttestationResponse.info`. Only clients from 2.0.x on tolerate `info`, since
   older clients decode responses strictly; Warden Supreme does not enforce this, so do not set `info` while serving
   older clients.
 
@@ -498,6 +503,7 @@ server-controlled context sent to the client; it is not client evidence to valid
 
 Use `additionalVerifications` for such checks:
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend-additional-verifications.kt:additional-verifications"
 ```
@@ -512,6 +518,7 @@ Use `additionalVerifications` for such checks:
 4. Return an `AttestationResponse.Failure` to stop the flow with your own failure kind and explanation.
 5. Return `null` to continue to certificate issuance.
 6. Certificate issuance only runs if generic attestation and all additional checks succeed.
+{% endcall %}
 
 Do not throw from this lambda; if an exception escapes, Warden Supreme maps it to an `INTERNAL` failure and does not call
 the certificate issuer.
@@ -532,6 +539,7 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
     size of the payload and refuses to decode anything larger than the configured `maxAttestationPayloadBytes`, which
     defaults to 1MB.
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend.kt:backend-server"
 ```
@@ -554,6 +562,7 @@ This example assumes Ktor. Since this is an example environment, TLS is omitted 
 12. Finally, respond with the result, always with status `200 OK`:
     * On success, the certificate chain produced above will be returned.
     * On failure, an explanation about what failed will be returned.
+{% endcall %}
 
 #### Sending Challenges and Responses
 
@@ -578,20 +587,15 @@ wire format (ignoring unknown keys), should you ever need to.
 With `JavaAttestationVerifier`, a Spring controller can stay fully asynchronous:
 
 ```java
-import static at.asitplus.attestation.supreme.WardenSpring.respondAttestation;
-
-@GetMapping("/challenge")
-CompletableFuture<ResponseEntity<String>> challenge() {
-    return verifier.issueChallenge(attestUrl).thenApply(WardenSpring::respondAttestation);
-}
+--8<-- "at/asitplus/attestation/springweb/WardenWebTestController.java:java-spring-respond"
 ```
 
 !!! warning "Android `ATTEST_KEY` Is Intentionally Unsupported"
-    Warden Supreme currently only supports Android key binding when the **leaf certificate is itself the attestation
+    Warden Supreme supports Android key binding only when the **leaf certificate is itself the attestation
     certificate**.
 
     Using Android's `ATTEST_KEY` purpose to create subordinate keys or certificates below an attested key is
-    intentionally unsupported for now. Supporting that safely would make certificate-chain validation more complex, and
+    intentionally unsupported. Supporting that safely would make certificate-chain validation more complex, and
     Warden will only consider it after thorough investigation to ensure length-extension attacks remain prohibited.
 
     If you need that use case, the supported approach is:
@@ -622,8 +626,8 @@ demonstrator app are covered in the dedicated [iOS client integration guide](ios
 #### Kotlin Multiplatform Client
 
 The Warden Supreme client is built around Ktor and its Kotlin Multiplatform support.
-Doing so allows for obtaining a certificate chain for an attested key in literally three short lines of code, if the challenge already
-specifies key constraints:
+Doing so allows for obtaining a certificate chain for an attested key in three short lines of code, if the challenge already specifies key
+constraints:
 
 !!! warning "Trust the Challenge Endpoint"
     The client deserializes the challenge before it can validate its contents, so the verifier/challenge endpoint is a
@@ -631,6 +635,7 @@ specifies key constraints:
     supplied Ktor client where appropriate. The initial challenge fetch is unauthenticated; a malicious or compromised
     endpoint must be treated as a compromise of the attestation flow.
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-client-min.kt:minimal-client-flow"
 ```
@@ -650,6 +655,7 @@ specifies key constraints:
    preserving the exact order of the challenge's requested-attribute schema.
 5. If everything worked out, store the received certificate chain using whatever storage approach you choose
 6. The kind of error tells you what went wrong. An `AttestationResponse.Failure` **may** also contain a string explaining further details.
+{% endcall %}
 
 This really is it! If you've made it this far, you have successfully issued certificates to mobile clients that fulfil your policy.
 The `AttestationClient` doesn't even come with any configuration options.
@@ -720,6 +726,7 @@ This avoids exposing back-end internals to clients.
 The back-end still needs enough information to analyse failures. The Supreme attestation verifier therefore provides
 four side-effect-free callbacks for challenge validation, attestation errors, and successful verification:
 
+{% call annotated() %}
 ```kotlin
 --8<-- "Readme-Backend-callbacks.kt:verifier-callbacks"
 ```
@@ -743,6 +750,7 @@ four side-effect-free callbacks for challenge validation, attestation errors, an
    In contrast to `onAttestationSuccess`, it is not side-effect-free, but is expected to return a certificate chain, whose
    leaf certifies the attested key. It receives the fully verified `AttestationProof`; extract its TBS CSR from the
    signed or hashed subtype as needed.
+{% endcall %}
 
 
 The step-by-step guide [above](#warden-supreme-step-by-step-guide) covers most use cases. Warden Supreme also permits
@@ -755,4 +763,4 @@ more direct control where required:
   for the manual client flow.
 * By default, a generic device name is encoded into the TBS CSR on a best-effort basis; this can be toggled.
 
-For more details, refer to the API docs on the [verifier](../dokka/supreme-verifier/at.asitplus.attestation.supreme/-attestation-verifier/) and on the [client](../dokka/supreme-client/at.asitplus.attestation.supreme/-attestation-client/)!
+For more details, refer to the API docs on the [verifier](../dokka/supreme-verifier/at.asitplus.attestation.supreme/-attestation-verifier/index.html) and on the [client](../dokka/supreme-client/at.asitplus.attestation.supreme/-attestation-client/index.html)!

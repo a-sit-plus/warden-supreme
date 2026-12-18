@@ -1,8 +1,7 @@
 package at.asitplus.attestation.supreme
 
 import at.asitplus.signum.indispensable.asn1
-import at.asitplus.signum.Signum
-import at.asitplus.signum.supreme.installSupremeMlDsa
+import at.asitplus.attestation.Warden
 import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.awesn1.encoding.encodeToDer
 
@@ -46,7 +45,7 @@ open class AttestationClient(
     private val maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
 ) {
     init {
-        Signum.installSupremeMlDsa()
+        Warden.init()
         require(maxAttestationPayloadBytes > 0) { "maxAttestationPayloadBytes must be positive" }
     }
 
@@ -241,7 +240,7 @@ suspend fun AttestationChallenge.createAttestationProof(
     )
 
 
-    Signum.installSupremeMlDsa()
+    Warden.init()
     val attestationNonce = when (val authentication = dataAuth) {
         DataAuthentication.Signature -> nonce
         is DataAuthentication.Hash -> authentication.algorithm.digest(hashInput.encodeToDer())

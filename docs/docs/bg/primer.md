@@ -36,8 +36,8 @@ against trusted roots and its own policy.
   not directly attest arbitrary cryptographic keys used by an app. **Key attestation can be emulated** by binding a
   hardware-backed public key into the Apple‑signed `clientDataHash`
   attestation field (see [Apple App Attest]({{ links.ios_devicecheck }})).  
-  Warden Supreme natively supports this as described
-  [here]({{ links.signum_attestation_docs }}).
+  Warden Supreme natively supports this, as described in
+  [Signum's attestation documentation]({{ links.signum_attestation_docs }}).
 
 ## High-Level Attestation Flow
 

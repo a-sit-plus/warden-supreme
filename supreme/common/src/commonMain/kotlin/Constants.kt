@@ -47,7 +47,7 @@ object WardenDefaults {
 
         /**
          * Pure ML-DSA-65 signing key (post-quantum). Supported on Android 17 (API 37, KeyMint ≥ 5) and iOS 26+.
-         * Requires [at.asitplus.signum.supreme.installSupremeMlDsa] on client and verifier.
+         * Requires [at.asitplus.attestation.Warden.init] on client and verifier.
          */
         val mlDsa65Signer = at.asitplus.attestation.supreme.KeyConstraints(
             at.asitplus.attestation.supreme.KeyConstraints.AlgorithmParameters.MLDSA(

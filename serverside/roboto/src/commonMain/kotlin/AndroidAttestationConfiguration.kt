@@ -1,9 +1,6 @@
 package at.asitplus.attestation.android
-import at.asitplus.signum.supreme.installSupreme
-import at.asitplus.signum.Signum
 
-
-
+import at.asitplus.attestation.Warden
 import at.asitplus.attestation.AttestationConfiguration
 import at.asitplus.attestation.ConfigurationSerializationApi
 import at.asitplus.attestation.android.exceptions.AndroidAttestationException
@@ -462,7 +459,7 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
 
 ) : AttestationConfiguration {
 
-    init { Signum.installSupreme() }
+    init { Warden.init() }
 
     /**
      * Convenience constructor to attest a single app
@@ -1339,7 +1336,7 @@ data class AndroidAttestationConfiguration @JvmOverloads constructor(
 
     companion object : AttestationConfiguration.Reader<AndroidAttestationConfiguration> {
 
-        init { Signum.installSupreme() }
+        init { Warden.init() }
 
         @ConfigurationSerializationApi
         override val serializer get() = serializer()

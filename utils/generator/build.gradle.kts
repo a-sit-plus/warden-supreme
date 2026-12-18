@@ -32,7 +32,7 @@ application {
 dependencies {
     // The DSL hands out parser types, certificates and signers, so both are part of the API.
     api(project(":supreme-common"))
-    api(libs.signum)
+    api(libs.mldsa.operations)
     implementation(coroutines())
     implementation(serialization("json"))
 }

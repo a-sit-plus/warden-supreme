@@ -105,7 +105,7 @@ data class KeyConstraints(
         /**
          * Pure ML-DSA (FIPS 204, RFC 9881), without pre-hashing; hence no [digests].
          * Android (API 37+) and iOS (26+) support [MlDsaParameterSet.ML_DSA_65] and [MlDsaParameterSet.ML_DSA_87] only.
-         * Clients and verifiers must call [at.asitplus.signum.supreme.installSupremeMlDsa]
+         * Clients and verifiers must call [at.asitplus.attestation.Warden.init]
          * (Warden's own client and verifier do so automatically).
          */
         @Serializable

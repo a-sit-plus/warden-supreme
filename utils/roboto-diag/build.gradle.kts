@@ -36,5 +36,5 @@ sourceSets.main {
 
 dependencies {
     implementation(project(":supreme-common"))
-    implementation(libs.signum)
+    implementation(libs.mldsa.operations)
 }

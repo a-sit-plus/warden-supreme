@@ -23,4 +23,12 @@ Instead, please use [**private vulnerability reporting**](https://docs.github.co
 
 Response and remediation times may vary depending on report complexity, maintainer availability, and release timing.
 
+## Supported Versions
+
+* **2.0** receives all fixes. This includes the alpha releases.
+* **1.x** receives critical security fixes only, and only until the final 2.0.0 is released. We evaluate each fix individually
+  before we backport it. Once 2.0.0 is released, 1.x no longer receives any updates.
+
+The [migration guide](https://a-sit-plus.github.io/warden-supreme/latest/migration/) explains how to upgrade.
+
 **Thank you** for helping disclose vulnerabilities responsibly!

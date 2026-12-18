@@ -11,7 +11,8 @@ The repository contains five module groups:
 !!! tip "Quick navigation"
     - For the recommended end-to-end flow (mobile client + verifier + unified wire format), start at the [Integration Guide](supreme.md).
     - For using the server-side libraries directly (without integrated clients), see [Usage without Integrated Clients](raw.md).
-    - For WARDEN / WARDEN-roboto migration notes, see [Migration](migration.md).
+    - To upgrade from Warden Supreme 1.x, see [Migration from Warden Supreme 1.x](../migration.md).
+    - For WARDEN / WARDEN-roboto migration notes, see [Migration from WARDEN](migration.md).
 
 ## /supreme
 
@@ -49,7 +50,7 @@ If you come from the legacy projects:
 |--------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Android-only server-side key and app attestation library developed by A-SIT Plus. Used to be a separate project, now integrated here as a module. | Unified server-side Android and iOS key and app attestation library providing a common API to remotely establish trust in Android and iOS devices. Depends on Warden roboto and [Vincent Haupert's](https://github.com/veehaitch) excellent [DeviceCheck/AppAttest](https://github.com/veehaitch/devicecheck-appattest) library. |
 | **Location:** `/serverside/roboto`                                                                                                                   | **Location:** `/serverside/makoto`                                                                                                                                                                                                                                                                                               |
-| **Maven:** `at.asitplus.warden:roboto`                                                                                                    | **Maven:** `at.asitplus.warden:makoto`                                                                                                                                                                                                                                                                                           |
+| **Maven:** `at.asitplus.warden:roboto` (Kotlin Multiplatform: JVM, Android, iOS; Maven and other non-multiplatform builds use `at.asitplus.warden:roboto-jvm`)                                                                                                    | **Maven:** `at.asitplus.warden:makoto` (Kotlin Multiplatform, JVM only; Maven and other non-multiplatform builds use `at.asitplus.warden:makoto-jvm`)                                                                                                                                                                                                                                                                                           |
 
 ## /utils
 
@@ -78,5 +79,5 @@ This group contains the source code for the [Attestation Collector](../collector
 Multiplatform (CMP) app and its Ktor-based back-end. The collector makes it easy to produce and inspect an Android
 attestation without first integrating Warden Supreme into another app and back end.
 
-The collector is currently Android-only because iOS apps cannot be deployed outside Apple's App Store. iOS app
-sources exist in the repository, but the collector's business logic is currently implemented only for Android.
+The collector supports Android and iOS. We distribute the Android app only, because iOS apps cannot be deployed outside
+Apple's App Store. To collect iOS attestations, build the iOS app yourself and sign it with your own team.

@@ -1,181 +1,129 @@
 # Changelog
 
 ## NEXT
-* Port to Signum 4 **THIS IS A BREAKING CHANGE THROUGHOUT THE PUBLIC API**
-    * Unify API to only use Signum 4's datatypes, including certificate chain validator
-    * **Signum types are first-class, JCA types are second-class:** names of Signum-typed properties and types carry no prefix,
-      names of JCA-typed ones carry the `jca` prefix. Signum-based APIs take the original names; JCA-based methods take their
-      parameters in a different order, and old JCA names are kept as deprecated forwards wherever the Signum API does not reuse them
-    * Key attestation: `verifyKeyAttestation(attestationProof, challenge)`, `verifyKeyAttestationBlocking(attestationProof, challenge)`,
-      `android.verifyKeyAttestation(certificates: CertificateChain, expectedChallenge)` and its blocking variant return
-      `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`. `AttestationResult` carries no key;
-      `KeyAttestation.toJcaKeyAttestation()` converts a result to a JCA public key
-    * Deprecated JCA variants take the challenge first: `verifyKeyAttestation(challenge, proof)`,
-      `verifyKeyAttestationBlocking(challenge, proof)`, `android.verifyKeyAttestation(expectedChallenge, attestationCerts)` and
-      `android.verifyKeyAttestationBlocking(expectedChallenge, attestationCerts)`
-    * `jca`-prefixed accessors for JCA types: `AttestationResult.Android.jcaAttestationCertificateChain`, `jcaAttestationCertificateClosestToRoot`,
-      `jcaLeafCertificate`, `AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
-      `TrustedRoot.jcaPublicKey`, `TrustedRoot.jcaTrustAnchor`, `TrustedRoot.PublicKey.jcaCaName`, `TrustedRoot.Certificate.jcaCertificate`,
-      `CertificateInvalidException.jcaCertificateChain`, `jcaInvalidCertificate`,
-      `RevocationException.Revoked.jcaCertificateChain`, `jcaRevokedCertificate`
-    * `JvmCertChainValidator` is renamed to `JcaCertChainValidator`
-    * Deprecated forwards keeping existing Kotlin and Java code compiling: the `JvmCertChainValidator` typealias,
-      `AttestationResult.Android.Verified(List<X509Certificate>)`, `android.verifyKeyAttestation(attestationCerts, expectedChallenge)`
-      and `android.verifyKeyAttestationBlocking(attestationCerts, expectedChallenge)`
-    * Breaking changes beyond those forwards:
-        * `verifyKeyAttestation(Attestation, ByteArray)` and `verifyKeyAttestationBlocking(Attestation, ByteArray)` now return a
-          Signum public key. Calls in the old argument order still compile, but use the Signum variant; call
-          `verifyKeyAttestation(challenge, proof)` or `.toJcaKeyAttestation()` for a JCA key
-        * `AttestationResult.Android.attestationCertificateChain`, `attestationCertificateClosestToRoot` and `leafCertificate` now hold
-          Signum certificates; their JCA counterparts are `jca`-prefixed
-        * `TrustedRoot.publicKey`, `trustAnchor`, `TrustedRoot.PublicKey.caName` and `TrustedRoot.Certificate.certificate` now hold
-          Signum types; their JCA counterparts are `jca`-prefixed
-        * `CertificateInvalidException.certificateChain`, `invalidCertificate`, `RevocationException.Revoked.certificateChain` and
-          `revokedCertificate` now hold Signum certificates; their JCA counterparts are `jca`-prefixed
-        * `WardenDebugAttestationStatement.replayKeyAttestation()` returns a Signum public key
-        * `KeyAttestation`'s type parameter is no longer bound to `java.security.PublicKey` (binary-incompatible)
-        * `AttestationResult.Android` can no longer be subclassed outside Warden
-        *  `ByteArray.parseToPublicKey` is not part of the public API any more. It was cursed anyway, and is only relevant for legacy paths.
-    * `CertChainValidator` is now an abstract class fixing the order of checks; `JcaCertChainValidator` (formerly `JvmCertChainValidator`) and the new
-      `SupremeCertChainValidator` only provide signature, validity, path and security-level checks
-    * Revocation lists are loaded once per chain validation and revocation loaders are shared by all engines of a `Roboto` instance
-    * `Roboto`, `AttestationService` (and thus `Makoto`), `AttestationVerifier` and `JavaAttestationVerifier` (as well as
-      standalone engines, `CertChainValidator` and `AndroidRevocationList.Loader`) are now `AutoCloseable`. `close()` closes the HTTP clients of the
-      revocation list loaders created from their configuration. Call it when your service stops; previously these clients were
-      never closed. `HttpLoader.shutdown()` is deprecated in favour of `close()`
-    * Replaying a debug statement closes the HTTP clients it creates
-    * Deprecate Kotlin-facing JCA overloads in Roboto, the JCA RKP helpers, and the JCA constructors of Roboto's exceptions
-    * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
-      `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
-    * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
-* Move the code of `supreme-verifier` that does not depend on the JVM to `commonMain`. The JVM remains its only target, and its coordinates do not change
-    * Java: add constructors of `SupremeConfiguration` that take a `SupremeConfiguration.Clock`, such as `SupremeConfiguration.Clock.Fixed`
-    * Java: a `SupremeConfiguration` created without a clock can be serialized
-* **Makoto is a Kotlin Multiplatform module**, for now targeting only the JVM **THIS IS A BREAKING CHANGE**
-    * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:makoto-jvm`
-    * Blocking functions and everything using JCA or `java.time` types exist on the JVM only. Kotlin and Java callers use them as before,
-      without additional imports
-    * `KeyAttestation.toJcaKeyAttestation()` is a member
-    * Java: deprecate `verifyKeyAttestation(…)`, which blocks, in favour of `verifyKeyAttestationBlocking(…)`. The old name will be hidden
-      in a future release
-    * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key
-    * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`. Affected:
-      `ParsedVersions`, `OsVersions.semVerParsed`, and `BuildNumber.semVerRepresentation`. They may still omit trailing zeros, but an
-      empty version is rejected
+The [migration guide](https://a-sit-plus.github.io/warden-supreme/latest/migration/) explains the breaking changes, with
+old and new code side by side.
+
+**1.x support:** until the final 2.0.0 is released, 1.x receives critical security fixes only, backported after individual
+evaluation. After that, 1.x no longer receives any updates.
+
+* **Port to Signum 4** (**breaking**)
+    * The API uses Signum 4's types throughout: `Certificate`, `CertificationRequest`, `PublicKey`, `CsrAttribute`,
+      `CertificateExtension`, `digest.Digest`, and awesn1's `ObjectIdentifier`, among others
+    * **Names without a prefix hold Signum types, names of JCA types carry the prefix `jca`** (**breaking**):
+        * `AttestationResult.Android`: `attestationCertificateChain`, `attestationCertificateClosestToRoot`, `leafCertificate`
+        * `TrustedRoot`: `publicKey`, `trustAnchor`, `PublicKey.caName`, `Certificate.certificate`
+        * `CertificateInvalidException`: `certificateChain`, `invalidCertificate`
+        * `RevocationException.Revoked`: `certificateChain`, `revokedCertificate`
+    * `verifyKeyAttestation(proof, challenge)`, `android.verifyKeyAttestation(certificates, challenge)`, and their blocking
+      variants return a Signum public key (**breaking**). JCA variants take the challenge first;
+      `KeyAttestation.toJcaKeyAttestation()` converts a result
+    * `onAttestationSuccess` and its Java counterpart receive a Signum public key (**breaking**)
+    * `WardenDebugAttestationStatement.replayKeyAttestation()` returns a Signum public key (**breaking**)
+    * `KeyAttestation`'s type parameter is no longer bound to `java.security.PublicKey` (**breaking**)
+    * `AttestationResult.Android` can no longer be subclassed outside Warden (**breaking**)
+    * `ByteArray.parseToPublicKey` is not part of the public API any more (**breaking**). It was cursed anyway, and is only
+      relevant for legacy paths
+    * Rename `JvmCertChainValidator` to `JcaCertChainValidator`; the old name remains as a deprecated alias
+    * Deprecate `android.verifyKeyAttestation(…)` with JCA certificates as first argument, its blocking variant, and
+      `AttestationResult.Android.Verified(List<X509Certificate>)`. Use the variants taking Signum certificates, or
+      `Verified.fromJcaCertificateChain(…)`
+    * Deprecate Roboto's JCA overloads, its JCA RKP helpers, and the JCA constructors of its exceptions
+* **Remove deprecated APIs** (**breaking**)
+    * Client: `attest(csr, …)`, and the CSR-only variants of `performAttestationFlow` and `createAttestationProof`. Calls
+      without a lambda for requested attributes still compile, because the lambda is optional now. They follow the
+      authentication the challenge asks for, and `createAttestationProof` returns an `AttestationProof` instead of a CSR
+    * Verifier: `verifyAttestation(csr, …)`, `ChallengeValidator` (use `AttestationChallengeValidator`) and the
+      `AttestationVerifier` factory taking it, `PreAttestationError.AttestationStatementExtraction` (use
+      `AugmentedAttestationStatementExtraction`), and the type alias `CertificateIssuer` (use `ProofToChain`)
+    * Makoto: `ios.verifyAssertion(…)` (use `validateAssertionOverChallenge` or `validateAssertion`),
+      `AttestationResult.Android.attestationCertificate`
+    * Roboto: `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
+* **Makoto is a Kotlin Multiplatform module**, for now targeting only the JVM (**breaking**)
+    * Maven and non-multiplatform Gradle builds depend on `at.asitplus.warden:makoto-jvm`
+    * Kotlin and Java callers on the JVM keep all constructors, functions, and properties that use JCA or `java.time` types, or
+      that block, without additional imports. Common code does not have them
+    * Java: deprecate `verifyKeyAttestation(…)`, which blocks, in favour of `verifyKeyAttestationBlocking(…)`. The old name will be
+      hidden in a future release
+    * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key (**breaking**)
     * Fix: `verifyKeyAttestationBlocking` for the legacy proof format with an encoded public key was not blocking
-    * Add `X509Certificate.appAttestOsVersions()`, which reads the iOS version from an App Attest credential certificate
-* **Roboto is a Kotlin Multiplatform module** (JVM, Android, iOS) **THIS IS A BREAKING CHANGE**
-    * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:roboto-jvm`
-    * The Supreme parser and certificate-chain validator, the configuration model and revocation-list loading are multiplatform.
-      Google's parser (`RtgAttestationEngine`, `JcaCertChainValidator`) stays JVM-only
-    * **`supremeParser` now defaults to `true`.** Set it to `false` (`supremeParser: false` in YAML or JSON) to keep using Google's parser.
-      Configurations without the property switch parsers. Targets other than the JVM always use the Supreme parser
-    * Constructors, functions and properties using JCA or `java.time` types, and `loadBlocking`, exist on the JVM and Android only. Kotlin
-      and Java callers use them as before, without additional imports
-    * Java: deprecate `Roboto.collectDebugInfo(…)`, which blocks, in favour of `collectDebugInfoBlocking(…)`. Pass `date.toInstant()`
-      instead of a `java.util.Date`. The old names will be hidden in a future release
-    * `Roboto`'s `verifyBlocking` and `collectDebugInfoBlocking` with Kotlin time types, and `DebugStatement.replayBlocking` are JVM-only
-    * **RKP migration:** `getRkpData()` returns the typed, multiplatform `RkpProvisioningInfo`. The former generic `co.nstant.in:cbor` map
-      is available on the JVM as `getRkpCborMap()`
-    * YAML is JVM-only: `toYamlString()` and `fromYamlString()` are not available to common code and on other targets. This applies to
-      `AndroidAttestationConfiguration`, `IosAttestationConfiguration` and `SupremeConfiguration`.
-      `AttestationConfiguration` implements the JSON functions for all configurations; implementations provide their `reader`,
-      `serializer` and `serializersModule` through the opt-in `ConfigurationSerializationApi`
-    * CA names and certificate names are parsed, compared and written with Signum's `Name` on every target, no longer
-      through JCA's `X500Principal`: name matching follows RFC 4518 (LDAP string preparation), and RFC 1779 forms such as
-      `OID.2.5.4.5=1234, CN=Root` still parse. Re-serialized configurations write CA names in Signum's RFC 4514 form,
-      which may be spelled differently from JCA's, but matches the same names
-    * `SerializerRegistry.RegistrationException.firstAccess` and `AndroidRevocationList.SerializerRegistrationException.firstAccess`
-      are `Throwable`s (also the exception's cause) instead of stack-trace arrays
-    * `AndroidAttestationEngine` is no longer sealed, but still cannot be subclassed outside Warden
-* **Add post-quantum ML-DSA (FIPS 204) key attestation**, implemented as Signum providers
-    * Request it via `KeyConstraints.AlgorithmParameters.MLDSA(parameterSet)` or `WardenDefaults.KeyConstraints.mlDsa65Signer`;
-      clients create attested ML-DSA keys and prove possession with ML-DSA-signed CSRs (or hashed TBS CSRs)
-    * Android: Android Keystore, API 37+ with KeyMint ≥ 5; ML-DSA-65 and ML-DSA-87
-    * iOS: CryptoKit Secure Enclave keys (iOS 26+), bound to App Attest; ML-DSA-65 and ML-DSA-87. The Swift client links the
-      CryptoKit shim from the Signum `supreme-mldsa` publication.
-    * Verifier: ML-DSA-65/87 through BouncyCastle (used as a provider instance, never registered globally).
-      ML-DSA-44 is deliberately unsupported, since neither smartphone platform offers it
-    * Use Signum's `indispensable-mldsa` and `supreme-mldsa` for ML-DSA formats and operations. Use
-      `at.asitplus.signum.indispensable.sign.mldsa` for ML-DSA types, `at.asitplus.signum.dsl.mlDsa` for
-      key configuration and `at.asitplus.signum.supreme.installSupremeMlDsa` to install the providers.
-    * Bump `AttestationChallenge.CURRENT_VERSION` to 4, which signifies ML-DSA support. Requesting ML-DSA keys requires
-      version 4 challenges (see below)
-* Bind Android attestation to the claimed key by comparing the key values parsed from the leaf certificate and the claim
-  cryptographically, so equivalent encodings (such as compressed and uncompressed EC points) match
-* **Explicit challenge versions.** Challenges are created through one factory method per version, each emitting exactly
-  its own version. Clients reject challenges newer than they support and accept all older ones, so a version sets the
-  minimum client release:
-
-  | Factory                                      | Version | Accepted by clients | Adds                                                     |
-  |----------------------------------------------|---------|---------------------|----------------------------------------------------------|
-  | `AttestationChallenge.SignatureOnlyV2`       | 2       | 1.0.x and newer     | signature-authenticated CSRs                             |
-  | `AttestationChallenge.HashCapableV3`         | 3       | 1.1.x and newer     | hash authentication and requested attributes             |
-  | `AttestationChallenge.MlDsaAndInfoCapableV4` | 4       | 1.3.x and newer     | ML-DSA key constraints; client tolerates `AttestationResponse.info` |
-
-    * The factories are `@JvmStatic` on the companion (with a boxed-`Duration` variant for Java callers).
-      `SignatureOnlyV2` and `HashCapableV3` are deprecated (warning only): they are needed only while older clients must be served
-    * **Breaking (source only):** the public `AttestationChallenge` constructor is deprecated at level `ERROR`, without an
-      automatic replacement, since the version it picked depended on the requested features. Pick a factory by the
-      oldest client version you must support. Already compiled code keeps its previous behaviour
-    * New `challengeVersion` setting (`ChallengeVersion.V2`, `V3`, `V4`; serialized as `2`, `3`, `4`, like
-      `AttestationChallenge.version`) on `SupremeConfiguration` (JSON/YAML, Hoplite, Spring) selects the factory `issueChallenge` uses.
-      **The default is `V3`**, which keeps every client from 1.1.x on working; set `V2` to serve 1.0.x clients.
-      **Requesting ML-DSA keys or setting `AttestationResponse.info` requires `V4`.** Configurations that contradict
-      their version (V2 with hash authentication or requested attributes; V2/V3 with ML-DSA default key constraints) are
-      rejected at construction; contradicting per-call `issueChallenge` overrides throw
-    * `AttestationResponse.info` is only safe for clients that accept version 4 challenges (1.3.x and newer), since older
-      clients decode responses strictly. This is documented, not enforced
-* Client: the lambda supplying requested attributes is optional in `performAttestationFlow` and `createAttestationProof`.
-  The default supplies none, and fails before creating a key if the challenge requests any
-* Clients now ignore unknown JSON keys in challenges and responses, so fields added later no longer break them
-* Format-independent wire JSON for challenges and responses, so integrators no longer have to install or remember a
-  specific `Json` configuration:
-    * `AttestationChallenge.toJsonString()` / `AttestationChallenge.fromJsonString(…)` and
-      `AttestationResponse.toJsonString()` / `AttestationResponse.fromJsonString(…)` (`@JvmStatic` for Java).
-      `fromJsonString` ignores unknown keys and rejects excessive nesting before parsing
-    * Ktor: `call.respondAttestation(challenge)` and `call.respondAttestation(response)` in `supreme-verifier`
-      (Ktor is a compile-only dependency). They bypass `ContentNegotiation` and always send `200 OK`
-    * Spring Web: `respondAttestation(challenge)` and `respondAttestation(response)` in `config-spring`
-      (Java: `WardenSpring.respondAttestation`), returning a `ResponseEntity<String>` that no message converter interprets
-    * `AttestationClient` decodes through `fromJsonString` and no longer installs `ContentNegotiation` on the supplied client
-    * The Attestation Collector backend and the verifier's test server use `respondAttestation` and no longer install
-      `ContentNegotiation`
-* Attestation Collector: ML-DSA-87 variants of the Default, Trust old factory certs, Unlocked BL, and GrapheneOS
-  profiles (nine profiles in total; the existing ones keep their endpoints and gain the suffix "EC"). The app offers them
-  on Android 17 / KeyMint 5 devices only, the backend rejects keys of the wrong type, and the public report shows each
-  submission's key type
-* Attestation Collector on iOS: the app attests with App Attest and is offered the Default EC and (iOS 26+, Secure
-  Enclave) Default ML-DSA-87 profiles only; the backend rejects iOS attestations on Android-only profiles, stores debug
-  statements for successful iOS submissions, and writes iOS values to the report (new **Platform** column; Security,
-  OS / build, App ID, credential-certificate validity and receipt creation time; `chain.der` holds the App Attest `x5c`;
-  `attestation.json` renders the App Attest object, receipt and client data). Every submission gets a `key.der` with the
-  attested key's SubjectPublicKeyInfo, which the report's **Key** column now reads (the startup replay adds it to stored
-  submissions). The iOS app may reach plain-HTTP backends on the local network (`NSAllowsLocalNetworking`)
-* Makoto: public `X509Certificate.appAttestOsVersions()` reads the iOS version and build number from an App Attest
-  credential certificate without verification
-* Fix loading key constraints with non-default algorithm parameters from YAML via Hoplite, and of camelCase properties of
-  polymorphic configuration values with relaxed (lowercased) property names
-* Android attestation parser: `AuthorizationList.Algorithm.ML_DSA` (KeyMint value 4) and the `mlDsaVariant [11]` tag
-  (`AuthorizationList.MlDsaVariant`: `ML_DSA_65` = 1, `ML_DSA_87` = 2), as defined in KeyMint 5 (Android 17) and
-  observed on a Pixel 9a. Previously, ML-DSA keys' `algorithm` showed as a parse failure and the variant as an unknown element
-* Generator: `AndroidAttestationIssuer.issueChain(subjectKey)` issues fake attestation chains for externally held keys
-* Add `info: MutableMap<String, Primitive>` to successful and failed `AttestationResponse` values.
-    * Accepts ordinary Kotlin primitives, including `null`, numeric types, `Char`, and `ByteArray`.
-      Empty maps are omitted from the wire and missing maps default to empty mutable maps.
-    * Add reusable `PrimitiveSerializer` and `PrimitiveMapSerializer`: JSON uses named type/value entries;
-      other formats use stable type IDs and the existing ASN.1 DER codecs.
-    * Attestation Collector returns stored proof ID in `info["id"]`, and therefore issues version 4 challenges
-      (`challengeVersion: 4` in its `supreme.yaml`).
-    * Only clients from 1.3.x on tolerate `info`; integrators serving older clients must not set it.
-* Expose verifier response properties in the Swift client through `IosAttestationResult.info: [String: Primitive]`,
-  preserving primitive types and explicit nulls for both successful and failed attestations.
-    * Rename the Swift `AttestedAttributeValue` enum to `Primitive`, also used by `AdditionalAttributesProvider`.
-      Keep `AttestedAttributeValue` as a deprecated typealias with a rename hint for source compatibility.
-* Add data-driven JSON/CBOR primitive-map round-trip and malformed-payload tests, and iOS primitive-bridge tests.
-* Add Collector APIs to query to statements within a timeframe
-* Enforce Android security-level consistency between the certificate chain and both signed fields. TEE claims on StrongBox chains require opt-in.
-* Split Android app `trustedRootOverrides` into `hardware` and `software`. Nonempty legacy lists require a single enabled engine.
+    * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`
+      (**breaking**). Affected: `ParsedVersions`, `OsVersions.semVerParsed`, and `BuildNumber.semVerRepresentation`. They may
+      still omit trailing zeros, but an empty version is rejected
+* **Roboto is a Kotlin Multiplatform module** for the JVM, Android, and iOS (**breaking**)
+    * Maven and non-multiplatform Gradle builds depend on `at.asitplus.warden:roboto-jvm`
+    * The Supreme parser, certificate chain validation, the configuration model, and revocation lists are multiplatform.
+      Google's parser stays JVM-only
+    * **`supremeParser` defaults to `true`** (**breaking**), also for configurations that do not mention it
+    * Kotlin and Java callers on the JVM keep all constructors, functions, and properties that use JCA or `java.time` types, or
+      that block, without additional imports. Common code does not have them
+    * Java: deprecate `collectDebugInfo(…)`, which blocks, in favour of `collectDebugInfoBlocking(…)`. Pass `date.toInstant()` instead
+      of a `java.util.Date`. The old names will be hidden in a future release
+    * `toYamlString()` and `fromYamlString()` of all configurations are JVM-only, too
+    * `getRkpData()` on a Signum `CertificateChain` returns the typed `RkpProvisioningInfo` (**breaking**). The generic CBOR map
+      remains available on the JVM as `getRkpCborMap()`
+    * CA names are parsed, compared, and written by Signum instead of the JCA. RFC 1779 names still parse; exports use
+      RFC 4514 and may be spelled differently
+    * `AttestationConfiguration` implements the JSON functions for all configurations. Implementations provide `reader`,
+      `serializer`, and `serializersModule` through the opt-in `ConfigurationSerializationApi` (**breaking**)
+    * `firstAccess` of `SerializerRegistry.RegistrationException` and `AndroidRevocationList.SerializerRegistrationException` is
+      a `Throwable` instead of a stack trace (**breaking**)
+    * `CertChainValidator` is an abstract class that fixes the order of checks (**breaking**). `SupremeCertChainValidator` is new
+* **Split `supreme-verifier` into common and JVM code.** It still targets only the JVM, under the same coordinates
+    * Java: `SupremeConfiguration` can be created with a `SupremeConfiguration.Clock`, such as `Clock.Fixed`. Without any clock, it can
+      be serialized now
+* Add `Warden.init()`, which installs all required *Signum* providers: operations, ML-DSA, and typed X.509 extensions and names.
+  Configurations, verifiers, and clients call it automatically. Call it first if you use *Signum* before creating one of them
+* **Add post-quantum ML-DSA (FIPS 204) key attestation** for ML-DSA-65 and ML-DSA-87
+    * Request it through `WardenDefaults.KeyConstraints.mlDsa65Signer` or `KeyConstraints.AlgorithmParameters.MLDSA(…)`.
+      Requires version 4 challenges
+    * Android: Android 17 (API 37) with KeyMint 5, in the TEE. iOS: iOS 26, in the Secure Enclave, bound to App Attest
+    * The Android attestation parser knows `Algorithm.ML_DSA` and the `mlDsaVariant` tag
+* **Explicit challenge versions**
+    * Add `challengeVersion` to `SupremeConfiguration`. It selects the version of issued challenges, and with it the oldest client
+      release that accepts them: `V2` for 1.0.x, `V3` for 1.1.x, `V4` for 2.0.x. Configurations and per-challenge overrides that
+      contradict the version are rejected
+    * **The default is `V3`** (**breaking**). 1.x issued version 2 unless you used hash authentication or requested attributes.
+      **Set `V2` if 1.0.x clients are still in the field**
+    * Add the factories `AttestationChallenge.SignatureOnlyV2`, `HashCapableV3` (both deprecated, as they are only needed for older
+      clients), and `MlDsaAndInfoCapableV4`. Calling the constructor is an error (**breaking**)
+    * Bump `AttestationChallenge.CURRENT_VERSION` to 4
+* **Wire format independent of JSON configuration**
+    * Add `toJsonString()` and `fromJsonString(…)` to `AttestationChallenge` and `AttestationResponse`
+    * Add `respondAttestation(…)` for Ktor (`supreme-verifier`) and Spring Web (`config-spring`)
+    * `AttestationClient` no longer installs `ContentNegotiation`
+    * Clients ignore unknown JSON keys in challenges and responses
+* **Add `info` to `AttestationResponse`**, a map of primitives from the back-end to the client
+    * Only clients from 2.0.x on accept it, so set it only with version 4 challenges. This is not enforced
+    * Swift: add `IosAttestationResult.info`; rename `AttestedAttributeValue` to `Primitive` (the old name is a deprecated alias)
+    * Add the reusable `PrimitiveSerializer` and `PrimitiveMapSerializer`
+* **Stricter Android checks** (**breaking**)
+    * The security level of the certificate chain must match both security levels in the attestation. Set
+      `allowTeeSecurityLevelForStrongbox` to accept TEE levels on StrongBox chains
+    * Split an app's `trustedRootOverrides` into `hardware` and `software`. Non-empty lists in configuration files still load, but
+      require exactly one of hardware and software attestation to be enabled
+* `AttestationVerifier`, `JavaAttestationVerifier`, `Makoto`, and `Roboto` are `AutoCloseable`: `close()` closes the HTTP clients
+  loading revocation lists. So are engines, `CertChainValidator`, and `AndroidRevocationList.Loader`
+    * Deprecate `HttpLoader.shutdown()` in favour of `close()`
+    * Replaying a debug statement closes the HTTP clients it creates
+* Load revocation lists once per chain validation, and share loaders between the engines of a `Roboto` instance
+* Compare attested and claimed keys by value, so that different encodings of the same key match
+* Makoto: add `X509Certificate.appAttestOsVersions()`, which reads the iOS version from an App Attest credential certificate
+* Generator: add `AndroidAttestationIssuer.issueChain(subjectKey)`, which attests keys you already hold
+* Attestation Collector:
+    * Add ML-DSA-87 profiles
+    * Verify, store, and report iOS attestations
+    * Return the ID of the stored proof in `info`, which requires version 4 challenges
+    * Show the key type and platform in the report, and store each attested key as `key.der`
+    * Add an API to query statements within a timeframe
+* Fixes:
+    * Load non-default key constraints from YAML through Hoplite
+    * Load camelCase properties of polymorphic configuration values with relaxed property names
+    * Give unnamed public-key trust anchors a proper synthetic JCA name
+* Documentation:
+    * Add a release announcement and a migration guide whose examples run against both 1.2.0 and the current sources
+    * Every code example is now part of a test suite or the iOS demo app
+    * Fix the YAML example of a fixed clock, which did not parse
 * AGP 9.5.3
 
 ## 1.2.0

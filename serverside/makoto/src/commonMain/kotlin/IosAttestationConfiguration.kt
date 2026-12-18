@@ -1,7 +1,5 @@
 package at.asitplus.attestation
 
-import at.asitplus.signum.supreme.installSupreme
-import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.attestation.android.AndroidRevocationList
@@ -56,7 +54,7 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
 
     ) : AttestationConfiguration {
 
-    init { Signum.installSupreme() }
+    init { Warden.init() }
 
 
     @JvmOverloads
@@ -328,7 +326,7 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
 
     companion object : AttestationConfiguration.Reader<IosAttestationConfiguration> {
 
-        init { Signum.installSupreme() }
+        init { Warden.init() }
 
         @ConfigurationSerializationApi
         override val serializer get() = serializer()

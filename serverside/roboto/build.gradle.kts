@@ -165,8 +165,7 @@ kotlin {
         commonMain {
             kotlin.srcDir(generatedSrcDir)
             dependencies {
-                api(libs.signum)
-                api(libs.supreme)
+                api(libs.mldsa.operations)
                 api(project(":supreme-common"))
                 api(datetime())
                 implementation(ktor("client-core"))

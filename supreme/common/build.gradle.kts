@@ -55,10 +55,8 @@ kotlin {
         }
 
         commonMain.dependencies {
-            api(libs.signum)
-            api(libs.supreme)
-            api(libs.mldsa.data)
-            api(libs.mldsa.operations)
+            api(libs.mldsa.operations) // brings Signum's indispensable, indispensable-mldsa and supreme
+            api(libs.signum.pkix) // has no ML-DSA variant, and supreme-mldsa does not bring it
             api(serialization("json"))
             api(datetime())
         }
