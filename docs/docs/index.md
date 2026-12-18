@@ -6,12 +6,23 @@ hide:
 ---
 
 <link rel="stylesheet" href="stylesheets/landing.css">
+<script src="javascripts/landing.js" defer></script>
 <script>
     // Only for the shadow below the header, see landing.css. The page works without it.
     const markScrolled = () => document.body.classList.toggle("ws-header-scrolled", window.scrollY > 0);
     markScrolled();
     window.addEventListener("scroll", markScrolled, {passive: true});
 </script>
+
+{# The twinkling stars, see landing.css: the number of the star, its position in its tile, and the size of the tile #}
+<div class="ws-sky" aria-hidden="true">
+{%- for n, x, y, tile in [(1, 236, 468, 1200), (2, 624, 392, 1400), (3, 144, 486, 1300), (4, 800, 1480, 1500),
+                          (5, 1222, 846, 1350), (6, 383, 361, 1450), (7, 756, 1521, 1550), (8, 970, 290, 1250)] -%}
+{%- for left in range(x, 3840, tile) -%}
+{%- for top in range(y, 4000, tile) %}<i class="ws-star-{{ n }}" style="left: {{ left }}px; top: {{ top }}px"></i>{% endfor -%}
+{%- endfor -%}
+{%- endfor -%}
+</div>
 
 {% macro icon(name, alt='') -%}
 <img class="ws-icon" src="assets/icons/material/{{ name }}.svg" alt="{{ alt }}">
