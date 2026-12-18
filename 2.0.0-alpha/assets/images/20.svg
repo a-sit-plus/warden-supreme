@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.3 -0.3 6.1045 4.03632">
+  <!--
+    "2.0", worn into the moon on the landing page like a formation of craters. This is a relief map: landing.css lays it over the photo
+    with the blend mode "overlay", so mid-grey leaves the moon as it is, white lightens it and black darkens it.
+
+    The filter builds a height map: noise roughens the outline, the floor sinks below the surface and gets a texture, and a low rim rises
+    around it. It then shades the map with light from the top left. The slope is the difference of two copies of the map, shifted
+    towards and away from the light. Unlike feDiffuseLighting, this is measured in user units, so it looks the same at any size and
+    pixel density.
+  -->
+  <defs>
+    <path id="glyphs" transform="translate(-102.1292,-146.84375)" d="m 102.1321,150.22477 v -0.36481 l 1.1286,-1.16932 q 0.1808,-0.19055 0.2981,-0.33386 0.1189,-0.14495 0.1775,-0.27523 0.059,-0.13029 0.059,-0.27686 0,-0.16612 -0.078,-0.28663 -0.078,-0.12215 -0.2133,-0.18729 -0.1352,-0.0668 -0.3046,-0.0668 -0.1791,0 -0.3126,0.0733 -0.1336,0.0733 -0.2052,0.20683 -0.072,0.13355 -0.072,0.31269 h -0.4804 q 0,-0.30454 0.14,-0.53255 0.1401,-0.228 0.3844,-0.3534 0.2443,-0.12703 0.5553,-0.12703 0.3143,0 0.5537,0.1254 0.2411,0.12377 0.3762,0.33875 0.1352,0.21334 0.1352,0.48206 0,0.18566 -0.07,0.36317 -0.068,0.17752 -0.2394,0.39575 -0.171,0.2166 -0.4756,0.52603 l -0.6628,0.69378 v 0.0244 h 1.5016 v 0.43158 z m 2.706,0.0309 q -0.1335,0 -0.2296,-0.0945 -0.096,-0.0961 -0.096,-0.23126 0,-0.13354 0.096,-0.228 0.096,-0.0961 0.2296,-0.0961 0.1336,0 0.2297,0.0961 0.096,0.0945 0.096,0.228 0,0.0896 -0.046,0.16449 -0.044,0.0733 -0.1172,0.11726 -0.073,0.044 -0.1629,0.044 z m 1.5742,0.0244 q -0.386,-0.002 -0.6596,-0.20357 -0.2736,-0.20195 -0.4186,-0.58792 -0.1449,-0.38598 -0.1449,-0.92993 0,-0.54232 0.1449,-0.92666 0.1466,-0.38435 0.4202,-0.58629 0.2752,-0.20195 0.658,-0.20195 0.3827,0 0.6563,0.20357 0.2736,0.20195 0.4185,0.5863 0.1466,0.38271 0.1466,0.92503 0,0.54558 -0.145,0.93155 -0.1449,0.38435 -0.4185,0.58792 -0.2736,0.20195 -0.6579,0.20195 z m 0,-0.43483 q 0.3387,0 0.5292,-0.33061 0.1922,-0.3306 0.1922,-0.95598 0,-0.41529 -0.088,-0.70192 -0.086,-0.28826 -0.2492,-0.43646 -0.1612,-0.14983 -0.3843,-0.14983 -0.3372,0 -0.5293,0.33223 -0.1922,0.33223 -0.1938,0.95598 0,0.41692 0.086,0.70518 0.088,0.28663 0.2491,0.43483 0.1613,0.14658 0.3877,0.14658 z"/>
+    <filter id="crater" filterUnits="userSpaceOnUse" x="-0.6" y="-0.6" width="6.7045" height="4.63632"
+            color-interpolation-filters="sRGB">
+      <!-- Rough outline -->
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="3" seed="7" result="wobble"/>
+      <feDisplacementMap in="SourceAlpha" in2="wobble" scale="0.16" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <!-- Height: a sunken floor (narrow blur) inside a low rim (wide blur) -->
+      <feGaussianBlur in="rough" stdDeviation="0.05" result="floor"/>
+      <feGaussianBlur in="rough" stdDeviation="0.2" result="rim"/>
+      <feComposite in="floor" in2="rim" operator="arithmetic" k2="-0.5" k3="0.35" k4="0.6" result="height"/>
+      <!-- Texture on the floor -->
+      <feTurbulence type="fractalNoise" baseFrequency="3.5" numOctaves="2" seed="3" result="grain"/>
+      <feComposite in="grain" in2="floor" operator="arithmetic" k1="1" result="floorGrain"/>
+      <feComposite in="height" in2="floorGrain" operator="arithmetic" k2="1" k3="0.1" k4="-0.05" result="bumps"/>
+      <!-- Shading: brighter where the surface faces the top left -->
+      <feOffset in="bumps" dx="-0.035" dy="-0.035" result="away"/>
+      <feOffset in="bumps" dx="0.035" dy="0.035" result="towards"/>
+      <feComposite in="away" in2="towards" operator="arithmetic" k2="1.8" k3="-1.8" k4="0.5" result="slope"/>
+      <!-- At full moon, craters show more by brightness than by shadow: a darker floor, like a mare, and brighter ejecta around it -->
+      <feComposite in="rim" in2="floor" operator="arithmetic" k2="1" k3="-1" result="halo"/>
+      <feComposite in="slope" in2="floor" operator="arithmetic" k2="1" k3="-0.2" result="mare"/>
+      <feComposite in="mare" in2="halo" operator="arithmetic" k2="1" k3="0.3" result="shade"/>
+      <feColorMatrix in="shade" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1"/>
+    </filter>
+  </defs>
+  <g filter="url(#crater)">
+    <use href="#glyphs"/>
+  </g>
+</svg>

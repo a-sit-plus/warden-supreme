@@ -1,0 +1,205 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Companion</title>
+<link href="../../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../../index.html" tabindex="1">
+                    Warden-Supreme
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">2.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":supreme-common/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme-common/commonMain" data-filter=":supreme-common/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Warden-Supreme
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="supreme-common::at.asitplus.attestation.supreme/AttestationChallenge.Companion///PointingToDeclaration//-8504598">
+  <div class="breadcrumbs"><a href="../../../index.html">supreme-common</a><span class="delimiter">/</span><a href="../../index.html">at.asitplus.attestation.supreme</a><span class="delimiter">/</span><a href="../index.html">AttestationChallenge</a><span class="delimiter">/</span><span class="current">Companion</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Companion</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme-common/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">Companion</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/warden-supreme/tree/main/supreme/common/src/commonMain/kotlin/AttestationChallenge.kt#L334">source</a>)</span></span></div><p class="paragraph">Factory methods for <a href="../index.html">AttestationChallenge</a>, one per challenge <span data-unresolved-link="at.asitplus.attestation.supreme/AttestationChallenge//#kotlin.time.Instant#kotlin.time.Duration#kotlinx.datetime.TimeZone?#kotlin.ByteArray#kotlin.String#at.asitplus.awesn1.ObjectIdentifier#at.asitplus.awesn1.ObjectIdentifier?#kotlin.Int?#at.asitplus.attestation.supreme.KeyConstraints?#kotlin.collections.Map[kotlin.String,kotlin.Any?]?#kotlin.Any?#at.asitplus.attestation.supreme.AttestationChallenge.CertificationRequestAttributeAttestationDescriptor?#at.asitplus.attestation.supreme.DataAuthentication/PointingToCallableParameters(7)/">version</span>. Each emits exactly its own version.</p><div class="table--container"><table><thead><tr><th>Factory</th><th>Version</th><th>Accepted by Warden Supreme clients</th><th>Allows</th></tr></thead><tbody><tr><td><a href="-signature-only-v2.html">SignatureOnlyV2</a></td><td>2</td><td>1.0.x and newer (all clients)</td><td>signature-authenticated CSRs only</td></tr><tr><td><a href="-hash-capable-v3.html">HashCapableV3</a></td><td>3</td><td>1.1.x and newer</td><td>V2 + <a href="../../-data-authentication/-hash/index.html">DataAuthentication.Hash</a> and requested attributes</td></tr><tr><td><a href="-ml-dsa-and-info-capable-v4.html">MlDsaAndInfoCapableV4</a></td><td>4</td><td>2.0.x and newer</td><td>V3 + ML-DSA key constraints; client tolerates <code class="org.jetbrains.dokka.pages.commenttable@492aaa6d lang-kotlin">AttestationResponse.info</code></td></tr></tbody></table></div><p class="paragraph">Clients reject challenges newer than the newest version they support and accept all older ones. Pick the newest version that the oldest client you must support accepts; newer clients always accept older versions.</p><p class="paragraph">The deprecated public constructor has no automatic replacement, because the version it picked depended on the requested features. Choose one of these factory methods explicitly.</p><p class="paragraph">Parameters shared by all factory methods:</p><ul><li><p class="paragraph"><code class="lang-kotlin">issuedAt</code>: The issuing time of the nonce. Useful to detect clock drifts and exit early.</p></li><li><p class="paragraph"><code class="lang-kotlin">validity</code>: How long this nonce is considered valid.</p></li><li><p class="paragraph"><code class="lang-kotlin">timeZone</code>: The server timezone. Purely diagnostic, since <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a> is UTC by definition. Can be omitted.</p></li><li><p class="paragraph"><code class="lang-kotlin">nonce</code>: The nonce chosen by the server; between 4 and 128 bytes.</p></li><li><p class="paragraph"><code class="lang-kotlin">attestationEndpoint</code>: The endpoint to post the signed CSR or unsigned TBS CSR containing the proof to.</p></li><li><p class="paragraph"><code class="lang-kotlin">proofOID</code>: The OID of the TBS CSR attribute carrying the attestation statement.</p></li><li><p class="paragraph"><code class="lang-kotlin">genericDeviceNameOID</code>: Whether (and under which OID) to include a generic make and model. <code class="lang-kotlin">null</code> for none.</p></li><li><p class="paragraph"><code class="lang-kotlin">keyConstraints</code>: Key constraints for the client.</p></li><li><p class="paragraph"><code class="lang-kotlin">additionalPayload</code>: Optional user-defined payload. See <a href="../additional-payload.html">AttestationChallenge.additionalPayload</a>.</p></li><li><p class="paragraph"><code class="lang-kotlin">transientData</code>: Optional runtime-only attachment. Not serialized and excluded from equality/hashing.</p></li></ul></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1623870279%2FProperties%2F-8504598" anchor-label="CURRENT_VERSION" id="-1623870279%2FProperties%2F-8504598" data-filterable-set=":supreme-common/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme-common/commonMain" data-filterable-set=":supreme-common/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-u-r-r-e-n-t_-v-e-r-s-i-o-n.html"><span>CURRENT_</span><wbr><span>VERSION</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1623870279%2FProperties%2F-8504598"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme-common/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-c-u-r-r-e-n-t_-v-e-r-s-i-o-n.html">CURRENT_VERSION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">4</span></div><div class="brief "><p class="paragraph">The newest challenge version this library understands. Clients reject challenges with a higher version.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-819338216%2FFunctions%2F-8504598" anchor-label="fromJsonString" id="-819338216%2FFunctions%2F-8504598" data-filterable-set=":supreme-common/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme-common/commonMain" data-filterable-set=":supreme-common/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="from-json-string.html"><span>from</span><wbr><span>Json</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-819338216%2FFunctions%2F-8504598"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme-common/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-static/index.html"><span class="token annotation builtin">JvmStatic</span></a></div></div><span class="token keyword">fun </span><a href="from-json-string.html"><span class="token function">fromJsonString</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">json<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../index.html">AttestationChallenge</a></div><div class="brief "><p class="paragraph">Decodes a challenge from its JSON wire form, as produced by <a href="../to-json-string.html">toJsonString</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1879913427%2FFunctions%2F-8504598" anchor-label="HashCapableV3" id="-1879913427%2FFunctions%2F-8504598" data-filterable-set=":supreme-common/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme-common/commonMain" data-filterable-set=":supreme-common/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-hash-capable-v3.html"><span>Hash</span><wbr><span>Capable</span><wbr><span><span>V3</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1879913427%2FFunctions%2F-8504598"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme-common/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-static/index.html"><span class="token annotation builtin">JvmStatic</span></a></div><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-expose-boxed/index.html"><span class="token annotation builtin">JvmExposeBoxed</span></a></div></div><span class="token keyword">fun </span><a href="-hash-capable-v3.html"><span class="token function"><strike>HashCapableV3</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">issuedAt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token punctuation">, </span></span><span class="parameter ">validity<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">, </span></span><span class="parameter ">timeZone<span class="token operator">: </span><span data-unresolved-link="kotlinx.datetime/TimeZone///PointingToDeclaration/">TimeZone</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">nonce<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">attestationEndpoint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">proofOID<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span><span class="token punctuation">, </span></span><span class="parameter ">genericDeviceNameOID<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">keyConstraints<span class="token operator">: </span><a href="../../-key-constraints/index.html">KeyConstraints</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">additionalPayload<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-map/index.html">Map</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="../../-constrained/index.html">Constrained</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">transientData<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">toBeAttestedAttributes<span class="token operator">: </span><a href="../-certification-request-attribute-attestation-descriptor/index.html">AttestationChallenge.CertificationRequestAttributeAttestationDescriptor</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">dataAuth<span class="token operator">: </span><a href="../../-data-authentication/index.html">DataAuthentication</a><span class="token operator"> = </span>DataAuthentication.Signature</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../index.html">AttestationChallenge</a></div><div class="brief "><p class="paragraph">Creates a version 3 challenge, accepted by Warden Supreme clients from 1.1.x on.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="88689424%2FFunctions%2F-8504598" anchor-label="MlDsaAndInfoCapableV4" id="88689424%2FFunctions%2F-8504598" data-filterable-set=":supreme-common/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme-common/commonMain" data-filterable-set=":supreme-common/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ml-dsa-and-info-capable-v4.html"><span>Ml</span><wbr><span>Dsa</span><wbr><span>And</span><wbr><span>Info</span><wbr><span>Capable</span><wbr><span><span>V4</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="88689424%2FFunctions%2F-8504598"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme-common/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-static/index.html"><span class="token annotation builtin">JvmStatic</span></a></div><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-expose-boxed/index.html"><span class="token annotation builtin">JvmExposeBoxed</span></a></div></div><span class="token keyword">fun </span><a href="-ml-dsa-and-info-capable-v4.html"><span class="token function">MlDsaAndInfoCapableV4</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">issuedAt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token punctuation">, </span></span><span class="parameter ">validity<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">, </span></span><span class="parameter ">timeZone<span class="token operator">: </span><span data-unresolved-link="kotlinx.datetime/TimeZone///PointingToDeclaration/">TimeZone</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">nonce<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">attestationEndpoint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">proofOID<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span><span class="token punctuation">, </span></span><span class="parameter ">genericDeviceNameOID<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">keyConstraints<span class="token operator">: </span><a href="../../-key-constraints/index.html">KeyConstraints</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">additionalPayload<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-map/index.html">Map</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="../../-constrained/index.html">Constrained</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">transientData<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">toBeAttestedAttributes<span class="token operator">: </span><a href="../-certification-request-attribute-attestation-descriptor/index.html">AttestationChallenge.CertificationRequestAttributeAttestationDescriptor</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">dataAuth<span class="token operator">: </span><a href="../../-data-authentication/index.html">DataAuthentication</a><span class="token operator"> = </span>DataAuthentication.Signature</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../index.html">AttestationChallenge</a></div><div class="brief "><p class="paragraph">Creates a version 4 challenge, accepted by Warden Supreme clients from 2.0.x on.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-203146018%2FFunctions%2F-8504598" anchor-label="SignatureOnlyV2" id="-203146018%2FFunctions%2F-8504598" data-filterable-set=":supreme-common/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme-common/commonMain" data-filterable-set=":supreme-common/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signature-only-v2.html"><span>Signature</span><wbr><span>Only</span><wbr><span><span>V2</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-203146018%2FFunctions%2F-8504598"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme-common/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-static/index.html"><span class="token annotation builtin">JvmStatic</span></a></div><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-expose-boxed/index.html"><span class="token annotation builtin">JvmExposeBoxed</span></a></div></div><span class="token keyword">fun </span><a href="-signature-only-v2.html"><span class="token function"><strike>SignatureOnlyV2</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">issuedAt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token punctuation">, </span></span><span class="parameter ">validity<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">, </span></span><span class="parameter ">timeZone<span class="token operator">: </span><span data-unresolved-link="kotlinx.datetime/TimeZone///PointingToDeclaration/">TimeZone</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">nonce<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">attestationEndpoint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">proofOID<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span><span class="token punctuation">, </span></span><span class="parameter ">genericDeviceNameOID<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">keyConstraints<span class="token operator">: </span><a href="../../-key-constraints/index.html">KeyConstraints</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">additionalPayload<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-map/index.html">Map</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="../../-constrained/index.html">Constrained</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">transientData<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../index.html">AttestationChallenge</a></div><div class="brief "><p class="paragraph">Creates a version 2 challenge, accepted by <strong>all</strong> Warden Supreme clients (1.0.x and newer).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

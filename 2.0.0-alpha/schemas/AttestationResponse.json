@@ -1,0 +1,97 @@
+{
+   "anyOf": [
+      {
+         "type": "object",
+         "required": [
+            "kind",
+            "info"
+         ],
+         "properties": {
+            "kind": {
+               "enum": [
+                  "TRUST",
+                  "TIME",
+                  "CONTENT",
+                  "INTERNAL"
+               ],
+               "title": "Type"
+            },
+            "explanation": {
+               "type": [
+                  "string",
+                  "null"
+               ],
+               "title": "String"
+            },
+            "info": {
+               "type": "object",
+               "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                     "type",
+                     "value"
+                  ],
+                  "properties": {
+                     "type": {
+                        "type": "string",
+                        "title": "String"
+                     },
+                     "value": {
+                        "type": "object",
+                        "required": [],
+                        "properties": {},
+                        "title": "JsonElement"
+                     }
+                  },
+                  "title": "JsonPayload"
+               },
+               "title": "LinkedHashMap<String,JsonPayload>"
+            }
+         },
+         "title": "Failure"
+      },
+      {
+         "type": "object",
+         "required": [
+            "certificateChain",
+            "info"
+         ],
+         "properties": {
+            "certificateChain": {
+               "type": "array",
+               "items": {
+                  "type": "string",
+                  "title": "X509CertificateBase64Url"
+               },
+               "title": "ArrayList<X509CertificateBase64Url>"
+            },
+            "info": {
+               "type": "object",
+               "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                     "type",
+                     "value"
+                  ],
+                  "properties": {
+                     "type": {
+                        "type": "string",
+                        "title": "String"
+                     },
+                     "value": {
+                        "type": "object",
+                        "required": [],
+                        "properties": {},
+                        "title": "JsonElement"
+                     }
+                  },
+                  "title": "JsonPayload"
+               },
+               "title": "LinkedHashMap<String,JsonPayload>"
+            }
+         },
+         "title": "Success"
+      }
+   ],
+   "title": "AttestationResponse"
+}

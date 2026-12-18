@@ -1,0 +1,576 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>CollectorPaths</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Warden-Supreme
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">2.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":collector-shared/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":collector-shared/commonMain" data-filter=":collector-shared/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Warden-Supreme
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="collector-shared::at.asitplus.warden.collector.shared/CollectorPaths///PointingToDeclaration//-1582650000">
+  <div class="breadcrumbs"><a href="../../index.html">collector-shared</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.warden.collector.shared</a><span class="delimiter">/</span><span class="current">CollectorPaths</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Collector</span><wbr><span><span>Paths</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">CollectorPaths</a></div><p class="paragraph">Contract shared between the collector app (client) and the collector backend (verifier).</p><p class="paragraph">Keeping the endpoint paths here guarantees both sides agree, since <a href="../index.html">at.asitplus.warden.collector.shared</a> depends on <code class="lang-kotlin">supreme-common</code>, the app adds <code class="lang-kotlin">supreme-client</code> and the backend adds <code class="lang-kotlin">supreme-verifier</code>.</p><p class="paragraph">Both sides use real system time; the verifier's default <code class="lang-kotlin">verificationTimeOffset</code> leeway absorbs normal client/server clock skew.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1644482257%2FProperties%2F-1582650000" anchor-label="APK_QR_PATH" id="-1644482257%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-a-p-k_-q-r_-p-a-t-h.html"><span>APK_</span><wbr><span>QR_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1644482257%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-a-p-k_-q-r_-p-a-t-h.html">APK_QR_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-775615120%2FProperties%2F-1582650000" anchor-label="ATTEST_PATH" id="-775615120%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-a-t-t-e-s-t_-p-a-t-h.html"><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-775615120%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-a-t-t-e-s-t_-p-a-t-h.html">ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">POST endpoint the app submits the attestation proof to (embedded in the challenge by the backend).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-842443446%2FProperties%2F-1582650000" anchor-label="CHALLENGE_PATH" id="-842443446%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-842443446%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">GET endpoint the app fetches the attestation challenge from.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1374362882%2FProperties%2F-1582650000" anchor-label="DEBUG_STATEMENTS_ARCHIVE_PATH" id="-1374362882%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-e-b-u-g_-s-t-a-t-e-m-e-n-t-s_-a-r-c-h-i-v-e_-p-a-t-h.html"><span>DEBUG_</span><wbr><span>STATEMENTS_</span><wbr><span>ARCHIVE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1374362882%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-e-b-u-g_-s-t-a-t-e-m-e-n-t-s_-a-r-c-h-i-v-e_-p-a-t-h.html">DEBUG_STATEMENTS_ARCHIVE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1668732659%2FProperties%2F-1582650000" anchor-label="DOWNLOAD_PATH" id="1668732659%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-o-w-n-l-o-a-d_-p-a-t-h.html"><span>DOWNLOAD_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1668732659%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-o-w-n-l-o-a-d_-p-a-t-h.html">DOWNLOAD_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Download path of the release APK embedded in the backend.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1420867259%2FProperties%2F-1582650000" anchor-label="FAVICON_PATH" id="1420867259%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-f-a-v-i-c-o-n_-p-a-t-h.html"><span>FAVICON_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1420867259%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-f-a-v-i-c-o-n_-p-a-t-h.html">FAVICON_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1201051810%2FProperties%2F-1582650000" anchor-label="FILES_PATH" id="-1201051810%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-f-i-l-e-s_-p-a-t-h.html"><span>FILES_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1201051810%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-f-i-l-e-s_-p-a-t-h.html">FILES_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1587564472%2FProperties%2F-1582650000" anchor-label="GET_STATEMENTS_PATH" id="1587564472%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-e-t_-s-t-a-t-e-m-e-n-t-s_-p-a-t-h.html"><span>GET_</span><wbr><span>STATEMENTS_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1587564472%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-g-e-t_-s-t-a-t-e-m-e-n-t-s_-p-a-t-h.html">GET_STATEMENTS_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2008427898%2FProperties%2F-1582650000" anchor-label="GRAPHENE_OS_ATTEST_PATH" id="2008427898%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-r-a-p-h-e-n-e_-o-s_-a-t-t-e-s-t_-p-a-t-h.html"><span>GRAPHENE_</span><wbr><span>OS_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2008427898%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-g-r-a-p-h-e-n-e_-o-s_-a-t-t-e-s-t_-p-a-t-h.html">GRAPHENE_OS_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1530347264%2FProperties%2F-1582650000" anchor-label="GRAPHENE_OS_CHALLENGE_PATH" id="-1530347264%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-r-a-p-h-e-n-e_-o-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>GRAPHENE_</span><wbr><span>OS_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1530347264%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-g-r-a-p-h-e-n-e_-o-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">GRAPHENE_OS_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1839058503%2FProperties%2F-1582650000" anchor-label="HEALTH_PATH" id="1839058503%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-h-e-a-l-t-h_-p-a-t-h.html"><span>HEALTH_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1839058503%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-h-e-a-l-t-h_-p-a-t-h.html">HEALTH_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1534780886%2FProperties%2F-1582650000" anchor-label="LOGO_PATH" id="1534780886%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-l-o-g-o_-p-a-t-h.html"><span>LOGO_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1534780886%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-l-o-g-o_-p-a-t-h.html">LOGO_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1039158301%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_ATTEST_PATH" id="-1039158301%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-a-t-t-e-s-t_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1039158301%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-a-t-t-e-s-t_-p-a-t-h.html">ML_DSA_87_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-857131529%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_CHALLENGE_PATH" id="-857131529%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-857131529%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">ML_DSA_87_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1679015789%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_GRAPHENE_OS_ATTEST_PATH" id="1679015789%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-g-r-a-p-h-e-n-e_-o-s_-a-t-t-e-s-t_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>GRAPHENE_</span><wbr><span>OS_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1679015789%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-g-r-a-p-h-e-n-e_-o-s_-a-t-t-e-s-t_-p-a-t-h.html">ML_DSA_87_GRAPHENE_OS_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1046215123%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_GRAPHENE_OS_CHALLENGE_PATH" id="-1046215123%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-g-r-a-p-h-e-n-e_-o-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>GRAPHENE_</span><wbr><span>OS_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1046215123%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-g-r-a-p-h-e-n-e_-o-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">ML_DSA_87_GRAPHENE_OS_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1769743473%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_OLD_FACTORY_CERTIFICATES_ATTEST_PATH" id="-1769743473%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-a-t-t-e-s-t_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>OLD_</span><wbr><span>FACTORY_</span><wbr><span>CERTIFICATES_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1769743473%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-a-t-t-e-s-t_-p-a-t-h.html">ML_DSA_87_OLD_FACTORY_CERTIFICATES_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1174265547%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_OLD_FACTORY_CERTIFICATES_CHALLENGE_PATH" id="1174265547%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>OLD_</span><wbr><span>FACTORY_</span><wbr><span>CERTIFICATES_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1174265547%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">ML_DSA_87_OLD_FACTORY_CERTIFICATES_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-281899903%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_UNLOCKED_BOOTLOADER_ATTEST_PATH" id="-281899903%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-a-t-t-e-s-t_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>UNLOCKED_</span><wbr><span>BOOTLOADER_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-281899903%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-a-t-t-e-s-t_-p-a-t-h.html">ML_DSA_87_UNLOCKED_BOOTLOADER_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1459564697%2FProperties%2F-1582650000" anchor-label="ML_DSA_87_UNLOCKED_BOOTLOADER_CHALLENGE_PATH" id="1459564697%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-l_-d-s-a_87_-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>ML_</span><wbr><span>DSA_</span><wbr><span>87_</span><wbr><span>UNLOCKED_</span><wbr><span>BOOTLOADER_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1459564697%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-l_-d-s-a_87_-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">ML_DSA_87_UNLOCKED_BOOTLOADER_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1090032990%2FProperties%2F-1582650000" anchor-label="OLD_FACTORY_CERTIFICATES_ATTEST_PATH" id="-1090032990%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-a-t-t-e-s-t_-p-a-t-h.html"><span>OLD_</span><wbr><span>FACTORY_</span><wbr><span>CERTIFICATES_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1090032990%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-a-t-t-e-s-t_-p-a-t-h.html">OLD_FACTORY_CERTIFICATES_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-341536040%2FProperties%2F-1582650000" anchor-label="OLD_FACTORY_CERTIFICATES_CHALLENGE_PATH" id="-341536040%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>OLD_</span><wbr><span>FACTORY_</span><wbr><span>CERTIFICATES_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-341536040%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-l-d_-f-a-c-t-o-r-y_-c-e-r-t-i-f-i-c-a-t-e-s_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">OLD_FACTORY_CERTIFICATES_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="210525437%2FProperties%2F-1582650000" anchor-label="REPORT_SCRIPT_PATH" id="210525437%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-e-p-o-r-t_-s-c-r-i-p-t_-p-a-t-h.html"><span>REPORT_</span><wbr><span>SCRIPT_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="210525437%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-r-e-p-o-r-t_-s-c-r-i-p-t_-p-a-t-h.html">REPORT_SCRIPT_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Browser script of the collected-attestations report (renders the "Key" column).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1950836429%2FProperties%2F-1582650000" anchor-label="ROOT_PATH" id="1950836429%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-o-o-t_-p-a-t-h.html"><span>ROOT_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1950836429%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-r-o-o-t_-p-a-t-h.html">ROOT_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="166771124%2FProperties%2F-1582650000" anchor-label="STRONGBOX_ONLY_ATTEST_PATH" id="166771124%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-t-r-o-n-g-b-o-x_-o-n-l-y_-a-t-t-e-s-t_-p-a-t-h.html"><span>STRONGBOX_</span><wbr><span>ONLY_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="166771124%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-t-r-o-n-g-b-o-x_-o-n-l-y_-a-t-t-e-s-t_-p-a-t-h.html">STRONGBOX_ONLY_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1879904902%2FProperties%2F-1582650000" anchor-label="STRONGBOX_ONLY_CHALLENGE_PATH" id="1879904902%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-t-r-o-n-g-b-o-x_-o-n-l-y_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>STRONGBOX_</span><wbr><span>ONLY_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1879904902%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-t-r-o-n-g-b-o-x_-o-n-l-y_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">STRONGBOX_ONLY_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1588317625%2FProperties%2F-1582650000" anchor-label="STYLESHEET_PATH" id="1588317625%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-t-y-l-e-s-h-e-e-t_-p-a-t-h.html"><span>STYLESHEET_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1588317625%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-t-y-l-e-s-h-e-e-t_-p-a-t-h.html">STYLESHEET_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="805346702%2FProperties%2F-1582650000" anchor-label="UNLOCKED_BOOTLOADER_ATTEST_PATH" id="805346702%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-a-t-t-e-s-t_-p-a-t-h.html"><span>UNLOCKED_</span><wbr><span>BOOTLOADER_</span><wbr><span>ATTEST_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="805346702%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-a-t-t-e-s-t_-p-a-t-h.html">UNLOCKED_BOOTLOADER_ATTEST_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1020172180%2FProperties%2F-1582650000" anchor-label="UNLOCKED_BOOTLOADER_CHALLENGE_PATH" id="-1020172180%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html"><span>UNLOCKED_</span><wbr><span>BOOTLOADER_</span><wbr><span>CHALLENGE_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1020172180%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-n-l-o-c-k-e-d_-b-o-o-t-l-o-a-d-e-r_-c-h-a-l-l-e-n-g-e_-p-a-t-h.html">UNLOCKED_BOOTLOADER_CHALLENGE_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="454287999%2FProperties%2F-1582650000" anchor-label="VERSION_PATH" id="454287999%2FProperties%2F-1582650000" data-filterable-set=":collector-shared/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-shared/commonMain" data-filterable-set=":collector-shared/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-v-e-r-s-i-o-n_-p-a-t-h.html"><span>VERSION_</span><wbr><span>PATH</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="454287999%2FProperties%2F-1582650000"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-shared/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-v-e-r-s-i-o-n_-p-a-t-h.html">VERSION_PATH</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">GET endpoint exposing the version code of the bundled Android app.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

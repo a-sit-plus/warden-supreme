@@ -1,0 +1,122 @@
+AttestationKeyDescription(
+  attestationVersion = 400
+  attestationSecurityLevel = TRUSTED_ENVIRONMENT
+  keyMintVersion = 400
+  keyMintSecurityLevel = TRUSTED_ENVIRONMENT
+  attestationChallenge = 6368616c6c656e67652066726f6d20796f7572206261636b2d656e64
+  uniqueId = 
+  softwareEnforced =
+    AuthorizationList(
+      purpose = null
+      algorithm = null
+      keySize = null
+      blockMode = null
+      digest = null
+      padding = null
+      callerNonce = false
+      minMacLength = null
+      ecCurve = null
+      mlDsaVariant = null
+      rsaPublicExponent = null
+      mgfDigest = null
+      rollbackResistance = false
+      earlyBootOnly = false
+      activeDateTime = null
+      originationExpireDateTime = null
+      usageExpireDateTime = null
+      usageCountLimit = null
+      userSecureId = null
+      noAuthRequired = false
+      userAuthType = null
+      authTimeout = null
+      allowWhileOnBody = false
+      trustedUserPresenceRequired = false
+      trustedConfirmationRequired = false
+      unlockedDeviceRequired = false
+      allApplications = false
+      creationDateTime = CreationDateTime(intValue=0x01a2899469e9, timestamp=2026-12-18T14:35:34.761Z)
+      origin = null
+      rollbackResistant = null
+      rootOfTrust = null
+      osVersion = null
+      osPatchLevel = null
+      attestationApplicationId = 
+        AttestationApplicationId(
+          packageInfos = [
+            AttestationPackageInfo(packageName='at.asitplus.attestation_client', version=1)
+          ]
+          signatureDigests = [
+            1111111111111111111111111111111111111111111111111111111111111111
+          ]
+        )
+      attestationIdBrand = null
+      attestationIdDevice = null
+      attestationIdProduct = null
+      attestationIdSerial = null
+      attestationIdImei = null
+      attestationIdMeid = null
+      attestationIdManufacturer = null
+      attestationIdModel = null
+      vendorPatchLevel = null
+      bootPatchLevel = null
+      deviceUniqueAttestation = false
+      attestationIdSecondImei = null
+      moduleHash = null
+    )
+  hardwareEnforced =
+    AuthorizationList(
+      purpose = null
+      algorithm = null
+      keySize = null
+      blockMode = null
+      digest = null
+      padding = null
+      callerNonce = false
+      minMacLength = null
+      ecCurve = null
+      mlDsaVariant = null
+      rsaPublicExponent = null
+      mgfDigest = null
+      rollbackResistance = false
+      earlyBootOnly = false
+      activeDateTime = null
+      originationExpireDateTime = null
+      usageExpireDateTime = null
+      usageCountLimit = null
+      userSecureId = null
+      noAuthRequired = false
+      userAuthType = null
+      authTimeout = null
+      allowWhileOnBody = false
+      trustedUserPresenceRequired = false
+      trustedConfirmationRequired = false
+      unlockedDeviceRequired = false
+      allApplications = false
+      creationDateTime = null
+      origin = null
+      rollbackResistant = null
+      rootOfTrust = 
+        RootOfTrust(
+          verifiedBootKeyDigest=2222222222222222222222222222222222222222222222222222222222222222
+          deviceLocked=true
+          verifiedBootState=Verified
+          verifiedBootHash=3333333333333333333333333333333333333333333333333333333333333333
+        )
+      osVersion = OsVersion(major=14, minor=0, sub=0, intValue=0x0222e0)
+      osPatchLevel = OsPatchLevel(year=2026, month=AUGUST, intValue=0x031770)
+      attestationApplicationId = null
+      attestationIdBrand = null
+      attestationIdDevice = null
+      attestationIdProduct = null
+      attestationIdSerial = null
+      attestationIdImei = null
+      attestationIdMeid = null
+      attestationIdManufacturer = null
+      attestationIdModel = null
+      vendorPatchLevel = null
+      bootPatchLevel = null
+      deviceUniqueAttestation = false
+      attestationIdSecondImei = null
+      moduleHash = null
+    )
+)

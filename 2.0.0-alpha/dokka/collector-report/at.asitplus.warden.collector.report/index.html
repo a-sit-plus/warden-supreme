@@ -1,0 +1,222 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.warden.collector.report</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Warden-Supreme
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">2.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector js-like" data-active="" aria-pressed="true" data-filter=":collector-report/commonMain">common</button>
+                <button class="platform-tag platform-selector js-like" data-active="" aria-pressed="true" data-filter=":collector-report/jsMain">js</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option js-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":collector-report/commonMain" data-filter=":collector-report/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option js-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":collector-report/jsMain" data-filter=":collector-report/jsMain">
+                                <span class="checkbox--icon"></span>
+                                js
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Warden-Supreme
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="collector-report::at.asitplus.warden.collector.report////PointingToDeclaration//297956086">
+  <div class="breadcrumbs"><a href="../index.html">collector-report</a><span class="delimiter">/</span><span class="current">at.asitplus.warden.collector.report</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button><button class="section-tab" data-togglable="PROPERTY,EXTENSION_PROPERTY">Properties</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="432674368%2FProperties%2F1574067361" anchor-label="UNKNOWN_KEY_LABEL" id="432674368%2FProperties%2F1574067361" data-filterable-set=":collector-report/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-n-k-n-o-w-n_-k-e-y_-l-a-b-e-l.html"><span>UNKNOWN_</span><wbr><span>KEY_</span><wbr><span>LABEL</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="432674368%2FProperties%2F1574067361"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain" data-active="" data-toggle=":collector-report/commonMain">common</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-report/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-n-k-n-o-w-n_-k-e-y_-l-a-b-e-l.html">UNKNOWN_KEY_LABEL</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Shown when a key cannot be decoded.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="642618284%2FFunctions%2F1574067361" anchor-label="keyLabel" id="642618284%2FFunctions%2F1574067361" data-filterable-set=":collector-report/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="key-label.html"><span>key</span><wbr><span><span>Label</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="642618284%2FFunctions%2F1574067361"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain" data-active="" data-toggle=":collector-report/commonMain">common</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-report/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="key-label.html"><span class="token function">keyLabel</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">spki<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1.crypto/SubjectPublicKeyInfo///PointingToDeclaration/">SubjectPublicKeyInfo</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">"EC P-256", "RSA 2048", "ML-DSA-87", …; unknown algorithms fall back to the OID's name (from awesn1's <code class="lang-kotlin">oids</code> module) or its dotted form.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="461347980%2FFunctions%2F1574067361" anchor-label="keyLabelForSpki" id="461347980%2FFunctions%2F1574067361" data-filterable-set=":collector-report/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="key-label-for-spki.html"><span>key</span><wbr><span>Label</span><wbr><span>For</span><wbr><span><span>Spki</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="461347980%2FFunctions%2F1574067361"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain" data-active="" data-toggle=":collector-report/commonMain">common</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-report/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="key-label-for-spki.html"><span class="token function">keyLabelForSpki</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">spkiDer<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Labels the attested key in <a href="key-label-for-spki.html">spkiDer</a>, its DER-encoded SubjectPublicKeyInfo as the backend writes it to <code class="lang-kotlin">key.der</code> (for Android the attested leaf's key, for iOS the key in App Attest's <code class="lang-kotlin">ClientData</code>). Returns <a href="-u-n-k-n-o-w-n_-k-e-y_-l-a-b-e-l.html">UNKNOWN_KEY_LABEL</a> for anything that cannot be decoded, including trailing bytes.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1687559102%2FFunctions%2F1195952609" anchor-label="main" id="-1687559102%2FFunctions%2F1195952609" data-filterable-set=":collector-report/jsMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-report/jsMain" data-filterable-set=":collector-report/jsMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="main.html"><span><span>main</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1687559102%2FFunctions%2F1195952609"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":collector-report/jsMain" data-filterable-set=":collector-report/jsMain" data-active="" data-toggle=":collector-report/jsMain">js</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-report/jsMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="main.html"><span class="token function">main</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Fills each report cell <code class="lang-kotlin">td.key[data-key]</code> with the label of the attested key in that row's key.der (its SubjectPublicKeyInfo). Keys are fetched lazily, when their row scrolls into view, a few at a time. The browser caches key.der, whose content never changes once written.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1660775131%2FFunctions%2F1574067361" anchor-label="oidName" id="-1660775131%2FFunctions%2F1574067361" data-filterable-set=":collector-report/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="oid-name.html"><span>oid</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1660775131%2FFunctions%2F1574067361"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":collector-report/commonMain" data-filterable-set=":collector-report/commonMain" data-active="" data-toggle=":collector-report/commonMain">common</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":collector-report/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="oid-name.html"><span class="token function">oidName</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">oid<span class="token operator">: </span><span data-unresolved-link="at.asitplus.awesn1/ObjectIdentifier///PointingToDeclaration/">ObjectIdentifier</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">The awesn1 name of <a href="oid-name.html">oid</a> without its parenthesised context, or the dotted OID.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

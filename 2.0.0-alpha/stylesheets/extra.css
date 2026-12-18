@@ -1,0 +1,482 @@
+/*
+ * The logo is #01f9fe. Darkened or faded into the background, that hue looks green, so every darker shade leans
+ * towards blue, the darker the more. Never fade a single turquoise to transparent: shift it to blue on the way.
+ */
+[data-md-color-scheme="asp"] {
+    --md-primary-fg-color: #005c75;
+    --md-typeset-color: #1F2328;
+    --md-typeset-a-color: #00a1b7;
+    --md-accent-fg-color: #005c75;
+    --md-default-bg-color: #fff;
+    --md-code-bg-color: #F6F8FA;
+    --md-default-fg-color--light: #1F2328;
+    --md-primary-fg-color--dark: #002b32;
+}
+
+[data-md-color-scheme="asp"] img[src$="#only-dark"],
+[data-md-color-scheme="asp"] img[src$="#gh-dark-mode-only"] {
+    display: none; /* Hide dark images in light mode */
+}
+
+[data-md-color-scheme="asp-dark"] {
+    --md-primary-fg-color: #005c75;
+    --md-typeset-color: #f0f6fc;
+    --md-typeset-a-color: #0ab4d5;
+    --md-accent-fg-color: #14dcf0;
+    --md-default-bg-color: #0D1117;
+    --md-default-fg-color: var(--md-typeset-color);
+    --md-default-fg-color--light: white;
+    --md-code-fg-color: #f0f6fc;
+    --md-code-bg-color: #1E242A;
+    --md-primary-fg-color--dark: #0e2a3d;
+    --md-code-hl-variable-color: #fff;
+    --md-code-hl-operator-color: #f0f6fc;
+    --md-code-hl-string-color: rgb(47, 177, 112);
+    --md-code-hl-keyword-color: rgb(103, 145, 224);
+    --md-code-hl-number-color: rgb(230, 105, 91);
+    --md-code-hl-comment-color: rgba(226, 228, 233, 0.56);
+    --md-code-hl-punctuation-color: rgba(226, 228, 233, 0.56);
+    --md-code-hl-name-color: rgba(213, 216, 226, 0.82);
+    --md-typeset-table-color: rgba(213, 216, 226, 0.2);
+    --md-admonition-fg-color: var(--md-typeset-color);
+    --md-admonition-bg-color: var(--md-default-bg-color);
+}
+
+/*
+ * The header is a dark ribbon on a turquoise line that glows upwards. The glow fades out below the tab labels,
+ * so that they stay legible. landing.css replaces both with a plain header.
+ */
+[data-md-color-scheme="asp-dark"] .md-header {
+    background:
+        linear-gradient(
+            to top,
+            rgba(0, 173, 223, 0.43) 0,
+            rgba(0, 152, 218, 0.19) 0.25rem,
+            rgba(0, 135, 213, 0.065) 0.55rem,
+            transparent 0.95rem
+        ),
+        var(--md-default-bg-color);
+    border-bottom: 1px solid #08bfda;
+}
+
+[data-md-color-scheme="asp-dark"] .md-tabs {
+    background: none;
+}
+
+/* Below the active tab, the glow rises up behind the label, and the line is brighter. */
+[data-md-color-scheme="asp-dark"] .md-tabs__item--active {
+    isolation: isolate;
+    position: relative;
+}
+
+[data-md-color-scheme="asp-dark"] .md-tabs__item--active::before {
+    background:
+        linear-gradient(to right, transparent, #14dcf0, transparent) bottom / 100% 1px no-repeat,
+        radial-gradient(
+            ellipse 50% 100% at 50% 100%,
+            rgba(0, 184, 226, 0.5) 0,
+            rgba(0, 165, 222, 0.26) 35%,
+            rgba(0, 145, 216, 0.09) 68%,
+            transparent 100%
+        );
+    bottom: 0;
+    content: "";
+    height: 2.1rem;
+    left: -0.8rem;
+    pointer-events: none;
+    position: absolute;
+    right: -0.8rem;
+    z-index: -1;
+}
+
+[data-md-color-scheme="asp-dark"] .md-search__form {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* Navigation drawer on small screens */
+[data-md-color-scheme="asp-dark"] .md-nav--primary .md-nav__title[for="__drawer"] {
+    background-color: var(--md-primary-fg-color--dark);
+}
+
+/*
+ * Admonitions in the dark scheme. Material's mint tip and bright blue note and abstract compete with the links.
+ * Tips are by far the most frequent, so they share the colour of the links. Info, note and abstract are muted.
+ * The other types keep Material's colours: they are meant to stand out.
+ */
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).tip {
+    --ws-box: var(--md-typeset-a-color);
+    --ws-box-tint: rgba(0, 152, 218, 0.15);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).info {
+    --ws-box: #5a93bd;
+    --ws-box-tint: rgba(90, 147, 189, 0.13);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).note {
+    --ws-box: #8093b8;
+    --ws-box-tint: rgba(128, 147, 184, 0.13);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).abstract {
+    --ws-box: #71808f;
+    --ws-box-tint: rgba(113, 128, 143, 0.16);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details):is(.tip, .info, .note, .abstract) {
+    border-color: var(--ws-box);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details):is(.tip, .info, .note, .abstract):focus-within {
+    box-shadow: 0 0 0 0.2rem var(--ws-box-tint);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.tip, .info, .note, .abstract) > :is(.admonition-title, summary) {
+    background-color: var(--ws-box-tint);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.tip, .info, .note, .abstract) > :is(.admonition-title, summary)::before {
+    background-color: var(--ws-box);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.tip, .info, .note, .abstract) > summary::after {
+    color: var(--ws-box);
+}
+
+/*
+ * Outlined buttons in the dark scheme.
+ *
+ * Material paints `.md-button` with --md-primary-fg-color as its *foreground* (label plus a
+ * currentColor border). That colour is #005c75 in both schemes, which is meant to be a background:
+ * on the dark scheme's #0D1117 page it leaves the button at a 2.5:1 contrast ratio, below the 3:1
+ * WCAG minimum for text and UI components alike. The link and accent colours are the ones tuned for
+ * contrast against each background, so use those instead (7.7:1, and 11.3:1 while hovered).
+ *
+ * `.md-button--primary` is excluded at rest: there the same teal is the background, with a white label.
+ * Hovered, it gets the bright accent as background like any other button, so it needs the dark label too:
+ * white on that accent has a contrast ratio of 1.7:1.
+ */
+[data-md-color-scheme="asp-dark"] .md-typeset .md-button:not(.md-button--primary) {
+    color: var(--md-typeset-a-color);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset .md-button:focus,
+[data-md-color-scheme="asp-dark"] .md-typeset .md-button:hover {
+    background-color: var(--md-accent-fg-color);
+    border-color: var(--md-accent-fg-color);
+    color: var(--md-default-bg-color);
+}
+
+[data-md-color-scheme="asp-dark"] img[src$="#only-light"],
+[data-md-color-scheme="asp-dark"] img[src$="#gh-light-mode-only"] {
+    display: none; /* Hide light images in dark mode */
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset .md-annotate__index::before,
+[data-md-color-scheme="asp-dark"] .md-typeset .md-annotation__index::before {
+    background: #fff;
+}
+
+/* Code annotations: numbers instead of plus signs. The theme only shows the numbers in print. */
+@media screen {
+    /* Lowers circle and number together, to the middle of the capital letters next to them. */
+    .md-typeset .md-annotation__index {
+        top: 0.125em;
+    }
+
+    /* Centres the circle (2.2ch) on the marker (1.25em), whatever the font size of the code block. */
+    .md-typeset .md-annotation__index::before,
+    .md-typeset .md-annotation__index::after {
+        top: calc((1.25em - 2.2ch) / 2);
+    }
+
+    .md-typeset .md-annotation__index::after {
+        -webkit-mask-image: var(--md-annotation-bg-icon);
+        mask-image: var(--md-annotation-bg-icon);
+    }
+
+    .md-typeset .md-tooltip--active + .md-annotation__index::after {
+        transform: none;
+    }
+
+    .md-typeset .md-annotation__index [data-md-annotation-id] {
+        display: block;
+    }
+
+    .md-typeset .md-annotation__index [data-md-annotation-id]::before {
+        content: attr(data-md-annotation-id);
+        display: block;
+        color: var(--md-default-bg-color);
+        font-family: var(--md-text-font-family);
+        font-size: 0.7em;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: calc(1.25 / 0.7); /* as tall as the marker, whose line height is 1.25 */
+        text-align: center;
+    }
+}
+
+/* In print, the theme lists the annotations below the code block already. */
+@media print {
+    .md-typeset details.annotations {
+        display: none;
+    }
+}
+
+@font-face {
+    font-family: 'Fantasque';
+    src: url('../fonts/FantasqueSansMono-Regular.woff2') format('woff2'),
+    url('../fonts/FantasqueSansMono-Regular.woff') format('woff'), /* Firefox >= 3.6, any other modern browser */ url('../fonts/FantasqueSansMono-Regular.ttf') format('truetype'), /* Safari, Android, iOS */ url('../fonts/FantasqueSansMono-Regular.svg#FantasqueSansMono-Regular') format('svg'); /* Chrome < 4, Legacy iOS */
+    font-weight: 400;
+    font-style: normal;
+}
+
+:root {
+    --md-code-font: "Fantasque";
+}
+
+.md-typeset {
+    font-size: .8rem;
+}
+
+.md-typeset hr {
+    border-color: var(--md-typeset-table-color);
+}
+
+.md-typeset code {
+    font-size: 100%;
+    font-feature-settings: "kern", "liga";
+}
+
+.admonition code {
+    font-feature-settings: "kern", "liga";
+}
+
+.md-typeset details code {
+}
+
+/* Code blocks have the same size everywhere: as small as the text in admonitions, so that more of a line fits. */
+.md-typeset .highlight code {
+    font-size: .64rem;
+}
+
+/*
+ * The theme grows with the screen in three steps, by scaling the font: 61rem are 1220px, 1342px from 100em and 1464px from 125em. This adds
+ * a fourth one that is 20% wider than that, but keeps the font size.
+ */
+@media screen and (min-width: 140em) {
+    .md-grid {
+        max-width: 73.2rem;
+    }
+}
+
+.linenodiv {
+    padding-top: .12rem;
+}
+
+.linenodiv .normal {
+    font-size: .8rem;
+    font-feature-settings: "kern", "liga";
+}
+
+.md-typeset h2 code {
+    font-size: 1.2rem;
+    font-feature-settings: "kern", "liga";
+}
+
+.md-typeset .winline {
+    max-width: 500px; /* <-- adjust to fit */
+    margin-inline: auto;
+    margin-bottom: .8rem;
+    margin-top: 0;
+    float: right;
+}
+
+@media screen and (max-width: 1200px) {
+    .md-typeset .winline {
+        max-width: 400px;
+    }
+}
+
+@media screen and (max-width: 1100px) {
+    .md-typeset .winline {
+        max-width: 300px;
+    }
+}
+
+@media screen and (max-width: 980px) {
+    .md-typeset .winline {
+        max-width: 250px;
+    }
+}
+
+@media screen and (max-width: 960px) {
+    .md-typeset .winline {
+        max-width: 400px;
+    }
+}
+
+@media screen and (max-width: 840px) {
+    .md-typeset .winline {
+        max-width: 250px;
+    }
+}
+
+@media screen and (max-width: 840px) {
+    .md-typeset .winline {
+        max-width: 100%; /* <-- adjust to fit */
+        margin-inline: auto;
+    }
+}
+
+.euflag {
+    text-align: center;
+    width: 150px !important;
+    display: inline !important;
+}
+
+.valign {
+    padding: 25px 0;
+}
+
+.img-center {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+
+.collector-launch {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 1rem 0;
+}
+
+.collector-launch figure {
+    margin: 0;
+    text-align: center;
+    width: 9rem;
+}
+
+.collector-launch figure > .md-button {
+    align-items: center;
+    box-sizing: border-box;
+    display: flex;
+    height: 9rem;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    width: 9rem;
+}
+
+.collector-launch img {
+    display: block;
+    width: 9rem;
+    height: 9rem;
+}
+
+@media (max-width: 40rem) {
+    .collector-launch {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* Hide the first (top-level) group label inside the active tab's sidebar */
+@media (min-width: 76.25em) {
+    .md-nav--primary > .md-nav__list > .md-nav__item > .md-nav__link {
+        display: none;
+    }
+}
+
+/* Indent only sub-bullets (keep top-level flush) */
+.md-nav--primary > .md-nav__list {
+    padding-left: 0;
+}
+
+.md-nav--primary .md-nav__list .md-nav__item .md-nav__list {
+    padding-left: 1.75rem; /* adjust as desired */
+}
+
+.md-sidebar.md-sidebar--primary {
+    padding-top: 0.4rem;
+}
+
+.inline-icon {
+    height: 1em;
+    vertical-align: text-top;
+    position: relative;
+    top: 0.1rem;
+}
+
+ul.emoji-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+ul.emoji-list li {
+    position: relative;
+    margin: 0.2em 0;
+    padding-left: 0.3em;
+}
+
+ul.emoji-list li .bullet {
+    position: absolute;
+    left: -1.5em;
+    top: 0.05em;
+    width: 1.2em;
+    text-align: center;
+}
+.md-announce__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+}
+
+/* Lead paragraph opening a page (`{ .ws-lead }` on the paragraph). */
+.md-typeset .ws-lead {
+    font-size: 1.15em;
+    line-height: 1.55;
+    margin-bottom: 1.6em;
+}
+
+/* Disable theme toggle (site-wide) */
+label[for="__palette"],
+#__palette {
+    display: none !important;
+}
+
+/* Header spacing for sponsor + search */
+.md-header__inner iframe[title*="Sponsor"] {
+    margin-right: 2.2rem;
+    scale: 120%;
+}
+
+
+.gh-sponsor-like {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+
+    height: 32px;                 /* critical */
+    padding: 0 12px;              /* GitHub-like */
+
+    font-size: 0.65rem;          /* slightly smaller than body */
+    line-height: 1;
+    color: var(--md-typeset-color)!important;
+    background-color: var(--md-code-bg-color); /* closest neutral fill */
+
+    border: 1px solid rgba(131, 135, 140, 0.5);
+    border-radius: 6px;           /* NOT full pill */
+
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+
+.gh-sponsor-like .icon {
+    font-size: 0.9em;
+}
