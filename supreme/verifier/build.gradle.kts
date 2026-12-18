@@ -31,10 +31,13 @@ kotlin {
             implementation(ktor("server-netty"))
             implementation(ktor("serialization-kotlinx-json"))
             implementation(ktor("server-content-negotiation"))
+            implementation(ktor("server-test-host"))
             implementation(libs.supreme)
         }
 
         jvmMain.dependencies {
+            // respondAttestation(...) for Ktor servers; only used when the application is a Ktor server anyway.
+            compileOnly(ktor("server-core"))
             api(project(":makoto"))
             api(project(":supreme-common"))
             implementation(libs.yamltk)

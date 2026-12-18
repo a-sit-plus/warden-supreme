@@ -26,11 +26,10 @@ import at.asitplus.warden.collector.shared.CollectorKeyType
 import at.asitplus.warden.collector.shared.CollectorPaths
 import at.asitplus.warden.collector.shared.CollectorPlatform
 import at.asitplus.warden.collector.shared.CollectorProfile
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
+import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.http.content.*
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -53,51 +52,11 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.Semaphore
-import kotlin.ArithmeticException
-import kotlin.ByteArray
-import kotlin.IllegalArgumentException
-import kotlin.OptIn
-import kotlin.String
-import kotlin.also
-import kotlin.byteArrayOf
-import kotlin.collections.associateWith
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.copy
-import kotlin.collections.forEach
-import kotlin.collections.getValue
-import kotlin.collections.joinToString
-import kotlin.collections.linkedSetOf
-import kotlin.collections.listOf
-import kotlin.collections.map
-import kotlin.collections.mapTo
-import kotlin.collections.mapValues
-import kotlin.collections.plus
-import kotlin.collections.set
-import kotlin.collections.setOf
-import kotlin.collections.single
-import kotlin.error
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
-import kotlin.let
-import kotlin.plus
 import kotlin.random.Random
-import kotlin.require
-import kotlin.requireNotNull
-import kotlin.sequences.Sequence
-import kotlin.sequences.forEachIndexed
-import kotlin.sequences.onEach
-import kotlin.sequences.plus
-import kotlin.text.decodeToString
-import kotlin.text.ifBlank
-import kotlin.text.plus
-import kotlin.text.toLong
-import kotlin.text.toString
-import kotlin.text.trim
-import kotlin.text.trimEnd
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.use
 
 // JsonElement serialization otherwise converts numeric literals to Long/Double and can lose precision.
 private fun JsonElement.preserveLiterals(): JsonElement = when (this) {
@@ -128,6 +87,7 @@ private object DebugStatementsSerializer : SerializationStrategy<Sequence<File>>
  * leeway absorbs normal client/server clock skew.
  */
 private fun Application.loadConfiguration(): SupremeConfiguration {
+    install(ContentNegotiation) { json }
     val configuredPath = environment.config.propertyOrNull("collector.supremeConfig")?.getString()
     return if (configuredPath != null) SupremeConfiguration.fromYamlFile(configuredPath)
     else SupremeConfiguration.fromYamlString(
@@ -373,7 +333,7 @@ internal fun Application.configureCollectorRouting(
         CollectorProfile.entries.forEach { profile ->
             val verifier = verifiers.getValue(profile)
             get(profile.challengePath) {
-                call.respond(
+                call.respondAttestation(
                     verifier.issueChallenge(
                         publicBaseUrl.trimEnd('/') + profile.attestPath,
                         timeZone = TimeZone.currentSystemDefault(),
@@ -464,7 +424,7 @@ internal fun Application.configureCollectorRouting(
                 )
 
 
-                call.respond(response)
+                call.respondAttestation(response)
             }
         }
 

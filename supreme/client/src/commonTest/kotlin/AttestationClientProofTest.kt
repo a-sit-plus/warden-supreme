@@ -1,4 +1,5 @@
 import at.asitplus.attestation.supreme.*
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.awesn1.ObjectIdentifier
@@ -100,6 +101,14 @@ val AttestationClientProofTest by matrixSuite {
             calls shouldBe 0
             proof.shouldBeInstanceOf<AttestationProof.Hashed>()
         }
+    }
+
+    test("omitting the attribute callback fails when attributes are requested") {
+        shouldThrow<IllegalArgumentException> {
+            clientChallenge(DataAuthentication.Signature, clientRequestedAttributes)
+                .createAttestationProof("CLIENT_UNIT_DEFAULT_CALLBACK")
+                .getOrThrow()
+        }.message shouldContain "Expected 2 attested attributes, got 0"
     }
 
     test("challenge decodes with unknown top-level and nested keys") {

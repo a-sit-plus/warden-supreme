@@ -88,8 +88,21 @@
       rejected at construction; contradicting per-call `issueChallenge` overrides throw
     * `AttestationResponse.info` is only safe for clients that accept version 4 challenges (1.3.x and newer), since older
       clients decode responses strictly. This is documented, not enforced
-* Clients and the Attestation Collector backend now ignore unknown JSON keys in challenges and responses (new shared
-  `wardenWireJson`), so fields added later no longer break them
+* Client: the lambda supplying requested attributes is optional in `performAttestationFlow` and `createAttestationProof`.
+  The default supplies none, and fails before creating a key if the challenge requests any
+* Clients now ignore unknown JSON keys in challenges and responses, so fields added later no longer break them
+* Format-independent wire JSON for challenges and responses, so integrators no longer have to install or remember a
+  specific `Json` configuration:
+    * `AttestationChallenge.toJsonString()` / `AttestationChallenge.fromJsonString(…)` and
+      `AttestationResponse.toJsonString()` / `AttestationResponse.fromJsonString(…)` (`@JvmStatic` for Java).
+      `fromJsonString` ignores unknown keys and rejects excessive nesting before parsing
+    * Ktor: `call.respondAttestation(challenge)` and `call.respondAttestation(response)` in `supreme-verifier`
+      (Ktor is a compile-only dependency). They bypass `ContentNegotiation` and always send `200 OK`
+    * Spring Web: `respondAttestation(challenge)` and `respondAttestation(response)` in `config-spring`
+      (Java: `WardenSpring.respondAttestation`), returning a `ResponseEntity<String>` that no message converter interprets
+    * `AttestationClient` decodes through `fromJsonString` and no longer installs `ContentNegotiation` on the supplied client
+    * The Attestation Collector backend and the verifier's test server use `respondAttestation` and no longer install
+      `ContentNegotiation`
 * Attestation Collector: ML-DSA-87 variants of the Default, Trust old factory certs, Unlocked BL, and GrapheneOS
   profiles (nine profiles in total; the existing ones keep their endpoints and gain the suffix "EC"). The app offers them
   on Android 17 / KeyMint 5 devices only, the backend rejects keys of the wrong type, and the public report shows each

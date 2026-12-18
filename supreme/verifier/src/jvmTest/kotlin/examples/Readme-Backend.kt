@@ -1,6 +1,7 @@
 package examples.docs.service
 
 import at.asitplus.attestation.supreme.decodeAttestationProof
+import at.asitplus.attestation.supreme.respondAttestation
 import at.asitplus.attestation.supreme.tbsCsr
 import at.asitplus.signum.Signum
 
@@ -12,11 +13,9 @@ import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.awesn1.toBigInteger
 import at.asitplus.signum.indispensable.sign.Signer
 import examples.docs.config.minimal.verifier
-import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -60,11 +59,9 @@ val caCert: Certificate = TODO()
 
 // --8<-- [start:backend-server]
 val server = embeddedServer(Netty, port = 8080) {
-    /*(1)!*/install(ContentNegotiation) { json() }
-
     routing {
-     /*(2)!*/get(PATH_CHALLENGE) {
-           call.respond(
+     /*(1)!*/get(PATH_CHALLENGE) {
+           /*(2)!*/call.respondAttestation(
               /*(3)!*/verifier.issueChallenge(/*(4)!*/"$publicEndpoint/$PATH_ATTEST")
             )
         }
@@ -85,7 +82,7 @@ val server = embeddedServer(Netty, port = 8080) {
                 )
              /*(11)!*/listOf(leafCertificate, caCert)
             }
-         /*(12)!*/call.respond(result)
+         /*(12)!*/call.respondAttestation(result)
         }
     }
 }.start(wait = false)
