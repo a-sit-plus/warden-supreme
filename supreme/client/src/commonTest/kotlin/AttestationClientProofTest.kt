@@ -1,4 +1,5 @@
 import at.asitplus.attestation.supreme.*
+import io.kotest.matchers.string.shouldContain
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.supreme.os.PlatformSigningProvider
@@ -13,6 +14,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.indispensable.pki.Name
+import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
+import at.asitplus.signum.indispensable.sign.Signer
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -30,7 +38,7 @@ private val clientRequestedAttributes = AttestationChallenge.CertificationReques
 private fun clientChallenge(
     authentication: DataAuthentication,
     attributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
-) = AttestationChallenge(
+) = AttestationChallenge.MlDsaAndInfoCapableV4(
     issuedAt = clientTestInstant,
     validity = 1.hours,
     nonce = byteArrayOf(1, 2, 3, 4),
@@ -94,6 +102,62 @@ val AttestationClientProofTest by matrixSuite {
         }
     }
 
+    test("challenge decodes with unknown top-level and nested keys") {
+        val challenge = clientChallenge(DataAuthentication.Hash(Digest.SHA256), clientRequestedAttributes)
+        val encoded = Json.encodeToJsonElement(AttestationChallenge.serializer(), challenge).jsonObject
+        val extended = JsonObject(
+            encoded + ("someFutureField" to JsonPrimitive("future")) +
+                    ("keyConstraints" to JsonObject(
+                        encoded["keyConstraints"]!!.jsonObject + ("someFutureKeyField" to JsonPrimitive(1))
+                    ))
+        ).toString()
+
+        clientForJson(extended)
+            .getChallenge(io.ktor.http.Url("https://example.invalid/challenge"))
+            .getOrThrow() shouldBe challenge
+    }
+
+    test("challenge with a newer version is still rejected") {
+        val encoded = Json.encodeToJsonElement(
+            AttestationChallenge.serializer(),
+            clientChallenge(DataAuthentication.Signature)
+        ).jsonObject
+        val v5 = JsonObject(encoded + ("version" to JsonPrimitive(5))).toString()
+
+        clientForJson(v5)
+            .getChallenge(io.ktor.http.Url("https://example.invalid/challenge"))
+            .exceptionOrNull()
+            .shouldBeInstanceOf<IllegalArgumentException>()
+            .message shouldContain "newer than locally supported version 4"
+    }
+
+    test("attestation response decodes with unknown keys and info") {
+        val response = JsonObject(
+            Json.encodeToJsonElement(
+                AttestationResponse.serializer(),
+                AttestationResponse.Failure(
+                    AttestationResponse.Failure.Type.TRUST,
+                    "untrusted",
+                    mutableMapOf("id" to "record-1"),
+                ),
+            ).jsonObject + ("someFutureField" to JsonObject(mapOf("nested" to JsonPrimitive(true))))
+        ).toString()
+        val proof = AttestationProof.Hashed(
+            TbsCertificationRequest(
+                subjectName = Name.EMPTY,
+                publicKey = Signer.Ephemeral { ec { } }.publicKey,
+                attributes = emptyList(),
+            )
+        )
+
+        val failure = clientForJson(response)
+            .attest(proof, io.ktor.http.Url("https://example.invalid/attest"))
+            .shouldBeInstanceOf<AttestationResponse.Failure>()
+        failure.kind shouldBe AttestationResponse.Failure.Type.TRUST
+        failure.explanation shouldBe "untrusted"
+        failure.info shouldBe mutableMapOf<String, Primitive>("id" to "record-1")
+    }
+
     test("challenge rejects excessive payload size") {
         clientForJson("{}", maxAttestationPayloadBytes = 1)
             .getChallenge(io.ktor.http.Url("https://example.invalid/challenge"))
@@ -110,7 +174,7 @@ val AttestationClientProofTest by matrixSuite {
             repeat(MAX_JSON_NESTING_DEPTH) { append("}}") }
             append('}')
         }
-        val challengeJson = Json.encodeToString(AttestationChallenge(
+        val challengeJson = Json.encodeToString(AttestationChallenge.MlDsaAndInfoCapableV4(
             issuedAt = clientTestInstant,
             validity = 5.seconds,
             nonce = ByteArray(4),

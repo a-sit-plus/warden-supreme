@@ -1,43 +1,37 @@
 package at.asitplus.warden
 
-import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.Makoto
-import at.asitplus.testballoon.matrix.*
+import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.supreme.AttestationChallenge
 import at.asitplus.attestation.supreme.SupremeConfiguration
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.toKmpCertificate
-import io.ktor.client.request.get
-import io.ktor.client.call.body
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.application.Application
-import io.ktor.server.application.createApplicationPlugin
-import io.ktor.server.application.install
-import io.ktor.http.content.OutgoingContent
-import io.ktor.network.tls.certificates.generateCertificate
-import io.ktor.server.config.MapApplicationConfig
-import io.ktor.server.testing.testApplication
+import at.asitplus.testballoon.matrix.*
+import at.asitplus.warden.collector.shared.CollectorKeyType
 import at.asitplus.warden.collector.shared.CollectorPaths
-import at.asitplus.warden.collector.shared.CollectorPolicy
-import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.Json
-import java.io.File
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
+import at.asitplus.warden.collector.shared.CollectorProfile
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import kotlin.io.path.createTempDirectory
-import java.util.zip.ZipInputStream
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import io.ktor.http.content.*
+import io.ktor.network.tls.certificates.*
+import io.ktor.server.application.*
+import io.ktor.server.config.*
+import io.ktor.server.testing.*
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.ZipInputStream
+import kotlin.io.path.createTempDirectory
 
 val ServerTest by matrixSuite {
 
@@ -58,6 +52,9 @@ val ServerTest by matrixSuite {
                 val report = index.readText()
                 report shouldContain "8 collected"
                 repeat(8) { report shouldContain "device-$it" }
+                // rows without a chain have no key to render in the browser
+                report shouldContain "<th>Key</th>"
+                report shouldContain "<td class=\"key\">—</td>"
                 shouldThrowAny { store.collect(100, null, "test", false, "invalid", byteArrayOf(1)) }
                 index.readText() shouldBe report
                 outputDir.listFiles()!!.none { it.name.startsWith("index-") } shouldBe true
@@ -100,7 +97,7 @@ val ServerTest by matrixSuite {
             }
             CollectorStore(outputDir).use { store ->
                 store.list().single { it.second.hasStatement }.second.result shouldBe
-                    "TRUST: Android Attestation Error: Could not select attested application"
+                        "TRUST: Android Attestation Error: Could not select attested application"
             }
         } finally {
             outputDir.deleteRecursively()
@@ -214,35 +211,52 @@ val ServerTest by matrixSuite {
         }
     }
 
-    "collector policies change only their documented checks" {
+    "collector profiles change only their documented checks" {
         val base = SupremeConfiguration(
             AndroidAttestationConfiguration(
                 AndroidAttestationConfiguration.AppData("test", setOf(ByteArray(32))),
             )
         )
 
-        val default = base.forCollectorPolicy(CollectorPolicy.DEFAULT).android!!
+        val default = base.forCollectorProfile(CollectorProfile.DEFAULT_EC).android!!
         default.enforceFactoryProvisionedChainValidity shouldBe true
         default.allowBootloaderUnlock shouldBe false
 
-        val oldCertificates = base.forCollectorPolicy(CollectorPolicy.OLD_FACTORY_CERTIFICATES).android!!
+        val oldCertificates = base.forCollectorProfile(CollectorProfile.OLD_FACTORY_CERTIFICATES_EC).android!!
         oldCertificates.enforceFactoryProvisionedChainValidity shouldBe false
         oldCertificates.allowBootloaderUnlock shouldBe false
 
-        val unlocked = base.forCollectorPolicy(CollectorPolicy.UNLOCKED_BOOTLOADER).android!!
+        val unlocked = base.forCollectorProfile(CollectorProfile.UNLOCKED_BOOTLOADER_EC).android!!
         unlocked.enforceFactoryProvisionedChainValidity shouldBe false
         unlocked.allowBootloaderUnlock shouldBe true
 
-        val grapheneOs = base.forCollectorPolicy(CollectorPolicy.GRAPHENE_OS).android!!
+        val grapheneOs = base.forCollectorProfile(CollectorProfile.GRAPHENE_OS_EC).android!!
         grapheneOs.enforceFactoryProvisionedChainValidity shouldBe false
         grapheneOs.allowBootloaderUnlock shouldBe false
+        grapheneOs.requireStrongBox shouldBe true
         (VerifiedBootKey.OEM in grapheneOs.verifiedBootKeys) shouldBe true
         grapheneOs.verifiedBootKeys.any { it is VerifiedBootKey.Digest } shouldBe true
 
-        val strongBox = base.forCollectorPolicy(CollectorPolicy.STRONGBOX_ONLY).android!!
+        val strongBox = base.forCollectorProfile(CollectorProfile.STRONGBOX_ONLY_EC).android!!
         strongBox.requireStrongBox shouldBe true
         strongBox.enforceFactoryProvisionedChainValidity shouldBe true
         strongBox.allowBootloaderUnlock shouldBe false
+
+        // ML-DSA twins share the EC policy, except that GrapheneOS ML-DSA does not require StrongBox
+        val ecTwins = mapOf(
+            CollectorProfile.DEFAULT_ML_DSA_87 to CollectorProfile.DEFAULT_EC,
+            CollectorProfile.OLD_FACTORY_CERTIFICATES_ML_DSA_87 to CollectorProfile.OLD_FACTORY_CERTIFICATES_EC,
+            CollectorProfile.UNLOCKED_BOOTLOADER_ML_DSA_87 to CollectorProfile.UNLOCKED_BOOTLOADER_EC,
+            CollectorProfile.GRAPHENE_OS_ML_DSA_87 to CollectorProfile.GRAPHENE_OS_EC,
+        )
+        ecTwins.keys shouldBe CollectorProfile.entries.filter { it.keyType == CollectorKeyType.ML_DSA_87 }.toSet()
+        ecTwins.forEach { (mlDsa, ec) ->
+            val expected = base.forCollectorProfile(ec).android!!.let {
+                if (mlDsa == CollectorProfile.GRAPHENE_OS_ML_DSA_87) it.copy(requireStrongBox = false) else it
+            }
+            withClue(mlDsa.name) { base.forCollectorProfile(mlDsa).android!! shouldBe expected }
+        }
+        base.forCollectorProfile(CollectorProfile.GRAPHENE_OS_ML_DSA_87).android!!.requireStrongBox shouldBe false
     }
 
     "replay failure keeps stored state" {
@@ -296,14 +310,15 @@ val ServerTest by matrixSuite {
                     outputDir.listFiles()!!.map { it.name }.toSet() shouldBe filesBeforeHealthCheck
                 }
                 client.get(CollectorPaths.STYLESHEET_PATH).status shouldBe HttpStatusCode.OK
-                CollectorPolicy.entries.forEach { policy ->
+                CollectorProfile.entries.forEach { profile ->
                     val challenge = Json.decodeFromString<AttestationChallenge>(
-                        client.get(policy.challengePath).bodyAsText()
+                        client.get(profile.challengePath).bodyAsText()
                     )
-                    challenge.attestationEndpoint.endsWith(policy.attestPath) shouldBe true
+                    challenge.attestationEndpoint.endsWith(profile.attestPath) shouldBe true
                 }
-                CollectorPolicy.DEFAULT.challengePath shouldBe CollectorPaths.CHALLENGE_PATH
-                CollectorPolicy.DEFAULT.attestPath shouldBe CollectorPaths.ATTEST_PATH
+                CollectorProfile.DEFAULT_EC.challengePath shouldBe CollectorPaths.CHALLENGE_PATH
+                CollectorProfile.DEFAULT_EC.attestPath shouldBe CollectorPaths.ATTEST_PATH
+                client.get(CollectorPaths.REPORT_SCRIPT_PATH).status shouldBe HttpStatusCode.OK
                 val version = client.get(CollectorPaths.VERSION_PATH).bodyAsText()
                 (version.toLong() > 0) shouldBe true
                 client.get(CollectorPaths.DOWNLOAD_PATH).status shouldBe HttpStatusCode.OK
