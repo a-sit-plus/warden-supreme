@@ -327,7 +327,8 @@
 /*
  * The moon, rising --ws-moonrise above the horizon, whatever its size. Its disc fills the square image from edge to edge. The mask is
  * twice as high as the moon, so that it does not cut off the glow. The image is grey, and the gradient tints it: bright and cool at
- * the top, sky-blue further down. It dissolves in the haze before it touches the horizon.
+ * the top, sky-blue further down. It dissolves in the haze before it touches the horizon. The "2.0" in 20.svg is cut into the
+ * photo, below the tint. It is sized in percent of the moon, so that it scales and moves with it.
  */
 .md-main::before,
 .ws-hero__content::before {
@@ -341,8 +342,9 @@
   );
   background:
     linear-gradient(#dcf2ff, #98cfee) center / cover no-repeat,
+    url("../assets/images/20.svg") 50% 43% / 68% auto no-repeat,
     url("../assets/images/moon.webp") center / cover no-repeat;
-  background-blend-mode: multiply;
+  background-blend-mode: multiply, overlay, normal;
   border-radius: 50%;
   box-shadow: 0 0 var(--ws-moonglow) rgba(120, 190, 235, 0.35);
   content: "";
