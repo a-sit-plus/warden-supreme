@@ -1,6 +1,9 @@
 # Changelog
 
-## NEXT
+## 2.0.0-beta
+
+## 2.0.0-alpha
+
 The [migration guide](https://a-sit-plus.github.io/warden-supreme/latest/migration/) explains the breaking changes, with
 old and new code side by side.
 
