@@ -1,5 +1,6 @@
 package at.asitplus.attestation
 
+import at.asitplus.signum.indispensable.asn1
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.GOOGLE_DEFAULT_HARDWARE_TRUST_ANCHORS
@@ -9,9 +10,8 @@ import at.asitplus.attestation.android.TrustedRoot
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.android.parseHex
 import at.asitplus.attestation.supreme.SupremeConfiguration
-import at.asitplus.signum.indispensable.asn1.encodeToPEM
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
-import at.asitplus.signum.indispensable.toCryptoPublicKey
+import at.asitplus.signum.indispensable.toPublicKey
 import at.asitplus.signum.indispensable.toKmpCertificate
 import com.sksamuel.hoplite.ConfigException
 import com.sksamuel.hoplite.ConfigLoaderBuilder
@@ -22,7 +22,6 @@ import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.nulls.shouldBeNull
-import io.matthewnelson.encoding.base64.Base64
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -396,8 +395,8 @@ private object HopliteFixtures {
         defaultKeyConstraints = at.asitplus.attestation.supreme.KeyConstraints(
             at.asitplus.attestation.supreme.KeyConstraints.AlgorithmParameters.RSA(
                 keySize = at.asitplus.signum.indispensable.misc.BitLength(4096u),
-                paddings = setOf(at.asitplus.signum.indispensable.RSAPadding.PKCS1),
-                digests = setOf(at.asitplus.signum.indispensable.Digest.SHA512),
+                paddings = setOf(at.asitplus.signum.indispensable.sign.RsaAlgorithm.Padding.PKCS1),
+                digests = setOf(at.asitplus.signum.indispensable.digest.Digest.SHA512),
                 allowDecrypting = true,
             )
         ),
@@ -405,8 +404,8 @@ private object HopliteFixtures {
 }
 
 private fun trustedRootPem(root: TrustedRoot): String = when (root) {
-    is TrustedRoot.Certificate -> root.certificate.toKmpCertificate().getOrThrow().encodeToPEM().getOrThrow()
-    is TrustedRoot.PublicKey -> root.publicKey.toCryptoPublicKey().getOrThrow().encodeToPEM().getOrThrow()
+    is TrustedRoot.Certificate -> root.certificate.asn1.toPem()
+    is TrustedRoot.PublicKey -> root.publicKey.asn1.toPem()
 }
 
 private fun JsonElement.recaseKeys(style: PropertyCaseStyle): JsonElement = when (this) {

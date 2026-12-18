@@ -1,10 +1,12 @@
 package at.asitplus.attestation.android
 
+import at.asitplus.signum.indispensable.fromAsn1
+
 import at.asitplus.attestation.wardenVersion
-import at.asitplus.signum.indispensable.CryptoPublicKey
-import at.asitplus.signum.indispensable.pki.X509Certificate
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.toJcaCertificateBlocking
 import at.asitplus.signum.indispensable.toJcaPublicKey
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.decodeFromString
@@ -86,6 +88,14 @@ val SerializationRegressionTests by matrixSuite {
                 caName = "CN=Test Root",
             ),
             TrustedRootFixture(
+                "public key with RFC 1779 CA name",
+                yamlList(PUBLIC_KEY_PEM, "OID.2.5.4.5=1234, CN=Test Root"),
+                "[\"OID.2.5.4.5=1234, CN=Test Root\", $PUBLIC_KEY_JSON]",
+                TrustedRoot.PublicKey::class,
+                PUBLIC_KEY_PEM,
+                caName = "2.5.4.5=#130431323334,CN=Test Root",
+            ),
+            TrustedRootFixture(
                 "Android-specific public key",
                 yamlList(PUBLIC_KEY_PEM, "true"),
                 "[true, $PUBLIC_KEY_JSON]",
@@ -117,18 +127,16 @@ val SerializationRegressionTests by matrixSuite {
             }
 
             root::class shouldBe fixture.expectedClass
-            (root as? TrustedRoot.PublicKey)?.caName?.name shouldBe fixture.caName
+            (root as? TrustedRoot.PublicKey)?.jcaCaName?.name shouldBe fixture.caName
             (root as? TrustedRoot.AndroidSpecific)?.enforceFactoryProvisionedChainValidity shouldBe
                     fixture.enforceFactoryProvisionedChainValidity
             when (root) {
-                is TrustedRoot.PublicKey -> root.publicKey.encoded.contentEquals(
-                    CryptoPublicKey.decodeFromPem(fixture.expectedPem).getOrThrow().toJcaPublicKey()
-                        .getOrThrow().encoded
+                is TrustedRoot.PublicKey -> root.jcaPublicKey.encoded.contentEquals(
+                    PublicKey.fromAsn1(fixture.expectedPem).toJcaPublicKey().encoded
                 ) shouldBe true
 
-                is TrustedRoot.Certificate -> root.certificate.encoded.contentEquals(
-                    X509Certificate.decodeFromPem(fixture.expectedPem).getOrThrow().toJcaCertificateBlocking()
-                        .getOrThrow().encoded
+                is TrustedRoot.Certificate -> root.jcaCertificate.encoded.contentEquals(
+                    Certificate.fromAsn1(fixture.expectedPem).toJcaCertificateBlocking().encoded
                 ) shouldBe true
             }
         }

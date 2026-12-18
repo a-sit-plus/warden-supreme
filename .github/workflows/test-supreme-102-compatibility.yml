@@ -10,6 +10,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      - uses: ./.github/actions/checkout-signum
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -31,7 +32,8 @@ jobs:
 
       - name: Compile verifier and 1.0.2 client
         run: |
-          cp release-1.0.2/supreme/verifier/src/jvmTest/kotlin/main.kt supreme/verifier/src/jvmTest/kotlin/main.kt
+          # The current test server still serves the plain /api/v1/challenge and /api/v1/attest endpoints the 1.0.2
+          # client uses, with the same Android app data, so the 1.0.2 client runs against the current verifier as is.
           ./gradlew :supreme-verifier:jvmTestClasses
           ./release-1.0.2/gradlew -p release-1.0.2 :supreme-client:createAndroidDeviceTestApkListingFileRedirect
 

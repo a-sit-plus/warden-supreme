@@ -1,6 +1,6 @@
 package at.asitplus.attestation.android
 
-import at.asitplus.attestation.android.engine.JvmCertChainValidator
+import at.asitplus.attestation.android.engine.JcaCertChainValidator
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException
 import at.asitplus.testballoon.matrix.*
 import com.android.keyattestation.verifier.provider.KeyAttestationCertPath
@@ -86,7 +86,7 @@ val FactoryProvisionedValidityTests by matrixSuite {
             ) - { verificationTime ->
                 "resolves root policy before the global policy" {
                     val roots = policy.roots(expiredFactoryProvisionedChain.last())
-                    val validator = JvmCertChainValidator(
+                    val validator = JcaCertChainValidator(
                         AndroidAttestationConfiguration(
                             applications = listOf(
                                 AndroidAttestationConfiguration.AppData(

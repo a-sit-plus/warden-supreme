@@ -1,22 +1,23 @@
 package at.asitplus.attestation.android.engine
 
+import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.hasAndroidKeyAttestationExtensionOid
-import at.asitplus.signum.indispensable.asn1.Asn1Element
-import at.asitplus.signum.indispensable.asn1.Asn1ExplicitlyTagged
-import at.asitplus.signum.indispensable.asn1.encoding.Asn1
-import at.asitplus.signum.indispensable.asn1.encoding.parse
-import com.google.android.attestation.Constants.KEY_DESCRIPTION_OID
-import java.nio.charset.StandardCharsets.UTF_8
-import java.security.cert.X509Certificate
+import at.asitplus.awesn1.Asn1Element
+import at.asitplus.awesn1.Asn1ExplicitlyTagged
+import at.asitplus.awesn1.encoding.Asn1
+import at.asitplus.awesn1.encoding.parse
+import at.asitplus.attestation.android.AttestationKeyDescription
+import at.asitplus.signum.indispensable.asn1
 
 /** Reads only the bounded application identity needed to choose an app-specific trust policy. */
-internal fun List<X509Certificate>.selectAttestedApplication(
+internal fun CertificateChain.selectAttestedApplication(
     applications: List<AndroidAttestationConfiguration.AppData>,
 ): AndroidAttestationConfiguration.AppData? {
     val certificate = lastOrNull { it.hasAndroidKeyAttestationExtensionOid } ?: return null
-    val extension = certificate.getExtensionValue(KEY_DESCRIPTION_OID) ?: return null
+    val extension = certificate.tbsCertificate.extensions.firstOrNull { it.oid == AttestationKeyDescription.oid }
+        ?.asn1?.toRepresentation()?.let { Asn1.OctetString(it.value).derEncoded } ?: return null
     return selectAttestedApplication(extension, applications)
 }
 
@@ -52,7 +53,7 @@ internal fun selectAttestedApplication(
             if (values.size != PACKAGE_INFO_FIELD_COUNT) return@any false
             val name = values[0].asOctetString().content
             values[1].asPrimitive()
-            name.size <= MAX_PACKAGE_NAME_BYTES && String(name, UTF_8) == app.packageName
+            name.size <= MAX_PACKAGE_NAME_BYTES && name.decodeToString() == app.packageName
         }
     }
     if (packageMatches.isEmpty()) throw AttestationValueException(

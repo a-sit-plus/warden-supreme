@@ -9,6 +9,7 @@ import at.asitplus.attestation.android.isRemoteKeyProvisioned
 import at.asitplus.attestation.data.AttestationData
 import at.asitplus.attestation.data.attestationCertChain
 import at.asitplus.signum.indispensable.Attestation
+import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -1301,6 +1302,16 @@ val WardenTest by matrixSuite {
                     it.first,
                 ).serializeCompact()
                 withClue("$dbg should pass") {
+                    val proof = it.second
+                    if (proof is IosHomebrewAttestation) {
+                        verifyKeyAttestation(proof, it.first).apply {
+                            attestedPublicKey shouldBe proof.parsedClientData.publicKey
+                            details.shouldBeInstanceOf<AttestationResult.IOS.Verified>()
+                        }
+                        this.ios.verifyAppAttestation(proof.attestation, proof.clientDataJSON)
+                            .shouldBeInstanceOf<AttestationResult.IOS.Verified>()
+                    }
+
                     verifyKeyAttestation(it.second, it.first).apply {
                         isSuccess.shouldBeTrue()
                     }
