@@ -5,6 +5,7 @@ import at.asitplus.KmmResult
 import at.asitplus.attestation.android.engine.AndroidAttestationEngine
 import at.asitplus.attestation.android.engine.RtgAttestationEngine
 import at.asitplus.attestation.android.engine.SupremeAttestationEngine
+import at.asitplus.attestation.android.engine.closeLoaders
 import at.asitplus.attestation.android.engine.revocationCheckers
 import at.asitplus.attestation.android.exceptions.*
 import at.asitplus.attestation.android.exceptions.AttestationValueException
@@ -39,7 +40,7 @@ class Roboto
 constructor(
     val attestationConfiguration: AndroidAttestationConfiguration,
     private val verifyChallenge: (expected: ByteArray, actual: ByteArray) -> Boolean = { expected, actual -> expected contentEquals actual }
-) {
+) : AutoCloseable {
     companion object Companion {
 
         /**
@@ -72,7 +73,7 @@ constructor(
 
 
     // Shared by all engines, so that revocation list caches and HTTP clients exist only once.
-    private val revocationCheckers = attestationConfiguration.revocationCheckers()
+    internal val revocationCheckers = attestationConfiguration.revocationCheckers()
 
     private val engines =
         mutableListOf<AndroidAttestationEngine<*, *>>().apply {
@@ -87,6 +88,15 @@ constructor(
                 else RtgAttestationEngine.Software(attestationConfiguration, verifyChallenge, revocationCheckers)
             )
         }
+
+    /**
+     * Closes the revocation list loaders created from [attestationConfiguration] (see
+     * [AndroidRevocationList.Loader.close]), including their HTTP clients.
+     *
+     * A [Roboto] is meant to be created once and used for the lifetime of a service. Call this when the service stops.
+     * This instance must not be used for verification afterwards. It may be called more than once.
+     */
+    override fun close() = revocationCheckers.closeLoaders()
 
     init {
         if (engines.isEmpty()) throw ConfigurationException("Neither hardware nor software attestation enabled")

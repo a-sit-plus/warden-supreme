@@ -1,85 +1,103 @@
 package at.asitplus.warden
 
-import at.asitplus.attestation.supreme.wardenName
-import at.asitplus.signum.indispensable.pki.Name
-import at.asitplus.awesn1.Asn1Integer
-import at.asitplus.awesn1.toBigInteger
-import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
-import at.asitplus.signum.dsl.ec
-
 import at.asitplus.attestation.AttestationResult
 import at.asitplus.attestation.Makoto
 import at.asitplus.attestation.WardenDebugAttestationStatement
 import at.asitplus.attestation.android.VerifiedBootKey
 import at.asitplus.attestation.android.parseHex
 import at.asitplus.attestation.fromYamlFile
-import at.asitplus.attestation.supreme.AttestationResponse
-import at.asitplus.attestation.supreme.AttestationVerifier
-import at.asitplus.attestation.supreme.SupremeConfiguration
-import at.asitplus.attestation.supreme.WardenDefaults
-import at.asitplus.attestation.supreme.attestationStatementForOid
-import at.asitplus.attestation.supreme.decodeAttestationProof
-import at.asitplus.attestation.supreme.deviceNameForOid
-import at.asitplus.attestation.supreme.tbsCsr
-import at.asitplus.catchingUnwrapped
-import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
-import at.asitplus.signum.indispensable.Attestation
-import at.asitplus.signum.indispensable.IosHomebrewAttestation
+import at.asitplus.attestation.supreme.*
+import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.awesn1.Asn1String
-import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
+import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
+import at.asitplus.awesn1.toBigInteger
+import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.indispensable.*
+import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName
 import at.asitplus.signum.indispensable.pki.TbsCertificate
-import at.asitplus.signum.indispensable.sign.sign
+import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.Signer
-import at.asitplus.attestation.supreme.AttestationProof
-import at.asitplus.attestation.supreme.NonceGenerator
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKey
-import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.warden.collector.shared.CollectorKeyType
+import at.asitplus.warden.collector.shared.CollectorPaths
 import at.asitplus.warden.collector.shared.CollectorPlatform
 import at.asitplus.warden.collector.shared.CollectorProfile
-import at.asitplus.warden.collector.shared.CollectorPaths
-import io.ktor.server.application.*
-import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.http.content.staticFiles
+import io.ktor.server.application.*
+import io.ktor.server.http.content.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import io.ktor.utils.io.asSink
-import kotlinx.datetime.TimeZone
+import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import kotlinx.io.asSource
 import kotlinx.io.buffered
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.encoding.encodeStructure
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.*
 import kotlinx.serialization.json.io.decodeFromSource
 import kotlinx.serialization.json.io.encodeToSink
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.Semaphore
+import kotlin.ArithmeticException
+import kotlin.ByteArray
+import kotlin.IllegalArgumentException
+import kotlin.OptIn
+import kotlin.String
+import kotlin.also
+import kotlin.byteArrayOf
+import kotlin.collections.associateWith
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.copy
+import kotlin.collections.forEach
+import kotlin.collections.getValue
+import kotlin.collections.joinToString
+import kotlin.collections.linkedSetOf
+import kotlin.collections.listOf
+import kotlin.collections.map
+import kotlin.collections.mapTo
+import kotlin.collections.mapValues
+import kotlin.collections.plus
+import kotlin.collections.set
+import kotlin.collections.setOf
+import kotlin.collections.single
+import kotlin.error
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
+import kotlin.let
+import kotlin.plus
 import kotlin.random.Random
+import kotlin.require
+import kotlin.requireNotNull
+import kotlin.sequences.Sequence
+import kotlin.sequences.forEachIndexed
+import kotlin.sequences.onEach
+import kotlin.sequences.plus
+import kotlin.text.decodeToString
+import kotlin.text.ifBlank
+import kotlin.text.plus
+import kotlin.text.toLong
+import kotlin.text.toString
+import kotlin.text.trim
+import kotlin.text.trimEnd
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.use
 
 // JsonElement serialization otherwise converts numeric literals to Long/Double and can lose precision.
 private fun JsonElement.preserveLiterals(): JsonElement = when (this) {
@@ -153,21 +171,25 @@ internal fun SupremeConfiguration.forCollectorProfile(profile: CollectorProfile)
         CollectorProfile.DEFAULT_EC, CollectorProfile.DEFAULT_ML_DSA_87 -> base
         CollectorProfile.OLD_FACTORY_CERTIFICATES_EC, CollectorProfile.OLD_FACTORY_CERTIFICATES_ML_DSA_87 ->
             base.copy(enforceFactoryProvisionedChainValidity = false)
+
         CollectorProfile.UNLOCKED_BOOTLOADER_EC, CollectorProfile.UNLOCKED_BOOTLOADER_ML_DSA_87 -> base.copy(
             enforceFactoryProvisionedChainValidity = false,
             allowBootloaderUnlock = true,
         )
+
         CollectorProfile.GRAPHENE_OS_EC -> base.copy(
             enforceFactoryProvisionedChainValidity = false,
             allowBootloaderUnlock = false,
             requireStrongBox = true,
             verifiedBootKeys = base.verifiedBootKeys + grapheneOsVerifiedBootKeys,
         )
+
         CollectorProfile.GRAPHENE_OS_ML_DSA_87 -> base.copy(
             enforceFactoryProvisionedChainValidity = false,
             allowBootloaderUnlock = false,
             verifiedBootKeys = base.verifiedBootKeys + grapheneOsVerifiedBootKeys,
         )
+
         CollectorProfile.STRONGBOX_ONLY_EC -> base.copy(requireStrongBox = true)
     }
     return ios?.let {
@@ -244,7 +266,10 @@ internal val AttestationResult.collectorPlatform: CollectorPlatform?
  * [AttestationResponse.Failure.Type.CONTENT] failure if [verified] comes from a platform [profile] does not apply to,
  * so not even a tampered client can record iOS attestations under Android policies.
  */
-internal fun checkCollectorPlatform(profile: CollectorProfile, verified: AttestationResult.Verified): AttestationResponse.Failure? {
+internal fun checkCollectorPlatform(
+    profile: CollectorProfile,
+    verified: AttestationResult.Verified
+): AttestationResponse.Failure? {
     val platform = (verified as AttestationResult).collectorPlatform
     return if (platform == null || platform in profile.platforms) null
     else AttestationResponse.Failure(
@@ -298,7 +323,10 @@ internal fun Application.configureCollectorRouting(
     val store = CollectorStore(outputDir)
     // ponytail: two simultaneous exports; rate limiting belongs at the reverse proxy.
     val debugStatementExports = Semaphore(2)
-    monitor.subscribe(ApplicationStopped) { store.close() }
+    monitor.subscribe(ApplicationStopped) {
+        store.close()
+        verifiers.values.forEach { catchingUnwrapped { it.close() } }
+    }
     val collectorVersionCode = this::class.java.classLoader.getResource("collector-version.txt")
         ?.readText()?.trim() ?: error("collector-version.txt not found on the classpath")
 
@@ -307,7 +335,8 @@ internal fun Application.configureCollectorRouting(
         get(CollectorPaths.HEALTH_PATH) {
             try {
                 withContext(Dispatchers.IO) {
-                    val id = "${Clock.System.now().toEpochMilliseconds()}-${Random.nextInt(0x10000, 0x100000).toString(16)}"
+                    val id =
+                        "${Clock.System.now().toEpochMilliseconds()}-${Random.nextInt(0x10000, 0x100000).toString(16)}"
                     val probeDir = Files.createDirectory(File(outputDir, id).toPath())
                     try {
                         val proof = probeDir.resolve("proof.der")
@@ -385,7 +414,8 @@ internal fun Application.configureCollectorRouting(
                         verification = this as AttestationResult
                         // No debug statement is auto-built on success — build one from the verified attestation.
                         catchingUnwrapped {
-                            val attestation = proof.tbsCsr.attestationStatementForOid(verifier.attestationProofOID).getOrNull()
+                            val attestation =
+                                proof.tbsCsr.attestationStatementForOid(verifier.attestationProofOID).getOrNull()
                             statement = verifier.makoto.successStatement(this, attestation)?.serializeCompact()
                         }
                     },
@@ -394,16 +424,22 @@ internal fun Application.configureCollectorRouting(
                         Signer.Ephemeral { ec { } }.let { signer ->
                             signer.sign(
                                 TbsCertificate(
-                                    serialNumber = Asn1Integer.fromUnsignedByteArray(byteArrayOf(1) + Random.nextBytes(19)).toBigInteger(),
+                                    serialNumber = Asn1Integer.fromUnsignedByteArray(
+                                        byteArrayOf(1) + Random.nextBytes(
+                                            19
+                                        )
+                                    ).toBigInteger(),
                                     publicKey = tbsCsr.publicKey,
                                     signatureAlgorithm = signer.signatureAlgorithm,
                                     validFrom = Clock.System.now(),
                                     validUntil = Clock.System.now() + 10.days,
-                                    issuerName = Name(listOf(
-                                        RelativeDistinguishedName(
-                                            X500AttributeTypeAndValue.CommonName(Asn1String.UTF8("WARDEN Supreme Collector"))
+                                    issuerName = Name(
+                                        listOf(
+                                            RelativeDistinguishedName(
+                                                X500AttributeTypeAndValue.CommonName(Asn1String.UTF8("WARDEN Supreme Collector"))
+                                            )
                                         )
-                                    )),
+                                    ),
                                     subjectName = tbsCsr.subjectName,
                                 )
                             ).let { listOf(it) }
@@ -469,7 +505,10 @@ internal fun Application.configureCollectorRouting(
                     }
                 }.also { (from, to) -> require(from == null || to == null || from <= to) }
             } catch (_: IllegalArgumentException) {
-                call.respondText("Expected optional integer epoch seconds with from <= to", status = HttpStatusCode.BadRequest)
+                call.respondText(
+                    "Expected optional integer epoch seconds with from <= to",
+                    status = HttpStatusCode.BadRequest
+                )
                 return@get
             } catch (_: ArithmeticException) {
                 call.respondText("Timestamp is out of range", status = HttpStatusCode.BadRequest)
