@@ -84,7 +84,7 @@ This glossary defines the terminology used throughout the documentation and link
 - **Replay Protection** — Enforced by challenge/nonce binding and (on iOS) increasing counters.
 - **Freshness Window** — Time window during which an attestation/statement is considered valid (e.g., 300 seconds).
 - **Time Drift** — Difference between client and server clocks. Can cause time‑based verification failures and needs to be compensated for.
-- **Rate Limiting (iOS)** — Apple may throttle excessive attestation/assertion use; cache receipts and avoid per‑launch attestation (see [Preparing to Use App Attest]({{ links.ios_preparing_app_attest }})).
+- **Rate Limiting (iOS)** — Apple may throttle `attestKey()` (recommended: fewer than 100 requests/s across installations of your apps); `generateKey()` and `generateAssertion()` are local and not rate-limited by Apple (see [Rate Limiting and Quotas](technical/ios.md#rate-limiting-and-quotas)).
 
 ## Warden and Ecosystem
 - **Warden Supreme** — Unified server‑side verifier for Android and iOS attestations, with unified format support for iOS key binding (this project).

@@ -1,0 +1,20 @@
+{#- Like the theme's own partial, plus the credit for the moon on the landing page -#}
+<div class="md-copyright">
+  {% if config.copyright %}
+    <div class="md-copyright__highlight">
+      {{ config.copyright }}
+    </div>
+  {% endif %}
+  {% if not config.extra.generator == false %}
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  {% endif %}
+  {% if page and page.is_homepage %}
+    &bull; Moon photo:
+    <a href="https://www.publicdomainpictures.net/en/view-image.php?image=438947&amp;picture=full-moon-clipart-photo" target="_blank" rel="noopener">
+      Andrea Stöckel @ PublicDomainPictures.net</a>,
+    <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>
+  {% endif %}
+</div>
