@@ -77,7 +77,8 @@ wire format and calls [_Warden makoto_ or _Warden roboto_ directly](raw.md).
 
 ### _Warden makoto_
 
-`Makoto` provides Java constructors for combined, Android-only, and iOS-only policies:
+Makoto is a Kotlin Multiplatform module that targets the JVM; its JVM artifact is `makoto-jvm`. `Makoto` provides Java
+constructors for combined, Android-only, and iOS-only policies:
 
 * `Makoto(IosAttestationConfiguration, AndroidAttestationConfiguration, java.time.Duration, java.time.Clock)`
 * `Makoto(AndroidAttestationConfiguration, java.time.Duration, java.time.Clock)`
@@ -88,7 +89,8 @@ requires both policies, while the platform-specific constructors configure only 
 
 The most useful synchronous Java methods are:
 
-* `verifyKeyAttestation(Attestation, byte[])` for the unified key-attestation representation
+* `verifyKeyAttestationBlocking(Attestation, byte[])` for the unified key-attestation representation. `verifyKeyAttestation` without the
+  suffix is deprecated
 * `getAndroid().verifyKeyAttestationBlocking(List<Certificate>, byte[])` for a raw Android certificate chain of Signum certificates
 * `getIos().verifyAppAttestation(byte[], byte[])` for an App Attest object and challenge
 * `getIos().verifyCombined(byte[], byte[], byte[], byte[])` for App Attest plus assertion verification
@@ -97,15 +99,15 @@ The most useful synchronous Java methods are:
 The two key-attestation methods return a `KeyAttestation<at.asitplus.signum.indispensable.PublicKey>`:
 on success, `getAttestedPublicKey()` holds the attested Signum public key, and `getDetails()` holds the `AttestationResult`.
 On failure, the key is `null` and `getDetails()` is an `AttestationResult.Error`. The iOS methods return an `AttestationResult`.
-`AttestationResultKt.toJcaKeyAttestation(keyAttestation)` converts a Signum key attestation into the legacy
+`keyAttestation.toJcaKeyAttestation()` converts a Signum key attestation into the legacy
 `KeyAttestation<java.security.PublicKey>`.
 
 Signum types are first-class, JCA types are second-class. The deprecated JCA variants therefore take the challenge
-**first**: `verifyKeyAttestation(byte[], Attestation)` and
-`getAndroid().verifyKeyAttestationBlocking(byte[], List<X509Certificate>)` return a JCA public key.
+**first**: `verifyKeyAttestationBlocking(byte[], Attestation)` and
+`getAndroid().verifyKeyAttestationBlocking(byte[], List<X509Certificate>)` return a JCA public key. On `getAndroid()`, the parameter
+order of 1.2 works as well: `verifyKeyAttestationBlocking(List<X509Certificate>, byte[])`.
 Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
 `AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
-`AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
 `TrustedRoot#getJcaPublicKey()`, `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
 Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.

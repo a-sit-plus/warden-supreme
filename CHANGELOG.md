@@ -19,9 +19,9 @@
       `CertificateInvalidException.jcaCertificateChain`, `jcaInvalidCertificate`,
       `RevocationException.Revoked.jcaCertificateChain`, `jcaRevokedCertificate`
     * `JvmCertChainValidator` is renamed to `JcaCertChainValidator`
-    * Deprecated forwards keeping existing Kotlin code compiling: the `JvmCertChainValidator` typealias,
+    * Deprecated forwards keeping existing Kotlin and Java code compiling: the `JvmCertChainValidator` typealias,
       `AttestationResult.Android.Verified(List<X509Certificate>)`, `android.verifyKeyAttestation(attestationCerts, expectedChallenge)`
-      and `android.verifyKeyAttestationBlocking(attestationCerts, expectedChallenge)` (the latter three in Kotlin only)
+      and `android.verifyKeyAttestationBlocking(attestationCerts, expectedChallenge)`
     * Breaking changes beyond those forwards:
         * `verifyKeyAttestation(Attestation, ByteArray)` and `verifyKeyAttestationBlocking(Attestation, ByteArray)` now return a
           Signum public key. Calls in the old argument order still compile, but use the Signum variant; call
@@ -36,8 +36,6 @@
         * `KeyAttestation`'s type parameter is no longer bound to `java.security.PublicKey` (binary-incompatible)
         * `AttestationResult.Android` can no longer be subclassed outside Warden
         *  `ByteArray.parseToPublicKey` is not part of the public API any more. It was cursed anyway, and is only relevant for legacy paths.
-        * Java: `new AttestationResult.Android.Verified(List<X509Certificate>)` becomes `Verified.fromJcaCertificateChain(...)`, and
-          `getAndroid().verifyKeyAttestation[Blocking](List<X509Certificate>, byte[])` becomes `(byte[], List<X509Certificate>)`
     * `CertChainValidator` is now an abstract class fixing the order of checks; `JcaCertChainValidator` (formerly `JvmCertChainValidator`) and the new
       `SupremeCertChainValidator` only provide signature, validity, path and security-level checks
     * Revocation lists are loaded once per chain validation and revocation loaders are shared by all engines of a `Roboto` instance
@@ -50,6 +48,19 @@
     * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
       `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
     * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
+* **Makoto is a Kotlin Multiplatform module**, for now targeting only the JVM **THIS IS A BREAKING CHANGE**
+    * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:makoto-jvm`
+    * Blocking functions and everything using JCA or `java.time` types exist on the JVM only. Kotlin and Java callers use them as before,
+      without additional imports
+    * `KeyAttestation.toJcaKeyAttestation()` is a member
+    * Java: deprecate `verifyKeyAttestation(…)`, which blocks, in favour of `verifyKeyAttestationBlocking(…)`. The old name will be hidden
+      in a future release
+    * `WardenDebugAttestationStatement.replayKeyAttestationLegacy()` returns a Signum public key
+    * iOS versions are `Version`s of the multiplatform `io.github.z4kn4fein:semver` instead of `net.swiftzer.semver`'s `SemVer`. Affected:
+      `ParsedVersions`, `OsVersions.semVerParsed`, and `BuildNumber.semVerRepresentation`. They may still omit trailing zeros, but an
+      empty version is rejected
+    * Fix: `verifyKeyAttestationBlocking` for the legacy proof format with an encoded public key was not blocking
+    * Add `X509Certificate.appAttestOsVersions()`, which reads the iOS version from an App Attest credential certificate
 * **Roboto is a Kotlin Multiplatform module** (JVM, Android, iOS) **THIS IS A BREAKING CHANGE**
     * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:roboto-jvm`
     * The Supreme parser and certificate-chain validator, the configuration model and revocation-list loading are multiplatform.

@@ -2,17 +2,17 @@ package at.asitplus.attestation
 
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.Signum
-import at.asitplus.signum.indispensable.toKmpCertificate
+import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.attestation.android.AndroidRevocationList
 import at.asitplus.attestation.android.TrustedRoot
 import kotlinx.serialization.modules.plus
-import ch.veehait.devicecheck.appattest.attestation.AttestationValidator
-import ch.veehait.devicecheck.appattest.receipt.ReceiptValidator
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.*
-import net.swiftzer.semver.SemVer
-import kotlin.time.toKotlinDuration
+import io.github.z4kn4fein.semver.Version
+import kotlin.jvm.JvmOverloads
+import kotlin.time.Duration.Companion.minutes
 
 
 /**
@@ -63,7 +63,7 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
     constructor(
         singleApp: AppData,
         iosVersion: OsVersions? = null,
-        attestationStatementValiditySeconds: Long = (ReceiptValidator.APPLE_RECOMMENDED_MAX_AGE.toKotlinDuration() + Makoto.DEFAULT_TIME_OFFSET).inWholeSeconds,
+        attestationStatementValiditySeconds: Long = (APPLE_RECOMMENDED_RECEIPT_MAX_AGE + Makoto.DEFAULT_TIME_OFFSET).inWholeSeconds,
         trustedRoots: Set<TrustedRootPair> = APPLE_DEFAULT_TRUSTED_ROOTS,
         customProperties: Map<String, String> = emptyMap()
     ) : this(
@@ -146,8 +146,8 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
          * [SemVer](https://semver.org/)-formatted iOS version number.
          */
         @Transient
-        val semVerParsed: SemVer =
-            runCatching { SemVer.parse(semVer) }.getOrElse { ex ->
+        val semVerParsed: Version =
+            runCatching { parseIosVersion(semVer) }.getOrElse { ex ->
                 throw AttestationException.Configuration(
                     Platform.IOS,
                     "Illegal iOS version number $semVer",
@@ -161,10 +161,10 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
         override fun compareTo(other: Any): Int {
             return when (other) {
                 is BuildNumber -> normalisedBuildNumber.compareTo(other)
-                is SemVer -> semVerParsed.compareTo(other)
+                is Version -> semVerParsed.compareTo(other)
                 is Pair<*, *> -> {
-                    if ((other.first is SemVer || other.first is SemVer?) && (other.second is BuildNumber || other.second is BuildNumber?)) {
-                        other.first?.let { return semVerParsed.compareTo(it as SemVer) }
+                    if ((other.first is Version || other.first is Version?) && (other.second is BuildNumber || other.second is BuildNumber?)) {
+                        other.first?.let { return semVerParsed.compareTo(it as Version) }
                             ?: other.second?.let { normalisedBuildNumber.compareTo(it as BuildNumber) }
                             ?: throw UnsupportedOperationException("No Parsed iOS Version present.")
                     } else throw UnsupportedOperationException("Cannot compare OsVersions to ${other::class.simpleName}")
@@ -336,13 +336,22 @@ data class IosAttestationConfiguration @JvmOverloads constructor(
         @ConfigurationSerializationApi
         override val serializersModule get() = AndroidRevocationList.loaderRegistry.modules.reduce { acc, e -> acc + e }
 
-        /**[ReceiptValidator.APPLE_RECOMMENDED_MAX_AGE] + [Makoto.DEFAULT_TIME_OFFSET]**/
+        /** The maximum age of a receipt recommended by Apple (five minutes) + [Makoto.DEFAULT_TIME_OFFSET] **/
         val DEFAULT_VALIDITY_SECONDS: Long =
-            (ReceiptValidator.APPLE_RECOMMENDED_MAX_AGE.toKotlinDuration() + Makoto.DEFAULT_TIME_OFFSET).inWholeSeconds
+            (APPLE_RECOMMENDED_RECEIPT_MAX_AGE + Makoto.DEFAULT_TIME_OFFSET).inWholeSeconds
     }
 }
 
-typealias ParsedVersions = Pair<SemVer?, BuildNumber?>
+typealias ParsedVersions = Pair<Version?, BuildNumber?>
+
+/**
+ * Parses an iOS version. Apple omits trailing zeros (`16`, `16.0`), and so do configurations. Missing numbers are zero.
+ * Non-strict parsing also allows a leading `v`, which is no iOS version.
+ */
+internal fun parseIosVersion(version: String): Version {
+    require(!version.startsWith('v')) { "Invalid version: $version" }
+    return Version.parse(version, strict = false)
+}
 
 /**
  * iOS build number. As per [TidBITS.com](https://tidbits.com/2020/07/08/how-to-decode-apple-version-and-build-numbers/):
@@ -380,7 +389,7 @@ class BuildNumber private constructor(
      * This results in a [UInt] whose MSBs are always set for correct and straight-forward comparison of build numbers.
      * The implementation is inefficient but comprehensible.
      */
-    val semVerRepresentation: SemVer = SemVer(
+    val semVerRepresentation: Version = Version(
         buildTrain.toInt(),
         minor = minorVersion.toInt(36),
         patch = buildVer.toInt(),
@@ -418,19 +427,57 @@ class BuildNumber private constructor(
 data class TrustedRootPair(val attestationRoot: TrustedRoot, val receiptRoot: TrustedRoot)
 
 
+/** Maximum age Apple recommends for receipts. Equals the App Attest library's `ReceiptValidator.APPLE_RECOMMENDED_MAX_AGE`. */
+private val APPLE_RECOMMENDED_RECEIPT_MAX_AGE = 5.minutes
+
 /**
  * Represents a default tuple of trusted root certificates specific to Apple's ecosystem.
  *
- * `APPLE_DEFAULT_TRUSTED_ROOTS` pairs two `TrustedRoot.Certificate` instances derived from
- * Apple's built-in trust anchors. These trust anchors correspond to:
+ * `APPLE_DEFAULT_TRUSTED_ROOTS` pairs two `TrustedRoot.Certificate` instances:
  *
- * - The root certificate used for Apple App Attest (`APPLE_APP_ATTEST_ROOT_CA_BUILTIN_TRUST_ANCHOR`).
- * - The root certificate used for Apple receipt validation (`APPLE_PUBLIC_ROOT_CA_G3_BUILTIN_TRUST_ANCHOR`).
+ * - The root certificate used for Apple App Attest (_Apple App Attestation Root CA_).
+ * - The root certificate used for Apple receipt validation (_Apple Root CA - G3_).
  *
+ * Both are available from [Apple PKI](https://www.apple.com/certificateauthority/).
  */
 val APPLE_DEFAULT_TRUSTED_ROOTS: Set<TrustedRootPair> = linkedSetOf(
     TrustedRootPair(
-        TrustedRoot.Certificate(AttestationValidator.APPLE_APP_ATTEST_ROOT_CA_BUILTIN_TRUST_ANCHOR.trustedCert.toKmpCertificate()),
-        TrustedRoot.Certificate(ReceiptValidator.APPLE_PUBLIC_ROOT_CA_G3_BUILTIN_TRUST_ANCHOR.trustedCert.toKmpCertificate())
+        attestationRoot = appleRoot(
+            """
+            -----BEGIN CERTIFICATE-----
+            MIICITCCAaegAwIBAgIQC/O+DvHN0uD7jG5yH2IXmDAKBggqhkjOPQQDAzBSMSYw
+            JAYDVQQDDB1BcHBsZSBBcHAgQXR0ZXN0YXRpb24gUm9vdCBDQTETMBEGA1UECgwK
+            QXBwbGUgSW5jLjETMBEGA1UECAwKQ2FsaWZvcm5pYTAeFw0yMDAzMTgxODMyNTNa
+            Fw00NTAzMTUwMDAwMDBaMFIxJjAkBgNVBAMMHUFwcGxlIEFwcCBBdHRlc3RhdGlv
+            biBSb290IENBMRMwEQYDVQQKDApBcHBsZSBJbmMuMRMwEQYDVQQIDApDYWxpZm9y
+            bmlhMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAERTHhmLW07ATaFQIEVwTtT4dyctdh
+            NbJhFs/Ii2FdCgAHGbpphY3+d8qjuDngIN3WVhQUBHAoMeQ/cLiP1sOUtgjqK9au
+            Yen1mMEvRq9Sk3Jm5X8U62H+xTD3FE9TgS41o0IwQDAPBgNVHRMBAf8EBTADAQH/
+            MB0GA1UdDgQWBBSskRBTM72+aEH/pwyp5frq5eWKoTAOBgNVHQ8BAf8EBAMCAQYw
+            CgYIKoZIzj0EAwMDaAAwZQIwQgFGnByvsiVbpTKwSga0kP0e8EeDS4+sQmTvb7vn
+            53O5+FRXgeLhpJ06ysC5PrOyAjEAp5U4xDgEgllF7En3VcE3iexZZtKeYnpqtijV
+            oyFraWVIyd/dganmrduC1bmTBGwD
+            -----END CERTIFICATE-----
+            """
+        ),
+        receiptRoot = appleRoot(
+            """
+            -----BEGIN CERTIFICATE-----
+            MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkGA1UEAwwSQXBwbGUgUm9v
+            dCBDQSAtIEczMSYwJAYDVQQLDB1BcHBsZSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTETMBEGA1UE
+            CgwKQXBwbGUgSW5jLjELMAkGA1UEBhMCVVMwHhcNMTQwNDMwMTgxOTA2WhcNMzkwNDMwMTgxOTA2
+            WjBnMRswGQYDVQQDDBJBcHBsZSBSb290IENBIC0gRzMxJjAkBgNVBAsMHUFwcGxlIENlcnRpZmlj
+            YXRpb24gQXV0aG9yaXR5MRMwEQYDVQQKDApBcHBsZSBJbmMuMQswCQYDVQQGEwJVUzB2MBAGByqG
+            SM49AgEGBSuBBAAiA2IABJjpLz1AcqTtkyJygRMc3RCV8cWjTnHcFBbZDuWmBSp3ZHtfTjjTuxxE
+            tX/1H7YyYl3J6YRbTzBPEVoA/VhYDKX1DyxNB0cTddqXl5dvMVztK517IDvYuVTZXpmkOlEKMaNC
+            MEAwHQYDVR0OBBYEFLuw3qFYM4iapIqZ3r6966/ayySrMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0P
+            AQH/BAQDAgEGMAoGCCqGSM49BAMDA2gAMGUCMQCD6cHEFl4aXTQY2e3v9GwOAEZLuN+yRhHFD/3m
+            eoyhpmvOwgPUnPWTxnS4at+qIxUCMG1mihDK1A3UT82NQz60imOlM27jbdoXt2QfyFMm+YhidDkL
+            F1vLUagM6BgD56KyKA==
+            -----END CERTIFICATE-----
+            """
+        ),
     )
 )
+
+private fun appleRoot(pem: String) = TrustedRoot.Certificate(Certificate.fromAsn1(pem.trimIndent()))

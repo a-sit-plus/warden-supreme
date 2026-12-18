@@ -26,7 +26,7 @@ hoplite = "2.9.0"
 spring-boot = "4.0.0"
 
 #keep it nice and lenient
-semver = "1.2.0"
+semver = "3.1.0"
 serialization ="1.11.0"
 
 slf4j = "1.7.36"
@@ -79,7 +79,7 @@ mldsa-operations = { group = "at.asitplus.signum", name = "supreme-mldsa", versi
 devicecheck = { group = "ch.veehait.devicecheck", name = "devicecheck-appattest", version.ref = "devicecheck" }
 jackson-cbor = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-cbor", version.ref = "jackson" }
 jackson-kotlin = { group = "com.fasterxml.jackson.module", name = "jackson-module-kotlin", version.ref = "jackson" }
-semver = { group = "net.swiftzer.semver", name = "semver", version.ref = "semver" }
+semver = { group = "io.github.z4kn4fein", name = "semver", version.ref = "semver" }
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
 slf4j-reload4j = { group = "org.slf4j", name = "slf4j-reload4j", version.ref = "slf4j" }
 schemakenerator-core = { group = "io.github.smiley4", name = "schema-kenerator-core", version.ref = "schemakenerator" }

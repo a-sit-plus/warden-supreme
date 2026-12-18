@@ -2,21 +2,12 @@ package at.asitplus.attestation
 
 
 import at.asitplus.attestation.android.*
-import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
-import at.asitplus.signum.indispensable.toJcaCertificateBlocking
-import at.asitplus.signum.indispensable.toJcaPublicKey
-import at.asitplus.signum.indispensable.toKmpCertificate
-import ch.veehait.devicecheck.appattest.assertion.Assertion
-import ch.veehait.devicecheck.appattest.attestation.ValidatedAttestation
-import com.google.android.attestation.ParsedAttestationRecord
-import java.security.PublicKey
-import java.security.cert.X509Certificate
 import at.asitplus.attestation.AttestationException as AttException
 
 
@@ -58,28 +49,12 @@ sealed class AttestationResult {
     abstract class Android internal constructor(
         /** The attestation certificate chain, leaf first. */
         val attestationCertificateChain: CertificateChain,
-    ) : AttestationResult(), Kind {
-
-        /** [attestationCertificateChain] as JCA certificates. JCA types are second-class: prefer [attestationCertificateChain]. */
-        val jcaAttestationCertificateChain: List<X509Certificate> by lazy {
-            attestationCertificateChain.map { it.toJcaCertificateBlocking() }
-        }
+    ) : AttestationResult(), Kind, AndroidResultJavaApi {
 
         override val platform get() = Platform.ANDROID
 
         protected abstract val androidDetails: String
         override val details: String by lazy { "Android::$androidDetails" }
-
-        /** Note: this will fail when using the [NoopAttestationService] with an unparsable chain! */
-        @Deprecated(
-            "Uses legacy Google parser, will be removed at some point (no ETA yet)",
-            replaceWith = ReplaceWith("androidAttestationExtension")
-        )
-        @Suppress("DEPRECATION")
-        open val attestationRecord: ParsedAttestationRecord by lazy {
-            catchingUnwrapped { ParsedAttestationRecord.createParsedAttestationRecord(jcaAttestationCertificateChain) }
-                .getOrNull()!!
-        }
 
         private val attested by lazy {
             attestationCertificateChain.attestationClosestToRoot()
@@ -104,15 +79,6 @@ sealed class AttestationResult {
             get() = attestationCertificateChain.firstOrNull()
                 ?: throw IllegalStateException("Android attestation certificate chain is empty")
 
-        /** [attestationCertificateClosestToRoot] as JCA certificate. JCA types are second-class: prefer [attestationCertificateClosestToRoot]. */
-        val jcaAttestationCertificateClosestToRoot: X509Certificate
-            get() = jcaAttestationCertificateChain[attested.index]
-
-        /** [leafCertificate] as JCA certificate. JCA types are second-class: prefer [leafCertificate]. */
-        val jcaLeafCertificate: X509Certificate
-            get() = jcaAttestationCertificateChain.firstOrNull()
-                ?: throw IllegalStateException("Android attestation certificate chain is empty")
-
         val isLeafAttestationCertificate: Boolean get() = attested.index == 0
 
         @DisabledAttestation
@@ -125,21 +91,11 @@ sealed class AttestationResult {
         class Verified(attestationCertificateChain: CertificateChain) :
             Android(attestationCertificateChain), AttestationResult.Verified {
 
-            companion object {
-                /** Creates a result from JCA certificates. JCA types are second-class: prefer the constructor taking a Signum [CertificateChain]. */
-                @JvmStatic
-                fun fromJcaCertificateChain(attestationCertificateChain: List<X509Certificate>): Verified =
-                    Verified(attestationCertificateChain.map { it.toKmpCertificate() })
+            /** For Java callers. Takes a [Collection], because the JVM cannot tell lists of different certificates apart. */
+            internal constructor(attestationCertificateChain: Collection<JavaCertificate>) :
+                this(attestationCertificateChain.map { it.toSignum() })
 
-                /** Keeps `Verified(List<X509Certificate>)` compiling in Kotlin; the constructor now takes a Signum chain. */
-                @Deprecated(
-                    "JCA types are second-class. Use the constructor taking Signum certificates or fromJcaCertificateChain.",
-                    ReplaceWith("AttestationResult.Android.Verified.fromJcaCertificateChain(attestationCertificateChain)"),
-                )
-                @JvmSynthetic
-                operator fun invoke(attestationCertificateChain: List<X509Certificate>): Verified =
-                    fromJcaCertificateChain(attestationCertificateChain)
-            }
+            companion object : VerifiedAndroidResultJavaFactories()
 
             override val androidDetails =
                 buildString {
@@ -213,9 +169,7 @@ sealed class AttestationResult {
             val assertedClientData: Pair<ByteArray, Assertion>?,
         ) : IOS(assertedClientData?.first), AttestationResult.Verified {
 
-            override val iosDetails =
-                "Verified(${attestation.certificate.publicKey.algorithm} public key: ${attestation.certificate.publicKey.encoded.encodeBase64()}, " +
-                        "iOS version: (semVer=${iosVersion.first}, buildNumber=[${iosVersion.second}]), app: ${attestation.receipt.payload.appId}"
+            override val iosDetails = attestation.describe(iosVersion)
         }
 
         @DisabledAttestation
@@ -274,7 +228,7 @@ sealed class AttestationResult {
 
 /**
  * Result type of [AttestationService.verifyKeyAttestation]: with a Signum public key for typed proofs, and with a JCA
- * [PublicKey] for the deprecated JCA variants (JCA types are second-class).
+ * public key for the deprecated JCA variants available on the JVM (JCA types are second-class).
  * [attestedPublicKey] contains an attested public key if attestation was successful (null otherwise)
  * [details] contains the detailed attestation result (see [AttestationResult] for more details)
  *
@@ -283,7 +237,7 @@ sealed class AttestationResult {
 data class KeyAttestation<T : Any> internal constructor(
     val attestedPublicKey: T?,
     val details: AttestationResult
-) {
+) : KeyAttestationJavaApi() {
     val isSuccess get() = attestedPublicKey != null
 
     val platform: Platform get() = details.platform
@@ -315,20 +269,10 @@ data class KeyAttestation<T : Any> internal constructor(
     }
 }
 
-/**
- * Converts a Signum key attestation to the legacy JCA representation.
- * For Android, the key is taken from the JCA leaf certificate, so it is the same JCA key type legacy integrations received.
- */
-fun KeyAttestation<SignumPublicKey>.toJcaKeyAttestation(): KeyAttestation<PublicKey> = KeyAttestation(
-    attestedPublicKey?.let { key -> (details as? AttestationResult.Android)?.jcaLeafCertificate?.publicKey ?: key.toJcaPublicKey() },
-    details,
-)
-
 /** Keys are only ever JCA or Signum keys, as [KeyAttestation] is constructed internally. */
 private fun Any.encodedKey(): ByteArray = when (this) {
-    is PublicKey -> encoded
     is SignumPublicKey -> asn1.toDer()
-    else -> throw IllegalStateException("Unsupported key type ${this::class.qualifiedName}")
+    else -> encodedPlatformKey(this) ?: throw IllegalStateException("Unsupported key type ${this::class.qualifiedName}")
 }
 
 /** The attestation extension closest to the root, together with the index of the certificate carrying it. */

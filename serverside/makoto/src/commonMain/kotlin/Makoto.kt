@@ -1,3 +1,6 @@
+@file:JvmMultifileClass
+@file:JvmName("MakotoKt")
+
 package at.asitplus.attestation
 
 
@@ -5,14 +8,12 @@ import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.Signum
 import at.asitplus.signum.supreme.installSupremeMlDsa
 
-import at.asitplus.signum.indispensable.sign.*
 
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.Roboto
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException
 import at.asitplus.attestation.android.exceptions.RevocationException
-import at.asitplus.attestation.android.toJcaTrustAnchor
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.Attestation
@@ -22,26 +23,9 @@ import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import at.asitplus.signum.indispensable.equalsCryptographically
-import ch.veehait.devicecheck.appattest.AppleAppAttest
-import ch.veehait.devicecheck.appattest.assertion.Assertion
-import ch.veehait.devicecheck.appattest.assertion.AssertionChallengeValidator
-import ch.veehait.devicecheck.appattest.assertion.AssertionException
-import ch.veehait.devicecheck.appattest.attestation.AttestationValidator
-import ch.veehait.devicecheck.appattest.attestation.ValidatedAttestation
-import ch.veehait.devicecheck.appattest.common.App
-import ch.veehait.devicecheck.appattest.common.AppleAppAttestEnvironment
-import ch.veehait.devicecheck.appattest.receipt.ReceiptException
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.dataformat.cbor.CBORFactory
-import com.fasterxml.jackson.module.kotlin.registerKotlinModule
-import org.bouncycastle.cert.X509CertificateHolder
-import org.slf4j.LoggerFactory
-import java.security.MessageDigest
-import java.security.PublicKey
-import java.security.cert.CertPathValidatorException
-import java.security.cert.CertificateException
-import java.security.cert.X509Certificate
-import java.security.interfaces.ECPublicKey
+import kotlin.jvm.JvmMultifileClass
+import kotlin.jvm.JvmName
+import kotlin.jvm.JvmOverloads
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.*
@@ -69,7 +53,7 @@ class Makoto
     val androidAttestationConfiguration: AndroidAttestationConfiguration?,
     val clock: Clock = Clock.System,
     val verificationTimeOffset: Duration = DEFAULT_TIME_OFFSET
-) : AttestationService() {
+) : AttestationService(), MakotoJavaApi {
 
     init {
         // ML-DSA keys (iOS ClientData v2, Android leaf keys) decode through Signum's providers
@@ -136,88 +120,71 @@ class Makoto
     ) : this(iosAttestationConfiguration, androidAttestationConfiguration = null, clock, verificationTimeOffset)
 
     /**
-     * Java-friendly constructor with `java.time` types
+     * Combined Android and iOS attestation with the system clock and [DEFAULT_TIME_OFFSET].
      *
-     * @param androidAttestationConfigurationJ Configuration for Android key attestation. See [AndroidAttestationConfiguration]
-     * @param iosAttestationConfigurationJ IOS AppAttest configuration.  See [IosAttestationConfiguration] for details.
-     * @param verificationTimeOffsetJ allows for fine-grained clock drift compensation (this duration is added to the certificate
-     * validity checks); can be negative. Note that [androidAttestationConfiguration] is the exact same [configuration format as used by
-     * Roboto](https://a-sit-plus.github.io/warden-supreme/dokka/roboto/at.asitplus.attestation.android/-android-attestation-configuration/index.html),
-     * which also supports setting a verification time offset.
-     * For the sake of consistency and intelligibility, **only** set this offset globally and not inside [androidAttestationConfigurationJ].
-     * @param javaClock a clock to set the time of verification (used for certificate validity checks)
+     * On the JVM, there are also variants that accept a `java.time` offset and clock.
      *
      * @throws IllegalArgumentException if neither Android nor iOS attestation configuration is provided
      */
     @Throws(IllegalArgumentException::class)
-    @JvmOverloads
     constructor(
-        iosAttestationConfigurationJ: IosAttestationConfiguration,
-        androidAttestationConfigurationJ: AndroidAttestationConfiguration,
-        verificationTimeOffsetJ: java.time.Duration = DEFAULT_TIME_OFFSET.toJavaDuration(),
-        javaClock: java.time.Clock = java.time.Clock.systemUTC()
-    ) : this(
-        iosAttestationConfigurationJ,
-        androidAttestationConfigurationJ,
-        javaClock.toKotlinClock(),
-        verificationTimeOffsetJ.toKotlinDuration()
-    )
+        iosAttestationConfiguration: IosAttestationConfiguration,
+        androidAttestationConfiguration: AndroidAttestationConfiguration,
+    ) : this(iosAttestationConfiguration, androidAttestationConfiguration, Clock.System, DEFAULT_TIME_OFFSET)
+
+    /** Android-only attestation with the system clock and [DEFAULT_TIME_OFFSET]. */
+    @Throws(IllegalArgumentException::class)
+    constructor(androidAttestationConfiguration: AndroidAttestationConfiguration) :
+            this(null, androidAttestationConfiguration, Clock.System, DEFAULT_TIME_OFFSET)
+
+    /** iOS-only attestation with the system clock and [DEFAULT_TIME_OFFSET]. */
+    @Throws(IllegalArgumentException::class)
+    constructor(iosAttestationConfiguration: IosAttestationConfiguration) :
+            this(iosAttestationConfiguration, null, Clock.System, DEFAULT_TIME_OFFSET)
 
     /**
-     * Android-only Java-friendly constructor with `java.time` types
+     * Combined Android and iOS attestation, for Java callers. Kotlin callers use the `Makoto` factory function of the JVM sources, which takes the same parameters.
      *
-     * @param androidAttestationConfigurationJ Configuration for Android key attestation. See [AndroidAttestationConfiguration]
-     * @param verificationTimeOffsetJ allows for fine-grained clock drift compensation (this duration is added to the certificate
-     * validity checks); can be negative. Note that [androidAttestationConfiguration] is the exact same [configuration format as used by
-     * Roboto](https://a-sit-plus.github.io/warden-supreme/dokka/roboto/at.asitplus.attestation.android/-android-attestation-configuration/index.html),
-     * which also supports setting a verification time offset.
-     * For the sake of consistency and intelligibility, **only** set this offset globally.
-     * @param javaClock a clock to set the time of verification (used for certificate validity checks)
-     *
-     * @throws IllegalArgumentException if neither Android nor iOS attestation configuration is provided
+     * @param verificationTimeOffset allows for fine-grained clock drift compensation (this duration is added to the certificate validity checks); can be negative.
+     * @param javaClock a clock to set the time of verification; the system clock if omitted
      */
-    @Throws(IllegalArgumentException::class)
     @JvmOverloads
-    constructor(
-        androidAttestationConfigurationJ: AndroidAttestationConfiguration,
-        verificationTimeOffsetJ: java.time.Duration = DEFAULT_TIME_OFFSET.toJavaDuration(),
-        javaClock: java.time.Clock = java.time.Clock.systemUTC()
-    ) : this(
-        iosAttestationConfiguration = null,
-        androidAttestationConfigurationJ,
-        javaClock.toKotlinClock(),
-        verificationTimeOffsetJ.toKotlinDuration()
-    )
+    internal constructor(
+        iosAttestationConfiguration: IosAttestationConfiguration,
+        androidAttestationConfiguration: AndroidAttestationConfiguration,
+        verificationTimeOffset: JavaDuration,
+        javaClock: JavaClock? = null,
+    ) : this(iosAttestationConfiguration, androidAttestationConfiguration, javaClock?.toKotlin() ?: Clock.System, verificationTimeOffset.toKotlin())
 
     /**
-     * iOS-only Java-friendly constructor with `java.time` types
+     * Android-only attestation, for Java callers. Kotlin callers use the `Makoto` factory function of the JVM sources, which takes the same parameters.
      *
-     * @param iosAttestationConfigurationJ IOS AppAttest configuration.  See [IosAttestationConfiguration] for details.
-     * @param verificationTimeOffsetJ allows for fine-grained clock drift compensation (this duration is added to the certificate
-     * validity checks); can be negative.
-     * @param javaClock a clock to set the time of verification (used for certificate validity checks)
-     *
-     * @throws IllegalArgumentException if neither Android nor iOS attestation configuration is provided
+     * @param verificationTimeOffset allows for fine-grained clock drift compensation (this duration is added to the certificate validity checks); can be negative.
+     * @param javaClock a clock to set the time of verification; the system clock if omitted
      */
-    @Throws(IllegalArgumentException::class)
     @JvmOverloads
-    constructor(
-        iosAttestationConfigurationJ: IosAttestationConfiguration,
-        verificationTimeOffsetJ: java.time.Duration = DEFAULT_TIME_OFFSET.toJavaDuration(),
-        javaClock: java.time.Clock = java.time.Clock.systemUTC()
-    ) : this(
-        iosAttestationConfigurationJ,
-        androidAttestationConfiguration = null,
-        javaClock.toKotlinClock(),
-        verificationTimeOffsetJ.toKotlinDuration()
-    )
+    internal constructor(
+        androidAttestationConfiguration: AndroidAttestationConfiguration,
+        verificationTimeOffset: JavaDuration,
+        javaClock: JavaClock? = null,
+    ) : this(null, androidAttestationConfiguration, javaClock?.toKotlin() ?: Clock.System, verificationTimeOffset.toKotlin())
 
-    private val log = LoggerFactory.getLogger(this.javaClass)
-
+    /**
+     * iOS-only attestation, for Java callers. Kotlin callers use the `Makoto` factory function of the JVM sources, which takes the same parameters.
+     *
+     * @param verificationTimeOffset allows for fine-grained clock drift compensation (this duration is added to the certificate validity checks); can be negative.
+     * @param javaClock a clock to set the time of verification; the system clock if omitted
+     */
+    @JvmOverloads
+    internal constructor(
+        iosAttestationConfiguration: IosAttestationConfiguration,
+        verificationTimeOffset: JavaDuration,
+        javaClock: JavaClock? = null,
+    ) : this(iosAttestationConfiguration, null, javaClock?.toKotlin() ?: Clock.System, verificationTimeOffset.toKotlin())
 
     private val androidAttestationVerifier: Roboto? = androidAttestationConfiguration?.let { cfg ->
         val androidOffset = catchingUnwrapped {
-            Math.addExact(verificationTimeOffset.inWholeSeconds, cfg.verificationSecondsOffset)
+            verificationTimeOffset.inWholeSeconds.plusExact(cfg.verificationSecondsOffset)
         }.getOrElse { throw AttestationException.Configuration(Platform.ANDROID, "Offset too large!", cause = it) }
 
         val correctlyOffsetAndroidConfig =
@@ -240,7 +207,7 @@ class Makoto
         androidAttestationVerifier?.close()
     }
 
-    private fun revocationListsFor(attestationProof: List<ByteArray>, challenge: ByteArray) =
+    internal fun revocationListsFor(attestationProof: List<ByteArray>, challenge: ByteArray) =
         if (attestationProof.size > 2) androidAttestationVerifier?.revocationListsForChallenge(challenge).orEmpty()
         else emptyList()
 
@@ -249,8 +216,8 @@ class Makoto
             androidAttestationVerifier?.revocationListsForChallenge(challenge).orEmpty()
         else emptyList()
 
-    private val iosSetup = catchingUnwrapped {
-        iosAttestationConfiguration?.let { IosSetup(it, clock, verificationTimeOffset) }
+    private val iosVerifier = catchingUnwrapped {
+        createIosAttestationVerifier(iosAttestationConfiguration, clock, verificationTimeOffset)
     }.getOrElse { throw AttestationException.Configuration(Platform.IOS, it.message, it) }
 
     /**
@@ -274,14 +241,14 @@ class Makoto
 
     override val ios = object : IOS {
         override fun verifyAppAttestation(attestationObject: ByteArray, challenge: ByteArray) =
-            verifyAttestationApple(attestationObject, challenge, assertionData = null, counter = 0L)
+            iosVerifier.verifyAttestation(attestationObject, challenge, assertionData = null, counter = 0L)
 
         override fun verifyCombined(
             attestationObject: ByteArray,
             assertionFromDevice: ByteArray,
             referenceClientData: ByteArray,
             challenge: ByteArray,
-        ) = verifyAttestationApple(
+        ) = iosVerifier.verifyAttestation(
             attestationObject,
             challenge,
             assertionData = AssertionData(assertionFromDevice, referenceClientData),
@@ -289,46 +256,15 @@ class Makoto
         )
 
 
-        private fun findMatchingConfiguration(validatedAttestation: ValidatedAttestation) =
-            iosSetup?.iosApps?.entries
-                ?.find { (_, attest) -> attest.app.appIdentifier == validatedAttestation.receipt.payload.appId.value }?.value
-                ?: throw AttestationException.Configuration(
-                    Platform.IOS, "No matching app for ${validatedAttestation.receipt.payload.appId.value} found",
-                    cause = NullPointerException()
-                )
-
-
-        // This function assumes expectedChallenge as the complete client data and passes the
-        // same bytes below as both referenceClientData and expectedChallenge, so the assertion validator callback has no
-        // challenge to extract or compare. Returning true skips only that redundant comparison:
-        // validateAssertion() still hashes expectedChallenge, reconstructs the signed assertion data,
-        // and verifies its signature with the attested public key. A different challenge therefore
-        // produces different signed data and fails signature verification.
-        private val noopAssertionChallengeValidator = object : AssertionChallengeValidator {
-            override fun validate(
-                assertionObj: Assertion,
-                clientData: ByteArray,
-                attestationPublicKey: ECPublicKey,
-                challenge: ByteArray,
-            ) = true
-        }
         override fun validateAssertionOverChallenge(
             validatedAttestation: ValidatedAttestation,
             assertion: ByteArray,
             expectedChallenge: ByteArray,
             lastSeenCounter: Long,
             maxCounterAdvance: Long
-        ): Result<Assertion> {
-            return with(noopAssertionChallengeValidator) {
-                validateAssertion(
-                    validatedAttestation,
-                    assertion,
-                    expectedChallenge,
-                    expectedChallenge,
-                    lastSeenCounter, maxCounterAdvance
-                )
-            }
-        }
+        ): Result<Assertion> = iosVerifier.validateAssertionOverChallenge(
+            validatedAttestation, assertion, expectedChallenge, lastSeenCounter, maxCounterAdvance
+        )
 
         context(validator: AssertionChallengeValidator)
         override fun validateAssertion(
@@ -338,38 +274,9 @@ class Makoto
             expectedChallenge: ByteArray,
             lastSeenCounter: Long,
             maxCounterAdvance: Long
-        ): Result<Assertion> = catchingUnwrapped {
-            findMatchingConfiguration(validatedAttestation).let { attest ->
-                catchingUnwrapped {
-                    attest.createAssertionValidator(validator).validate(
-                        assertion,
-                        referenceClientData,
-                        validatedAttestation.receipt.payload.attestationCertificate.value.publicKey as ECPublicKey,
-                        lastSeenCounter,
-                        expectedChallenge
-                    ).also { assertion ->
-                        if (assertion.authenticatorData.signCount -lastSeenCounter > maxCounterAdvance) {
-                            val msg =
-                                "iOS Assertion counter is ${assertion.authenticatorData.signCount}, but should be at most have advanced by $maxCounterAdvance since $lastSeenCounter"
-                            throw AttestationException.Content.iOS(
-                                msg,
-                                IosAttestationException(msg, reason = IosAttestationException.Reason.SIG_CTR)
-                            )
-                        }
-                    }
-                }.getOrElse {
-                    throw when (it) {
-                        is AssertionException -> AttestationException.Content.iOS(it)
-                        is AttestationException -> throw it
-                        else -> AttestationException.Content.iOS(
-                            it.message,
-                            IosAttestationException(reason = IosAttestationException.Reason.APP_UNEXPECTED)
-                        )
-                    }
-                }
-            }
-        }
-
+        ): Result<Assertion> = iosVerifier.validateAssertion(
+            validatedAttestation, assertion, referenceClientData, expectedChallenge, lastSeenCounter, maxCounterAdvance
+        )
     }
 
     override val android = object : Android {
@@ -406,33 +313,6 @@ class Makoto
         version = version
     )
 
-
-    /**
-     * Collects a debug dump of an attestation call.
-     * Use this if you called ``` <T : PublicKey> verifyKeyAttestation(
-     *         attestationProof: List<ByteArray>,
-     *         expectedChallenge: ByteArray,
-     *         keyToBeAttested: T
-     *     )```
-     *
-     *  The resulting [WardenDebugAttestationStatement] features JSON-based`.serialize()` and `deserialize()` methods
-     */
-    fun collectDebugInfo(
-        attestationProof: List<ByteArray>,
-        challenge: ByteArray,
-        publicKey: PublicKey
-    ) = WardenDebugAttestationStatement(
-        method = WardenDebugAttestationStatement.Method.KEY_ATTESTATION_LEGACY,
-        androidAttestationConfiguration = androidAttestationConfiguration,
-        iosAttestationConfiguration = iosAttestationConfiguration,
-        genericAttestationProof = attestationProof,
-        challenge = challenge,
-        clientData = publicKey.encoded,
-        verificationTime = clock.now(),
-        verificationTimeOffset = verificationTimeOffset,
-        revocationLists = revocationListsFor(attestationProof, challenge),
-        version = version
-    )
 
     /**
      * Collects a debug dump of an attestation call.
@@ -522,7 +402,7 @@ class Makoto
         }
         else {
             catchingUnwrapped {
-                verifyAttestationApple(
+                iosVerifier.verifyAttestation(
                     attestationProof.first(),
                     challenge,
                     clientData?.let { AssertionData(attestationProof[1], it) },
@@ -531,7 +411,7 @@ class Makoto
 
             }.getOrElse {
                 //if attestationProof contains no assertion, but clientData is set, for example
-                log.warn("Could not verify attestation proof: {}", attestationProof.map { it.encodeBase64() })
+                log.warn("Could not verify attestation proof: ${attestationProof.map { it.encodeBase64() }}")
                 return if (it is IndexOutOfBoundsException)
                     it.encapsulateToUnknown("Invalid length of attestation proof: ${it.message}")
                 else it.encapsulateToUnknown(
@@ -558,7 +438,7 @@ class Makoto
                         AttestationException.Content.iOS(cause = IosAttestationException(reason = IosAttestationException.Reason.CHALLENGE))
                     )
                 )
-            else verifyAttestationApple(
+            else iosVerifier.verifyAttestation(
                 attestationProof.attestation,
                 attestationProof.clientDataJSON,
                 assertionData = null,
@@ -674,7 +554,7 @@ class Makoto
             else AttestationException.Certificate.Trust.Android(cause = this)
 
         is RevocationException -> AttestationException.Certificate.Trust.Android(message, this)
-        is CertificateException -> AttestationException.Certificate.Trust.Android(
+        else if isPlatformCertificateException() -> AttestationException.Certificate.Trust.Android(
             cause = CertificateInvalidException(
                 message = message ?: "",
                 cause = this,
@@ -695,250 +575,6 @@ class Makoto
             )
         )
     }
-
-    /**
-     * Verifies an Apple [AppAttest attestation statement](https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server#3576643)
-     * It is optionally possible to pass an [assertionData] pair, mapping an
-     * [assertion](https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server#3576644)
-     * to a `clientData` [ByteArray].
-     * The signature counter in the attestation must be `0` and the signature counter in the assertion must be `1`,
-     * meaning that a fresh attestation statement must have been created. If [assertionData] is present, this freshly
-     * attested key must have been used exactly once to sign the `clientData` object contained within [assertionData]
-     *
-     * Passing a public key created in the same app on the iDevice's secure hardware as `clientData` effectively
-     * emulates Android's key attestation: Attesting such a secondary key through an assertion, proves that
-     * it was also created within the same app, on the same device, resulting in an attested key, which can then be used
-     * for general-purpose crypto. **BEWARE if you pass the public key on iOS to be signed as is. iOS uses the ANSI X9.63
-     * format represent public keys, so conversion is needed**
-     *
-     * @param attestationObject the AppAttest Attestation object. Must be freshly created (i.e. signature counter must be zero)
-     * @param expectedChallenge the challenge to be verified against
-     * @param assertionData optional assertion data containing `clientData` and an [assertion](https://developer.apple.com/documentation/devicecheck/validating_apps_that_connect_to_your_server#3576644)
-     * @param counter highest expected value of the signature counter before the assertion was created (if present). Defaults to 0
-     *
-     * @return [AttestationResult.IOS.Verified] on success when using the [Makoto] ([AttestationResult.IOS]
-     * when using [NoopAttestationService]) and [AttestationResult.Error] when attestation fails.
-     *
-     */
-    private fun verifyAttestationApple(
-        attestationObject: ByteArray,
-        expectedChallenge: ByteArray,
-        assertionData: AssertionData?,
-        counter: Long,
-    ): AttestationResult = catchingUnwrapped {
-        if (iosSetup == null) throw AttestationException.Configuration(
-            Platform.IOS,
-            message = "iOS Attestation is not configured",
-            IllegalArgumentException()
-        )
-        log.debug("Verifying iOS attestation")
-
-        val parsedAttestationCert =
-            X509CertificateHolder(appAttestReader.readValue<AttestationObject>(attestationObject).attStmt.x5c.first())
-
-        val results = iosSetup.attestationValidators.map { (app, validators) ->
-
-            //this exception is a also encompasses trust anchor mismatches
-            var res: Result<ValidatedAttestation> = Result.failure(ReceiptException.InvalidCertificateChain(""))
-            validators.forEach { attestationValidator ->
-                //check for trust-anchor mismatch
-                if (res.isFailure && (res.exceptionOrNull() is ReceiptException.InvalidCertificateChain)) {
-                    res = catchingUnwrapped {
-                        attestationValidator.validate(
-                            attestationObject = attestationObject,
-                            keyIdBase64 = MessageDigest.getInstance("SHA-256")
-                                .digest(parsedAttestationCert.subjectPublicKeyInfo.publicKeyData.bytes)
-                                .encodeBase64(),
-                            serverChallenge = expectedChallenge,
-                        )
-                    }
-                }
-                //else we NOOP through the rest of the configured validators (and thus through configured trust anchors)
-                //if a trust anchor mismatched, the above if clause is tried with the next validator in line
-            }
-            //and app to result, so we get the one successful result (if any)
-            app to res
-        }
-
-        if (results.filter { (_, result) -> result.isFailure }.size == results.size)
-            throw results.first().second.exceptionOrNull()!!
-
-        val result: Pair<IosAttestationConfiguration.AppData, ValidatedAttestation> =
-            results.first { (_, result) -> result.isSuccess }.let { (app, res) -> app to res.getOrNull()!! }
-
-
-        val notBefore =
-            result.second.receipt.payload.notBefore?.value ?: result.second.receipt.payload.creationTime.value
-        if (notBefore > iosSetup.appAttestClock.instant())
-            throw AttestationException.Content.iOS(
-                message = "Attestation statement created after ${iosSetup.appAttestClock.instant()}: $notBefore",
-                cause = IosAttestationException(reason = IosAttestationException.Reason.STATEMENT_TIME)
-            )
-
-        val iosVersion = result.first.iosVersionOverride ?: iosSetup.iosVersion
-
-        var parsedVersion: ParsedVersions = null to null
-        iosVersion?.let { configuredVersion ->
-            parsedVersion = result.second.certificate.appAttestOsVersions()
-            catchingUnwrapped {
-                if (configuredVersion > parsedVersion) {
-                    val explanation =
-                        "Parsed iOS versions (${parsedVersion.first}, ${parsedVersion.second}) < $configuredVersion"
-
-                    return AttestationResult.Error(
-                        explanation,
-                        AttestationException.Content.iOS(
-                            explanation,
-                            cause = IosAttestationException(
-                                explanation,
-                                reason = IosAttestationException.Reason.OS_VERSION
-                            )
-                        )
-                    )
-                }
-            }.getOrElse {
-                (it.message ?: "Error comparing iOS Versions").let { msg ->
-                    return AttestationResult.Error(
-                        msg,
-                        AttestationException.Content.iOS(
-                            msg,
-                            cause = IosAttestationException(
-                                msg,
-                                cause = it,
-                                reason = IosAttestationException.Reason.OS_VERSION
-                            )
-                        )
-                    )
-                }
-            }
-        }
-
-        return assertionData?.let { assertionData ->
-            catchingUnwrapped {
-                val challengeWasValidatedByAttestation = object : AssertionChallengeValidator {
-                    override fun validate(
-                        assertionObj: Assertion,
-                        clientData: ByteArray,
-                        attestationPublicKey: ECPublicKey,
-                        challenge: ByteArray,
-                    ): Boolean = true // challenge is bound by the fresh attestation; assertion must have counter 1
-                }
-                val assertion = with(challengeWasValidatedByAttestation) {
-                    ios.validateAssertion(
-                        validatedAttestation = result.second,
-                        assertion = assertionData.assertion,
-                        referenceClientData = assertionData.clientData,
-                        expectedChallenge = expectedChallenge,
-                        lastSeenCounter = counter,
-                    )
-                }.getOrThrow()
-                return if (assertion.authenticatorData.signCount != 1L) "iOS Assertion counter is ${assertion.authenticatorData.signCount}, but should be 1".let { msg ->
-                    AttestationResult.Error(
-                        msg,
-                        AttestationException.Content.iOS(
-                            msg,
-                            cause = IosAttestationException(msg, reason = IosAttestationException.Reason.SIG_CTR)
-                        )
-                    )
-                }
-                else AttestationResult.IOS.Verified(
-                    result.second,
-                    parsedVersion,
-                    assertionData.clientData to assertion,
-                )
-            }.getOrElse {
-                AttestationResult.Error(
-                    it.message ?: "iOS Assertion validation error due to ${it::class.simpleName}",
-                    encapsulateIosAttestationException(it)
-
-                )
-            }
-        } ?: AttestationResult.IOS.Verified(result.second, parsedVersion, null)
-
-    }.getOrElse {
-        AttestationResult.Error(
-            it.message ?: "iOS Attestation failed due to ${it::class.simpleName}",
-            encapsulateIosAttestationException(it)
-        )
-    }
-
-    private fun encapsulateIosAttestationException(it: Throwable): AttestationException {
-        /*@formatter:off*/
-        return it as? AttestationException.Configuration ?: if (it is ch.veehait.devicecheck.appattest.attestation.AttestationException) {
-            /*@formatter:on*/
-            when (it) {
-                is ch.veehait.devicecheck.appattest.attestation.AttestationException.InvalidAuthenticatorData -> {
-                    AttestationException.Content.iOS(
-                        cause = IosAttestationException(
-                            cause = it,
-                            reason = if (it.message?.startsWith("App ID does not match RP ID hash") == true ||
-                                it.message?.startsWith("AAGUID does match neither") == true
-                            ) IosAttestationException.Reason.IDENTIFIER else IosAttestationException.Reason.APP_UNEXPECTED
-                        )
-                    )
-                }
-
-                is ch.veehait.devicecheck.appattest.attestation.AttestationException.InvalidCertificateChain -> {
-                    var ex = it.cause
-                    while (ex !is CertPathValidatorException) {
-                        if (ex == null) return AttestationException.Certificate.Trust.iOS(cause = it)
-                        ex = ex.cause
-                    }
-                    if ((ex.reason == CertPathValidatorException.BasicReason.NOT_YET_VALID) || (ex.reason == CertPathValidatorException.BasicReason.EXPIRED))
-                        AttestationException.Certificate.Time.iOS(cause = ex)
-                    else AttestationException.Certificate.Trust.iOS(cause = ex)
-                }
-
-                is ch.veehait.devicecheck.appattest.attestation.AttestationException.InvalidFormatException,
-                is ch.veehait.devicecheck.appattest.attestation.AttestationException.InvalidPublicKey ->
-                    AttestationException.Content.iOS(
-                        cause = IosAttestationException(
-                            cause = it,
-                            reason = IosAttestationException.Reason.APP_UNEXPECTED
-                        )
-                    )
-
-                is ch.veehait.devicecheck.appattest.attestation.AttestationException.InvalidNonce ->
-                    AttestationException.Content.iOS(
-                        it.message,
-                        IosAttestationException(it.message, it, IosAttestationException.Reason.CHALLENGE)
-                    )
-
-                is ch.veehait.devicecheck.appattest.attestation.AttestationException.InvalidReceipt -> {
-                    var ex = it.cause
-                    while (ex !is ReceiptException.InvalidPayload) {
-                        if (ex == null) return AttestationException.Content.iOS(
-                            cause = IosAttestationException(
-                                cause = it,
-                                reason = IosAttestationException.Reason.APP_UNEXPECTED
-                            )
-                        )
-                        ex = ex.cause
-                    }
-                    if (ex.message?.startsWith("Receipt's creation time is after") == true)
-                        AttestationException.Content.iOS(
-                            cause = IosAttestationException(
-                                cause = ex,
-                                reason = IosAttestationException.Reason.STATEMENT_TIME
-                            ),
-                        )
-                    else AttestationException.Content.iOS(
-                        cause = IosAttestationException(
-                            cause = it,
-                            reason = IosAttestationException.Reason.APP_UNEXPECTED
-                        )
-                    )
-                }
-            }
-        } else it as? AttestationException
-            ?: AttestationException.Content.iOS(
-                cause = IosAttestationException(
-                    cause = it,
-                    reason = IosAttestationException.Reason.APP_UNEXPECTED
-                )
-            )
-    }
-
 
     inline fun <T : Any, R> KeyAttestation<T>.foldTyped(
         onError: (AttestationResult.Error) -> R,
@@ -987,51 +623,6 @@ class Makoto
          */
         val version: String = wardenVersion
 
-
-        internal val appAttestReader = ObjectMapper(CBORFactory())
-            .registerKotlinModule()
-            .readerFor(AttestationObject::class.java)
-
-        internal val assertionReader = ObjectMapper(CBORFactory())
-            .registerKotlinModule()
-            .readerFor(AssertionEnvelope::class.java)
-    }
-
-    private class IosSetup(
-        iosAttestationConfiguration: IosAttestationConfiguration,
-        clock: Clock,
-        verificationTimeOffset: Duration
-    ) {
-        val appAttestClock: java.time.Clock = java.time.Clock.offset(
-            clock.toJavaClock(),
-            verificationTimeOffset.toJavaDuration()
-        )
-        val iosApps: Map<IosAttestationConfiguration.AppData, AppleAppAttest> =
-            iosAttestationConfiguration.applications.associateWith { appData ->
-                AppleAppAttest(
-                    app = App(appData.teamIdentifier, appData.bundleIdentifier),
-                    appleAppAttestEnvironment = if (appData.sandbox) AppleAppAttestEnvironment.DEVELOPMENT else AppleAppAttestEnvironment.PRODUCTION,
-                )
-            }
-
-
-        val attestationValidators: Map<IosAttestationConfiguration.AppData, List<AttestationValidator>> =
-            iosApps.map { (cfg, app) ->
-
-                val anchors = cfg.trustedRootOverrides ?: iosAttestationConfiguration.trustedRoots
-                cfg to anchors.map { trustAnchor ->
-                    app.createAttestationValidator(
-                        clock = appAttestClock,
-                        receiptValidator = app.createReceiptValidator(
-                            clock = appAttestClock,
-                            maxAge = iosAttestationConfiguration.attestationStatementValiditySeconds.seconds.toJavaDuration(),
-                            trustAnchor = trustAnchor.receiptRoot.jcaTrustAnchor
-                        ),
-                        trustAnchor = trustAnchor.attestationRoot.jcaTrustAnchor,
-                    )
-                }
-            }.toMap()
-        val iosVersion: IosAttestationConfiguration.OsVersions? = iosAttestationConfiguration.iosVersion
     }
 
 }
@@ -1057,10 +648,14 @@ internal fun CertificateChain.requireLeafAttestationCertificateForKeyBinding(): 
     }
 
 internal fun Throwable.toAttestationResultError(): AttestationResult.Error = when (this) {
-    is AttestationException -> AttestationResult.Error(message ?: javaClass.simpleName, this)
+    is AttestationException -> AttestationResult.Error(message ?: this::class.simpleName.toString(), this)
     else -> AttestationResult.Error(
-        message ?: javaClass.simpleName,
+        message ?: this::class.simpleName.toString(),
         AttestationException.Content.Unknown(message, this)
     )
 }
 
+/** Adds without silently wrapping around. */
+private fun Long.plusExact(other: Long): Long = (this + other).also {
+    if (((this xor it) and (other xor it)) < 0) throw ArithmeticException("long overflow")
+}
