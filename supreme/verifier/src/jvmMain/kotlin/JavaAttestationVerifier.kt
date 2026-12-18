@@ -2,10 +2,11 @@ package at.asitplus.attestation.supreme
 
 import at.asitplus.attestation.AttestationResult
 import at.asitplus.attestation.WardenDebugAttestationStatement
-import at.asitplus.catchingUnwrapped
+import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.PublicKey
 import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,13 +79,25 @@ internal class JavaAttestationVerifier internal constructor(configuration: Supre
 
     private fun <T> submit(block: suspend () -> T): CompletableFuture<T> = CompletableFuture<T>().also { future ->
         scope.launch {
-            catchingUnwrapped { block() }
-                .onSuccess(future::complete)
-                .onFailure(future::completeExceptionally)
+            try {
+                future.complete(block())
+            } catch (t: Throwable) {
+                // Complete the future for every throwable, so that callers blocked in join() or get() are released even
+                // for fatal errors, which we still rethrow, and for a CancellationException thrown by a callback, which
+                // would otherwise end the coroutine silently.
+                future.completeExceptionally(t)
+                t.nonFatalOrThrow()
+            }
         }
     }
 
     private companion object {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        // Hand fatal errors that submit rethrows straight to the thread's uncaught-exception handler, which is where
+        // they end up on the JVM anyway, without passing through handlers registered as services.
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, throwable ->
+                Thread.currentThread().let { it.uncaughtExceptionHandler.uncaughtException(it, throwable) }
+            }
+        )
     }
 }

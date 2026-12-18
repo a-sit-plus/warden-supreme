@@ -201,7 +201,9 @@ object NoopAttestationService : AttestationService() {
 
     private fun noop(attestationProof: List<ByteArray>, clientData: ByteArray?): AttestationResult =
         if (attestationProof.size > 2) AttestationResult.Android.NOOP(
-            attestationProof.mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }
+            attestationProof.mapNotNull {
+                catchingUnwrapped { Asn1InputLimits.requireWithinLimits(it); Certificate.fromAsn1(it) }.getOrNull()
+            }
         )
         else AttestationResult.IOS.NOOP(clientData)
 

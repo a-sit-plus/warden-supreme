@@ -491,11 +491,16 @@ class Makoto
         }
 
     /**
-     * Parses DER-encoded certificates, leaving out those that fail to parse.
+     * Parses DER-encoded certificates, leaving out those that fail to parse or exceed [Asn1InputLimits].
      * [verifyAttestationAndroid] reports a chain that lost certificates this way as unparsable.
      */
     private fun List<ByteArray>.parseCertificates(): CertificateChain =
-        mapNotNull { catchingUnwrapped { Certificate.fromAsn1(it) }.getOrNull() }
+        mapNotNull {
+            catchingUnwrapped {
+                Asn1InputLimits.requireWithinLimits(it)
+                Certificate.fromAsn1(it)
+            }.getOrNull()
+        }
 
     private suspend fun verifyAttestationAndroid(
         expectedChallenge: ByteArray,

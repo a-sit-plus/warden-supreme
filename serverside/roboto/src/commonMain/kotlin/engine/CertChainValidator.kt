@@ -38,6 +38,8 @@ data class CertificateChainValidation(
  * The order of checks and the resulting errors are fixed here; implementations only provide the
  * cryptographic primitives ([checkValidityAt], [checkSignedBy]), the whole-path check ([validatePath]) and the
  * [securityLevel] derivation:
+ * 0. reject chains of more than [MAX_CHAIN_LENGTH] certificates, with a certificate twice, or with a self-signed
+ *    certificate below the root, before any signature is verified
  * 1. resolve the root against the trust anchors and verify its signature
  * 2. resolve whether validity periods are enforced and check the root's validity
  * 3. from root to leaf: check validity and signature of each certificate, then its revocation status
@@ -63,6 +65,11 @@ abstract class CertChainValidator internal constructor(
      * all of them.
      */
     override fun close() = lazyRevocationCheckers.closeLoaders()
+
+    companion object {
+        /** The most certificates a chain may hold. Devices send up to five; the rest is headroom. */
+        const val MAX_CHAIN_LENGTH = 10
+    }
 
     /** Throws if this certificate is not valid at [date]. */
     @Throws(Throwable::class)
@@ -92,6 +99,7 @@ abstract class CertChainValidator internal constructor(
         var revocationLists = emptyList<ConfigWithList>()
         val verdict = catching {
             val date = Instant.fromEpochMilliseconds(verificationDate.toEpochMilliseconds())
+            checkShape()
             val root = last()
             val trustedRoot = catchingUnwrapped { resolveRoot(actualTrustAnchors) }.getOrElse {
                 throw it as? CertificateInvalidException ?: CertificateInvalidException.InvalidRoot(
@@ -145,6 +153,31 @@ abstract class CertChainValidator internal constructor(
             securityLevel()
         }
         return CertificateChainValidation(verdict, revocationLists)
+    }
+
+    /**
+     * Rejects chains that no device produces, before any signature is verified: each verified signature costs CPU, and
+     * the chain comes from the client. A device's chain holds up to five certificates, so [MAX_CHAIN_LENGTH] leaves
+     * headroom. Only the root may be signed by its own key. Without these checks, copies of a public root, which
+     * verify under one another, would each cost a signature check.
+     */
+    private fun CertificateChain.checkShape() {
+        if (size > MAX_CHAIN_LENGTH) throw CertificateInvalidException(
+            "Certificate chain holds $size certificates, more than $MAX_CHAIN_LENGTH",
+            certificateChain = this, invalidCertificate = null, reason = CertificateInvalidException.Reason.TRUST,
+        )
+        val encoded = map { it.asn1.toDer() }
+        encoded.forEachIndexed { index, certificate ->
+            if ((0 until index).any { encoded[it].contentEquals(certificate) }) throw CertificateInvalidException(
+                "Certificate ${get(index).tbsCertificate.serialNumber} appears more than once in the chain",
+                certificateChain = this, invalidCertificate = get(index), reason = CertificateInvalidException.Reason.TRUST,
+            )
+        }
+        val keys = map { it.publicKey.asn1.toDer() }
+        for (index in 0 until lastIndex) if (keys[index].contentEquals(keys[index + 1])) throw CertificateInvalidException(
+            "Certificate ${get(index).tbsCertificate.serialNumber} is signed by its own key, but only the root may be self-signed",
+            certificateChain = this, invalidCertificate = get(index), reason = CertificateInvalidException.Reason.TRUST,
+        )
     }
 
     private suspend fun CertificateChain.resolveRoot(roots: Collection<TrustedRoot>): TrustedRoot {

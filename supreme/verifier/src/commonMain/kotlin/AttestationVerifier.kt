@@ -636,11 +636,15 @@ private constructor(
     }
 }
 
-/** Decodes an HTTP attestation-proof payload after enforcing [AttestationVerifier.maxAttestationPayloadBytes]. */
+/**
+ * Decodes an HTTP attestation-proof payload after enforcing [AttestationVerifier.maxAttestationPayloadBytes] and
+ * [Asn1InputLimits].
+ */
 fun AttestationVerifier.decodeAttestationProof(payload: ByteArray): KmmResult<AttestationProof> = catching {
     require(payload.size <= maxAttestationPayloadBytes) {
         "Attestation payload exceeds $maxAttestationPayloadBytes bytes"
     }
+    Asn1InputLimits.requireWithinLimits(payload)
     catchingUnwrapped {
         Signed(CertificationRequest.fromAsn1(payload))
     }.getOrElse {

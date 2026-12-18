@@ -172,11 +172,13 @@ matched challenge—not the HTTP layer or client transport—selects the expecte
     `maxAttestationPayloadBytes` defaults to 1 MiB and limits raw attestation proofs when using
     `AttestationVerifier.decodeAttestationProof(…)`. Configure the same limit for the client and enforce it before an
      HTTP handler buffers or decodes a request body.  
-     **Never decode a request body as a CSR yourself!** Doing so bypasses the limit.
+     **Never decode a request body as a CSR yourself!** Doing so bypasses the limits.
 
     If you call Makoto or Roboto directly, enforce a byte limit on the entire incoming attestation at your
     application's input boundary. For Android, apply it to the whole certificate chain before decoding any of it.
-    For HTTP requests, cap the request body before buffering it.
+    For HTTP requests, cap the request body before buffering it. Makoto also checks each certificate of an Android
+    chain with `Asn1InputLimits` before decoding it. If you decode certificates yourself, for Roboto, call
+    `Asn1InputLimits.requireWithinLimits(…)` on each of them first.
 
 <div id="config-serialized"></div>
 

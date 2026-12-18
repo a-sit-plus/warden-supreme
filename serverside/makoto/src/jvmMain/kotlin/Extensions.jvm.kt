@@ -37,7 +37,6 @@ import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.util.encoders.Base64
 import java.security.PublicKey
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
-import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.time.Instant
 import java.time.ZoneId
@@ -50,12 +49,6 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 
-
-//copied from AppAttest Library
-private val certificateFactory = CertificateFactory.getInstance("X.509")
-fun ByteArray.parseToCertificate(): X509Certificate? = kotlin.runCatching {
-    certificateFactory.generateCertificate(this.inputStream()) as X509Certificate
-}.getOrNull()
 
 data class AttestationObject(
     val fmt: String,
