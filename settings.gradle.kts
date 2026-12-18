@@ -47,10 +47,11 @@ project(":collector-backend").projectDir = file("collector/backend")
 project(":collector-android").projectDir = file("collector/androidApp")
 project(":collector-report").projectDir = file("collector/report")
 
-
+/*
 val signumFile = file("../signum/build.gradle.kts")
 if (signumFile.exists()) {
     logger.warn("Detected signum in ${signumFile.absolutePath}.")
     logger.warn("Including signum as composite build.")
     includeBuild("../signum")
 }
+*/

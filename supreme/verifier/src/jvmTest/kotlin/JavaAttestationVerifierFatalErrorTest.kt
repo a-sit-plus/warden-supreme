@@ -10,6 +10,7 @@ import at.asitplus.signum.indispensable.toPublicKey
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
@@ -99,20 +100,30 @@ val JavaAttestationVerifierFatalErrorTest by matrixSuite {
     }
 
     "A fatal error thrown by a callback completes the future exceptionally, and is still rethrown" {
+        // The default handler is JVM-wide, and other threads (HTTP clients, the shared dispatcher) may hit it while it is
+        // replaced. So the handler only claims the instance thrown below, and passes everything else on unchanged.
+        val fatal = StackOverflowError("thrown by a callback")
         val rethrown = CompletableFuture<Throwable>()
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable -> rethrown.complete(throwable) }
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            when {
+                throwable === fatal -> rethrown.complete(throwable)
+                previousHandler != null -> previousHandler.uncaughtException(thread, throwable)
+                // what the JVM does without a default handler; the thread group would call this handler again
+                else -> System.err.print("Exception in thread \"${thread.name}\" ").also { throwable.printStackTrace() }
+            }
+        }
         try {
             JavaAttestationVerifier(verifierConfiguration).use { verifier ->
                 val callbacks = object : NoopCallbacks() {
                     override fun onChallengeValidated(challenge: AttestationChallenge, proof: AttestationProof) =
-                        throw StackOverflowError("thrown by a callback")
+                        throw fatal
                 }
                 shouldThrow<ExecutionException> {
                     verifier.verifyAttestation(craftedAppAttestProof(verifier), callbacks).get(10, TimeUnit.SECONDS)
-                }.cause.shouldBeInstanceOf<StackOverflowError>()
+                }.cause shouldBeSameInstanceAs fatal
             }
-            rethrown.get(10, TimeUnit.SECONDS).shouldBeInstanceOf<StackOverflowError>()
+            rethrown.get(10, TimeUnit.SECONDS) shouldBeSameInstanceAs fatal
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(previousHandler)
         }

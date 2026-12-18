@@ -1,12 +1,16 @@
+/*
+ * The logo is #01f9fe. Darkened or faded into the background, that hue looks green, so every darker shade leans
+ * towards blue, the darker the more. Never fade a single turquoise to transparent: shift it to blue on the way.
+ */
 [data-md-color-scheme="asp"] {
-    --md-primary-fg-color: #005b79;
+    --md-primary-fg-color: #005c75;
     --md-typeset-color: #1F2328;
-    --md-typeset-a-color: #009ed1;
-    --md-accent-fg-color: #005b79;
+    --md-typeset-a-color: #00a1b7;
+    --md-accent-fg-color: #005c75;
     --md-default-bg-color: #fff;
     --md-code-bg-color: #F6F8FA;
     --md-default-fg-color--light: #1F2328;
-    --md-primary-fg-color--dark: #002A38;
+    --md-primary-fg-color--dark: #002b32;
 }
 
 [data-md-color-scheme="asp"] img[src$="#only-dark"],
@@ -15,16 +19,16 @@
 }
 
 [data-md-color-scheme="asp-dark"] {
-    --md-primary-fg-color: #005b79;
+    --md-primary-fg-color: #005c75;
     --md-typeset-color: #f0f6fc;
-    --md-typeset-a-color: #009dcf;
-    --md-accent-fg-color: #00c1ff;
+    --md-typeset-a-color: #0ab4d5;
+    --md-accent-fg-color: #14dcf0;
     --md-default-bg-color: #0D1117;
     --md-default-fg-color: var(--md-typeset-color);
     --md-default-fg-color--light: white;
     --md-code-fg-color: #f0f6fc;
     --md-code-bg-color: #1E242A;
-    --md-primary-fg-color--dark: #002A38;
+    --md-primary-fg-color--dark: #0e2a3d;
     --md-code-hl-variable-color: #fff;
     --md-code-hl-operator-color: #f0f6fc;
     --md-code-hl-string-color: rgb(47, 177, 112);
@@ -39,22 +43,125 @@
 }
 
 /*
+ * The header is a dark ribbon on a turquoise line that glows upwards. The glow fades out below the tab labels,
+ * so that they stay legible. landing.css replaces both with a plain header.
+ */
+[data-md-color-scheme="asp-dark"] .md-header {
+    background:
+        linear-gradient(
+            to top,
+            rgba(0, 173, 223, 0.43) 0,
+            rgba(0, 152, 218, 0.19) 0.25rem,
+            rgba(0, 135, 213, 0.065) 0.55rem,
+            transparent 0.95rem
+        ),
+        var(--md-default-bg-color);
+    border-bottom: 1px solid #08bfda;
+}
+
+[data-md-color-scheme="asp-dark"] .md-tabs {
+    background: none;
+}
+
+/* Below the active tab, the glow rises up behind the label, and the line is brighter. */
+[data-md-color-scheme="asp-dark"] .md-tabs__item--active {
+    isolation: isolate;
+    position: relative;
+}
+
+[data-md-color-scheme="asp-dark"] .md-tabs__item--active::before {
+    background:
+        linear-gradient(to right, transparent, #14dcf0, transparent) bottom / 100% 1px no-repeat,
+        radial-gradient(
+            ellipse 50% 100% at 50% 100%,
+            rgba(0, 184, 226, 0.5) 0,
+            rgba(0, 165, 222, 0.26) 35%,
+            rgba(0, 145, 216, 0.09) 68%,
+            transparent 100%
+        );
+    bottom: 0;
+    content: "";
+    height: 2.1rem;
+    left: -0.8rem;
+    pointer-events: none;
+    position: absolute;
+    right: -0.8rem;
+    z-index: -1;
+}
+
+[data-md-color-scheme="asp-dark"] .md-search__form {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* Navigation drawer on small screens */
+[data-md-color-scheme="asp-dark"] .md-nav--primary .md-nav__title[for="__drawer"] {
+    background-color: var(--md-primary-fg-color--dark);
+}
+
+/*
+ * Admonitions in the dark scheme. Material's mint tip and bright blue note and abstract compete with the links.
+ * Tips are by far the most frequent, so they share the colour of the links. Info, note and abstract are muted.
+ * The other types keep Material's colours: they are meant to stand out.
+ */
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).tip {
+    --ws-box: var(--md-typeset-a-color);
+    --ws-box-tint: rgba(0, 152, 218, 0.15);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).info {
+    --ws-box: #5a93bd;
+    --ws-box-tint: rgba(90, 147, 189, 0.13);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).note {
+    --ws-box: #8093b8;
+    --ws-box-tint: rgba(128, 147, 184, 0.13);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details).abstract {
+    --ws-box: #71808f;
+    --ws-box-tint: rgba(113, 128, 143, 0.16);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details):is(.tip, .info, .note, .abstract) {
+    border-color: var(--ws-box);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.admonition, details):is(.tip, .info, .note, .abstract):focus-within {
+    box-shadow: 0 0 0 0.2rem var(--ws-box-tint);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.tip, .info, .note, .abstract) > :is(.admonition-title, summary) {
+    background-color: var(--ws-box-tint);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.tip, .info, .note, .abstract) > :is(.admonition-title, summary)::before {
+    background-color: var(--ws-box);
+}
+
+[data-md-color-scheme="asp-dark"] .md-typeset :is(.tip, .info, .note, .abstract) > summary::after {
+    color: var(--ws-box);
+}
+
+/*
  * Outlined buttons in the dark scheme.
  *
  * Material paints `.md-button` with --md-primary-fg-color as its *foreground* (label plus a
- * currentColor border). That colour is #005b79 in both schemes, which is meant to be a background:
+ * currentColor border). That colour is #005c75 in both schemes, which is meant to be a background:
  * on the dark scheme's #0D1117 page it leaves the button at a 2.5:1 contrast ratio, below the 3:1
  * WCAG minimum for text and UI components alike. The link and accent colours are the ones tuned for
- * contrast against each background, so use those instead (6.1:1, and 9.1:1 while hovered).
+ * contrast against each background, so use those instead (7.7:1, and 11.3:1 while hovered).
  *
- * `.md-button--primary` is excluded: there the same teal is the background, with a white label.
+ * `.md-button--primary` is excluded at rest: there the same teal is the background, with a white label.
+ * Hovered, it gets the bright accent as background like any other button, so it needs the dark label too:
+ * white on that accent has a contrast ratio of 1.7:1.
  */
 [data-md-color-scheme="asp-dark"] .md-typeset .md-button:not(.md-button--primary) {
     color: var(--md-typeset-a-color);
 }
 
-[data-md-color-scheme="asp-dark"] .md-typeset .md-button:not(.md-button--primary):focus,
-[data-md-color-scheme="asp-dark"] .md-typeset .md-button:not(.md-button--primary):hover {
+[data-md-color-scheme="asp-dark"] .md-typeset .md-button:focus,
+[data-md-color-scheme="asp-dark"] .md-typeset .md-button:hover {
     background-color: var(--md-accent-fg-color);
     border-color: var(--md-accent-fg-color);
     color: var(--md-default-bg-color);
