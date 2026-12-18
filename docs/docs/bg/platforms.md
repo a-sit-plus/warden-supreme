@@ -64,7 +64,7 @@ Attestation can also be used in pure test setups, including automated tests, by 
 
 ## iOS (App Attest, Emulating Key Attestation)
 !!! tip inline end
-    Apple devices require an active internet connection and need to be able to reach an Apple service during attestation. This service is subject to rate limiting!
+    Apple devices require an active internet connection and need to be able to reach an Apple service during attestation. This service is subject to [rate limiting](../technical/ios.md#rate-limiting-and-quotas)!
 
 Apple devices ship with a dedicated secure element, so iOS does not expose separate software and hardware attestation
 levels. App Attest consequently has one validation path. An Apple-operated service evaluates the device, OS, and
