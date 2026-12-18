@@ -106,7 +106,7 @@ Signum types are first-class, JCA types are second-class. The deprecated JCA var
 Names of Signum-typed properties carry no prefix; names of JCA-typed ones carry the `jca` prefix, e.g.
 `AttestationResult.Android#getJcaAttestationCertificateChain()`, `getJcaLeafCertificate()`,
 `AttestationResult.Android.Verified.fromJcaCertificateChain(List<X509Certificate>)`,
-`TrustedRoot#getJcaPublicKey()` / `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
+`TrustedRoot#getJcaPublicKey()`, `getJcaTrustAnchor()`, and `CertificateInvalidException#getJcaCertificateChain()`.
 Overloads accepting the legacy `List<byte[]>` proof format are deprecated as well
 and should only be used while migrating an existing integration.
 
@@ -116,13 +116,12 @@ Construct `Roboto` with an `AndroidAttestationConfiguration`. A second construct
 visible on the JVM, but the one-argument overload provides the intended Java experience and compares challenge bytes by
 content.
 
-Java can then call:
+Roboto is a Kotlin Multiplatform module; its JVM artifact is `roboto-jvm`. Java callers use these blocking methods:
 
 * `verifyBlocking(List<X509Certificate>, java.time.Instant, byte[])`, or omit the instant to use the current time
-* `collectDebugInfo(List<X509Certificate>, byte[], java.time.Instant)`
-* `collectDebugInfo(List<X509Certificate>, byte[], java.util.Date)`
-* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant
+* `collectDebugInfoBlocking(List<X509Certificate>, byte[], java.time.Instant)`, or omit the instant. The variants without the suffix
+  are deprecated.
 
-The two `collectDebugInfo(...)` overloads are hidden from the public Kotlin API, while being exposed to Java.
-The similarly named top-level Kotlin extension functions are emitted on
-`RobotoKt`, use Kotlin time types, and are not intended as the Java entry point, but for calling from Kotlin.
+Constructors and methods that take JCA or `java.time` types, such as `new TrustedRoot.Certificate(X509Certificate)`,
+`new PatchLevel(YearMonth)` and `AndroidRevocationList#find(BigInteger)`, exist on the JVM and Android. `RobotoKt` holds blocking
+functions for Kotlin callers. They use Kotlin time types and are not intended as the Java entry point.

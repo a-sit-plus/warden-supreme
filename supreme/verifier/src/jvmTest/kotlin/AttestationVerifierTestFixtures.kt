@@ -2,6 +2,7 @@
 
 package at.asitplus.attestation.supreme
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.signum.indispensable.fromAsn1
 import kotlinx.serialization.encodeToByteArray
 import at.asitplus.awesn1.serialization.encodeToTlv
@@ -62,6 +63,7 @@ import kotlin.text.HexFormat
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 internal data class E2eCase(
     val name: String,
@@ -100,6 +102,7 @@ internal val androidConfig = AndroidAttestationConfiguration.Builder(
 )
     .enforceLeafValidity()
     .attestationStatementValiditySeconds(300)
+    .revocation(TEST_REVOCATION)
     .build()
 
 internal val iosConfig = IosAttestationConfiguration(
@@ -321,7 +324,7 @@ internal data class AndroidFixture(
     ): AndroidAttestationConfiguration = androidConfigForFake(
         packageName = packageName,
         signatureDigest = signatureDigest,
-        trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+        trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
         attestationStatementValiditySeconds = attestationStatementValiditySeconds,
         enforceLeafValidity = enforceLeafValidity,
         allowBootloaderUnlock = allowBootloaderUnlock,
@@ -431,5 +434,5 @@ internal fun androidConfigForFake(
     if (enforceLeafValidity) builder.enforceLeafValidity()
     if (allowBootloaderUnlock) builder.allowBootloaderUnlock()
     trustedRoots?.let { builder.hardwareTrustedRoots(it) }
-    return builder.build()
+    return builder.revocation(TEST_REVOCATION).build()
 }

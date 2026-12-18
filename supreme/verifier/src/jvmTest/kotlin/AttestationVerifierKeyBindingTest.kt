@@ -22,6 +22,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.random.Random
+import at.asitplus.signum.indispensable.toKmpCertificate
 
 val AttestationVerifierKeyBindingTest by matrixSuite {
     test("an Android leaf binds to the same EC point encoded differently in a signed CSR") {
@@ -74,7 +75,7 @@ val AttestationVerifierKeyBindingTest by matrixSuite {
                 androidConfigForFake(
                     packageName = fakeAndroidPackage,
                     signatureDigest = fakeAndroidSignerDigest,
-                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate)),
+                    trustedRoots = setOf(TrustedRoot.Certificate(fake.rootCertificate.toKmpCertificate())),
                 ),
                 genericDeviceNameOID = null,
             ),

@@ -45,11 +45,13 @@ path across Android, iOS, and integrated setups.
 Each configuration type exposes:
 
 * **Serialisation (instance methods):**
-    * `toJsonString()`, `toYamlString()`
+    * `toJsonString()`
     * `toJsonElement()`
 * **Deserialisation (companion object as `Reader`):**
-    * `fromJsonString()`, `fromYamlString()`
+    * `fromJsonString()`
     * `fromJsonObject()`
+* **YAML (JVM only):**
+    * `toYamlString()` on a configuration, `fromYamlString(...)` on its companion object
 * **JVM file helpers (extension functions):**
     * `toJsonFile(...)` / `toYamlFile(...)`
     * `fromJsonFile(...)` / `fromYamlFile(...)`

@@ -50,6 +50,30 @@
     * Remove APIs scheduled for removal in 1.2: `AttestationResult.Android.attestationCertificate`,
       `List<X509Certificate>.androidAttestationExtension`, `List<X509Certificate>.parsedAttestationRecord`
     * Fix the synthetic JCA trust anchor name for unnamed public-key anchors (was the digest array's identity string)
+* **Roboto is a Kotlin Multiplatform module** (JVM, Android, iOS) **THIS IS A BREAKING CHANGE**
+    * Maven and non-KMP Gradle builds depend on `at.asitplus.warden:roboto-jvm`
+    * The Supreme parser and certificate-chain validator, the configuration model and revocation-list loading are multiplatform.
+      Google's parser (`RtgAttestationEngine`, `JcaCertChainValidator`) stays JVM-only
+    * **`supremeParser` now defaults to `true`.** Set it to `false` (`supremeParser: false` in YAML or JSON) to keep using Google's parser.
+      Configurations without the property switch parsers. Targets other than the JVM always use the Supreme parser
+    * Constructors, functions and properties using JCA or `java.time` types, and `loadBlocking`, exist on the JVM and Android only. Kotlin
+      and Java callers use them as before, without additional imports
+    * Java: deprecate `Roboto.collectDebugInfo(…)`, which blocks, in favour of `collectDebugInfoBlocking(…)`. Pass `date.toInstant()`
+      instead of a `java.util.Date`. The old names will be hidden in a future release
+    * `Roboto`'s `verifyBlocking` and `collectDebugInfoBlocking` with Kotlin time types, and `DebugStatement.replayBlocking` are JVM-only
+    * **RKP migration:** `getRkpData()` returns the typed, multiplatform `RkpProvisioningInfo`. The former generic `co.nstant.in:cbor` map
+      is available on the JVM as `getRkpCborMap()`
+    * YAML is JVM-only: `toYamlString()` and `fromYamlString()` are not available to common code and on other targets. This applies to
+      `AndroidAttestationConfiguration`, `IosAttestationConfiguration` and `SupremeConfiguration`.
+      `AttestationConfiguration` implements the JSON functions for all configurations; implementations provide their `reader`,
+      `serializer` and `serializersModule` through the opt-in `ConfigurationSerializationApi`
+    * CA names and certificate names are parsed, compared and written with Signum's `Name` on every target, no longer
+      through JCA's `X500Principal`: name matching follows RFC 4518 (LDAP string preparation), and RFC 1779 forms such as
+      `OID.2.5.4.5=1234, CN=Root` still parse. Re-serialized configurations write CA names in Signum's RFC 4514 form,
+      which may be spelled differently from JCA's, but matches the same names
+    * `SerializerRegistry.RegistrationException.firstAccess` and `AndroidRevocationList.SerializerRegistrationException.firstAccess`
+      are `Throwable`s (also the exception's cause) instead of stack-trace arrays
+    * `AndroidAttestationEngine` is no longer sealed, but still cannot be subclassed outside Warden
 * **Add post-quantum ML-DSA (FIPS 204) key attestation**, implemented as Signum providers
     * Request it via `KeyConstraints.AlgorithmParameters.MLDSA(parameterSet)` or `WardenDefaults.KeyConstraints.mlDsa65Signer`;
       clients create attested ML-DSA keys and prove possession with ML-DSA-signed CSRs (or hashed TBS CSRs)

@@ -2,12 +2,14 @@
 
 package at.asitplus.attestation
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.android.AndroidAttestationConfiguration
 import at.asitplus.attestation.android.PatchLevel
 import at.asitplus.attestation.android.exceptions.AttestationValueException
 import at.asitplus.attestation.android.isRemoteKeyProvisioned
 import at.asitplus.attestation.data.AttestationData
 import at.asitplus.attestation.data.attestationCertChain
+import at.asitplus.attestation.data.publicKey
 import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -127,6 +129,7 @@ val WardenTest by matrixSuite {
             )
                 .enforceLeafValidity()
                 .attestationStatementValiditySeconds(300)
+                .revocation(TEST_REVOCATION)
                 .build(),
             IosAttestationConfiguration(
                 IosAttestationConfiguration.AppData(
@@ -745,7 +748,8 @@ val WardenTest by matrixSuite {
                             attestationStatementValiditySeconds = 300,
                             disableHardwareAttestation = true,
                             enableSoftwareAttestation = true,
-                            ignoreLeafValidity = true
+                            ignoreLeafValidity = true,
+                            revocation = TEST_REVOCATION,
                         ),
                         DEFAULT_IOS_ATTESTATION_CFG,
                         clock = clock,
@@ -1102,7 +1106,8 @@ val WardenTest by matrixSuite {
                             disableHardwareAttestation = true,
                             enableSoftwareAttestation = true,
                             ignoreLeafValidity = true,
-                            attestationStatementValiditySeconds = 10 * 60
+                            attestationStatementValiditySeconds = 10 * 60,
+                            revocation = TEST_REVOCATION,
                         ),
                         DEFAULT_IOS_ATTESTATION_CFG,
                         clock = clock,
@@ -1156,7 +1161,8 @@ val WardenTest by matrixSuite {
                             )
                         ),
                         attestationStatementValiditySeconds = 300,
-                        ignoreLeafValidity = true
+                        ignoreLeafValidity = true,
+                        revocation = TEST_REVOCATION,
                     ),
                     DEFAULT_IOS_ATTESTATION_CFG,
                     clock = clock,
@@ -1194,7 +1200,8 @@ val WardenTest by matrixSuite {
                         ),
                         attestationStatementValiditySeconds = 300,
                         enableSoftwareAttestation = true,
-                        ignoreLeafValidity = true
+                        ignoreLeafValidity = true,
+                        revocation = TEST_REVOCATION,
                     ),
                     DEFAULT_IOS_ATTESTATION_CFG,
                     clock = clock,
@@ -1233,7 +1240,8 @@ val WardenTest by matrixSuite {
                         attestationStatementValiditySeconds = 300,
                         disableHardwareAttestation = true,
                         enableSoftwareAttestation = true,
-                        ignoreLeafValidity = true
+                        ignoreLeafValidity = true,
+                        revocation = TEST_REVOCATION,
                     ),
                     DEFAULT_IOS_ATTESTATION_CFG,
                     clock = clock,
@@ -1285,6 +1293,7 @@ val WardenTest by matrixSuite {
                 )
                     .enforceLeafValidity()
                     .attestationStatementValiditySeconds(300)
+                    .revocation(TEST_REVOCATION)
                     .build(),
                 IosAttestationConfiguration(
                     IosAttestationConfiguration.AppData(
@@ -1351,6 +1360,7 @@ val WardenTest by matrixSuite {
                     )
                         .enforceLeafValidity()
                         .attestationStatementValiditySeconds(300)
+                        .revocation(TEST_REVOCATION)
                         .build(),
                     IosAttestationConfiguration(
                         IosAttestationConfiguration.AppData(
@@ -1385,6 +1395,7 @@ val WardenTest by matrixSuite {
                     )
                         .enforceLeafValidity()
                         .attestationStatementValiditySeconds(300)
+                        .revocation(TEST_REVOCATION)
                         .build(),
                     IosAttestationConfiguration(
                         IosAttestationConfiguration.AppData(
@@ -1443,6 +1454,7 @@ val WardenTest by matrixSuite {
                         .enforceLeafValidity()
                         .attestationStatementValiditySeconds(300)
 
+                        .revocation(TEST_REVOCATION)
                         .build(),
                     IosAttestationConfiguration(
                         IosAttestationConfiguration.AppData(
@@ -1504,6 +1516,7 @@ val WardenTest by matrixSuite {
                     )
                         .enforceLeafValidity()
                         .attestationStatementValiditySeconds(300)
+                        .revocation(TEST_REVOCATION)
                         .build(),
                     IosAttestationConfiguration(
                         IosAttestationConfiguration.AppData(
@@ -1539,6 +1552,7 @@ val WardenTest by matrixSuite {
                     )
                         .enforceLeafValidity()
                         .attestationStatementValiditySeconds(300)
+                        .revocation(TEST_REVOCATION)
                         .build(),
                     IosAttestationConfiguration(
                         IosAttestationConfiguration.AppData(

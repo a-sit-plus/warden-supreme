@@ -47,7 +47,10 @@ kotlin {
         jvmTest {
             // Share roboto's test-only fake attestation chains (FakeAttestations) so the fake
             // attestation chains used here stay in lock-step with the ones roboto/makoto verify.
-            kotlin.srcDir("../../serverside/roboto/src/test/kotlin/data")
+            kotlin.srcDir("../../serverside/roboto/src/commonTest/kotlin/data")
+            kotlin.srcDir("../../serverside/roboto/src/jvmTest/kotlin/data")
+            // The committed revocation list the shared TEST_REVOCATION serves (see roboto's generateRevocationSnapshot).
+            kotlin.srcDir("../../serverside/roboto/build/generated/revocationSnapshot/kotlin")
             dependencies {
                 implementation(project(":generator"))
                 implementation(project(":config-hoplite"))
@@ -58,6 +61,8 @@ kotlin {
         }
     }
 }
+
+tasks.matching { it.name == "compileTestKotlinJvm" }.configureEach { dependsOn(":roboto:generateRevocationSnapshot") }
 
 setupDokka(
     baseUrl = "https://github.com/a-sit-plus/warden-supreme/tree/main/supreme",

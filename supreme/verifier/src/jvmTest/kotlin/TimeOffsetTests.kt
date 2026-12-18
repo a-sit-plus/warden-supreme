@@ -1,5 +1,6 @@
 package at.asitplus.attestation.supreme
 
+import at.asitplus.attestation.data.TEST_REVOCATION
 import at.asitplus.attestation.FixedTimeClock
 import at.asitplus.attestation.IosAttestationConfiguration
 import at.asitplus.attestation.Makoto
@@ -54,8 +55,10 @@ val TimeOffsetTest by matrixSuite(matrixConfig { testConfig = TestConfig.testSco
             val androidAttestationConfiguration = if (validity != null) AndroidAttestationConfiguration(
                 AndroidAttestationConfiguration.AppData("foo", setOf(byteArrayOf())),
                 attestationStatementValiditySeconds = expectedValidity.inWholeSeconds,
+                revocation = TEST_REVOCATION,
             ) else AndroidAttestationConfiguration(
                 AndroidAttestationConfiguration.AppData("foo", setOf(byteArrayOf())),
+                revocation = TEST_REVOCATION,
             )
             val iosAttestationConfiguration = if (validity != null) IosAttestationConfiguration(
                 IosAttestationConfiguration.AppData("1234567890", "baz"),

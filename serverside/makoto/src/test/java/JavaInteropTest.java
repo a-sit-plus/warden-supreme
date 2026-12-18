@@ -7,7 +7,6 @@ import at.asitplus.attestation.Makoto;
 import at.asitplus.attestation.android.AndroidAttestationConfiguration;
 import at.asitplus.attestation.android.PatchLevel;
 import at.asitplus.attestation.android.Roboto;
-import at.asitplus.attestation.android.RobotoKt;
 import at.asitplus.attestation.android.exceptions.AndroidAttestationException;
 import at.asitplus.attestation.android.exceptions.AttestationValueException;
 import at.asitplus.attestation.android.exceptions.CertificateInvalidException;
