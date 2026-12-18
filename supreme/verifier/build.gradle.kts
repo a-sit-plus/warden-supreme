@@ -20,7 +20,15 @@ version = artifactVersion
 
 
 kotlin {
+    // Everything but the Java adapter, YAML, and the Ktor helper lives in commonMain, which must not use JVM API. The compiler only
+    // enforces this with a second target, so CI adds one:
+    // ./gradlew -Pwarden.checkCommonCode=true :supreme-verifier:compileCommonMainKotlinMetadata
     jvm()
+    if (providers.gradleProperty("warden.checkCommonCode").orNull == "true") iosArm64()
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
     sourceSets {
         all {
@@ -35,13 +43,16 @@ kotlin {
             implementation(libs.supreme)
         }
 
+        commonMain.dependencies {
+            api(project(":makoto"))
+            api(project(":supreme-common"))
+            implementation(coroutines())
+        }
+
         jvmMain.dependencies {
             // respondAttestation(...) for Ktor servers; only used when the application is a Ktor server anyway.
             compileOnly(ktor("server-core"))
-            api(project(":makoto"))
-            api(project(":supreme-common"))
             implementation(libs.yamltk)
-            implementation(coroutines())
         }
 
         jvmTest {

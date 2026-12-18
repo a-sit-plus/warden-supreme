@@ -35,7 +35,7 @@ jobs:
       - name: Run Tests
         run: ./gradlew :makoto:jvmTest :roboto:jvmTest
       - name: Check that common code uses no JVM API
-        run: ./gradlew -Pwarden.checkCommonCode=true :makoto:compileCommonMainKotlinMetadata
+        run: ./gradlew -Pwarden.checkCommonCode=true :makoto:compileCommonMainKotlinMetadata :supreme-verifier:compileCommonMainKotlinMetadata
       - name: Test Report
         uses: dorny/test-reporter@v2
         if: success() || failure()

@@ -23,10 +23,12 @@ import kotlinx.coroutines.launch
 import java.util.*
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private val csrKeyPair by lazy { generateRsaKeyPair(1024) }
 
@@ -315,6 +317,39 @@ val ChallengeVerifierTest by matrixSuite(matrixConfig { testConfig = TestConfig.
         successes.get() shouldBe maxChallenges
         overflows.get() shouldBe attempts - maxChallenges
         unexpected.get() shouldBe 0
+    }
+
+    "behaves like a plain map of nonces and expiry times" {
+        val random = Random(20261216)
+        var now = Instant.fromEpochSeconds(1_800_000_000)
+        val capacity = 50
+        val cache = InMemoryChallengeCache(object : Clock { override fun now() = now }, Duration.ZERO, capacity)
+        val expected = mutableMapOf<String, AttestationChallenge>()
+        val issued = mutableListOf<AttestationChallenge>()
+
+        repeat(20_000) {
+            now += random.nextInt(0, 400).milliseconds
+            expected.values.removeAll { it.validUntil <= now }
+            if (random.nextInt(5) < 3 || issued.isEmpty()) {
+                // sometimes issue a known nonce again, with a different expiry
+                val nonce = if (issued.isNotEmpty() && random.nextInt(10) == 0) issued.random(random).nonce else random.nextBytes(16)
+                val challenge = AttestationChallenge.MlDsaAndInfoCapableV4(
+                    now, random.nextInt(1, 30).seconds, null, nonce, "", WardenDefaults.OIDs.ATTESTATION_PROOF
+                )
+                val full = expected.size >= capacity && nonce.toHexString() !in expected
+                withClue("step $it") { catching { cache.store(challenge) }.isFailure shouldBe full }
+                if (!full) {
+                    expected[nonce.toHexString()] = challenge
+                    issued += challenge
+                }
+            } else {
+                val challenge = issued.takeLast(100).random(random)
+                val result = cache.validate(csrForChallenge(challenge))
+                withClue("step $it") {
+                    (result as? ChallengeValidationResult.Success)?.validatedChallenge shouldBe expected.remove(challenge.nonce.toHexString())
+                }
+            }
+        }
     }
 
     "stresstest" - {

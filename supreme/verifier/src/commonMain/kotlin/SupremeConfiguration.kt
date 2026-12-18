@@ -15,17 +15,10 @@ import kotlinx.serialization.encoding.*
 import kotlinx.serialization.json.*
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.plus
-import net.mamoe.yamlkt.Yaml
-import net.mamoe.yamlkt.YamlElement
-import net.mamoe.yamlkt.YamlLiteral
-import net.mamoe.yamlkt.YamlList
-import net.mamoe.yamlkt.YamlMap
-import net.mamoe.yamlkt.YamlNull
+import kotlin.jvm.JvmOverloads
+import kotlin.jvm.JvmStatic
 import kotlin.time.Duration
 import kotlin.time.Instant
-import kotlin.time.toJavaDuration
-import kotlin.time.toKotlinDuration
-import kotlin.time.toKotlinInstant
 
 /**
  * Integrated attestation configuration for the Supreme attestation verifier
@@ -170,15 +163,17 @@ private constructor(
 
     /**
      * Java-friendly constructor (although using Java on the back-end kind of defeats the whole point of a shared codebase).
+     * Kotlin callers use the factory function of the same name in the JVM sources. Omitted or `null`, [javaClock] is the system clock
+     * and [verificationTimeOffsetJ] is [Makoto.DEFAULT_TIME_OFFSET].
      * **Note that at least one of [ios], and  [android] must be non-null!**
      */
     @Throws(AttestationException.Configuration::class, IllegalArgumentException::class)
     @JvmOverloads
-    constructor(
+    internal constructor(
         ios: IosAttestationConfiguration?,
         android: AndroidAttestationConfiguration?,
-        javaClock: java.time.Clock = java.time.Clock.systemUTC(),
-        verificationTimeOffsetJ: java.time.Duration = Makoto.DEFAULT_TIME_OFFSET.toJavaDuration(),
+        javaClock: JavaClock? = null,
+        verificationTimeOffsetJ: JavaDuration? = null,
         attestationProofOID: ObjectIdentifier = WardenDefaults.OIDs.ATTESTATION_PROOF,
         genericDeviceNameOID: ObjectIdentifier? = WardenDefaults.OIDs.DEVICE_NAME,
         defaultKeyConstraints: KeyConstraints? = WardenDefaults.KeyConstraints.p256Signer,
@@ -187,10 +182,42 @@ private constructor(
         maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
         challengeVersion: ChallengeVersion = ChallengeVersion.V3,
     ) : this(
-        ios=ios,
-        android=android,
-        clock= Clock.from(javaClock),
-        verificationTimeOffset=verificationTimeOffsetJ.toKotlinDuration(),
+        ios = ios,
+        android = android,
+        clock = javaClock?.let { Clock.from(it.toKotlin()) } ?: Clock.System,
+        verificationTimeOffset = verificationTimeOffsetJ?.toKotlin() ?: Makoto.DEFAULT_TIME_OFFSET,
+        attestationProofOID = attestationProofOID,
+        genericDeviceNameOID = genericDeviceNameOID,
+        defaultKeyConstraints = defaultKeyConstraints,
+        dataAuthentication = dataAuth,
+        toBeAttestedAttributes = toBeAttestedAttributes,
+        maxAttestationPayloadBytes = maxAttestationPayloadBytes,
+        challengeVersion = challengeVersion,
+    )
+
+    /**
+     * Java-friendly constructor that takes a [SupremeConfiguration.Clock], such as [SupremeConfiguration.Clock.Fixed].
+     * **Note that at least one of [ios], and  [android] must be non-null!**
+     */
+    @Throws(AttestationException.Configuration::class, IllegalArgumentException::class)
+    @JvmOverloads
+    internal constructor(
+        ios: IosAttestationConfiguration?,
+        android: AndroidAttestationConfiguration?,
+        clock: SupremeConfiguration.Clock,
+        verificationTimeOffsetJ: JavaDuration? = null,
+        attestationProofOID: ObjectIdentifier = WardenDefaults.OIDs.ATTESTATION_PROOF,
+        genericDeviceNameOID: ObjectIdentifier? = WardenDefaults.OIDs.DEVICE_NAME,
+        defaultKeyConstraints: KeyConstraints? = WardenDefaults.KeyConstraints.p256Signer,
+        dataAuth: DataAuthentication = DataAuthentication.Signature,
+        toBeAttestedAttributes: AttestationChallenge.CertificationRequestAttributeAttestationDescriptor? = null,
+        maxAttestationPayloadBytes: Int = WardenDefaults.DEFAULT_MAX_ATTESTATION_PAYLOAD_BYTES,
+        challengeVersion: ChallengeVersion = ChallengeVersion.V3,
+    ) : this(
+        ios = ios,
+        android = android,
+        clock = clock,
+        verificationTimeOffset = verificationTimeOffsetJ?.toKotlin() ?: Makoto.DEFAULT_TIME_OFFSET,
         attestationProofOID = attestationProofOID,
         genericDeviceNameOID = genericDeviceNameOID,
         defaultKeyConstraints = defaultKeyConstraints,
@@ -277,7 +304,9 @@ private constructor(
             /**
              * Java-friendly constructor
              */
-            constructor(javaInstant: java.time.Instant): this(javaInstant.toKotlinInstant())
+            internal constructor(javaInstant: JavaInstant) : this(javaInstant.toKotlin())
+
+            companion object : FixedClockJavaFactories()
         }
 
         object Serializer : KSerializer<Clock> {
@@ -295,21 +324,13 @@ private constructor(
             }
 
             override fun deserialize(decoder: Decoder): Clock {
-                if (decoder is JsonDecoder) {
-                    val element = decoder.decodeJsonElement()
+                val element = (decoder as? JsonDecoder)?.decodeJsonElement() ?: decoder.decodeYamlAsJsonOrNull()
+                if (element != null) {
                     if (element is JsonPrimitive && element.isString) {
                         if (element.content.equals("system", ignoreCase = true)) return System
                         throw SerializationException("Unknown clock value: ${element.content}")
                     }
                     return json.decodeFromJsonElement(PolymorphicSerializer(Clock::class), element)
-                }
-                if (decoder.isYamlDecoder()) {
-                    val element = decoder.decodeSerializableValue(YamlElement.serializer())
-                    if (element is YamlLiteral) {
-                        if (element.content.equals("system", ignoreCase = true)) return System
-                        throw SerializationException("Unknown clock value: ${element.content}")
-                    }
-                    return json.decodeFromJsonElement(PolymorphicSerializer(Clock::class), element.toJsonElement())
                 }
                 val scalar = catchingUnwrapped { decoder.decodeString() }.getOrNull()
                 if (scalar?.equals("system", ignoreCase = true) == true) return System
@@ -320,14 +341,14 @@ private constructor(
 
         companion object {
 
-            @JvmStatic
-            fun from(timeSource:java.time.Clock) = object : Clock {
-                override val timeSource: kotlin.time.Clock                    get() = timeSource.toKotlinClock()
+            /** Adapts [timeSource]. The result exists only at runtime and cannot be written to a configuration file. */
+            fun from(timeSource: kotlin.time.Clock): Clock = object : Clock {
+                override val timeSource: kotlin.time.Clock get() = timeSource
             }
 
-            fun from(timeSource:kotlin.time.Clock) = object : Clock {
-                override val timeSource: kotlin.time.Clock                    get() = timeSource
-            }
+            /** Adapts a `java.time.Clock`. The result exists only at runtime and cannot be written to a configuration file. */
+            @JvmStatic
+            fun from(timeSource: JavaClock): Clock = from(timeSource.toKotlin())
 
             /**
              * Use to register custom [SupremeConfiguration.Clock]s, if you need custom externalised clock configuration.
@@ -345,16 +366,6 @@ private constructor(
             }
         }
     }
-}
-
-private fun YamlElement.toJsonElement(): JsonElement = when (this) {
-    is YamlMap -> buildJsonObject {
-        content.forEach { (key, value) -> put(key.content.toString(), value.toJsonElement()) }
-    }
-    is YamlList -> buildJsonArray { content.forEach { add(it.toJsonElement()) } }
-    is YamlNull -> JsonPrimitive(null as String?)
-    is YamlLiteral -> JsonPrimitive(content)
-    else -> JsonPrimitive(content?.toString())
 }
 
 private object ConfigurationAttestableAttributesSerializer :
